@@ -6,8 +6,9 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
+
+	"github.com/hmajid2301/nixicle/pig-extensions/internal/toolout"
 )
 
 type runResult struct {
@@ -107,7 +108,7 @@ var tools = []tool{
 		args: func(p map[string]any) []string {
 			args := []string{"impact", str(p, "symbol")}
 			if d, ok := p["depth"].(float64); ok {
-				args = append(args, "--depth", jsNumber(d))
+				args = append(args, "--depth", toolout.JSNumber(d))
 			}
 			return args
 		},
@@ -121,13 +122,6 @@ var tools = []tool{
 func str(p map[string]any, key string) string {
 	s, _ := p[key].(string)
 	return s
-}
-
-func jsNumber(f float64) string {
-	if f == math.Trunc(f) && math.Abs(f) < 1e21 {
-		return strconv.FormatFloat(f, 'f', -1, 64)
-	}
-	return strconv.FormatFloat(f, 'g', -1, 64)
 }
 
 func schema(params []param) map[string]any {

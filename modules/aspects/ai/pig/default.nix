@@ -20,10 +20,12 @@
           "claude-code"
           "codegraph"
           "hello"
+          "ketch"
           "session-name"
         ];
         replacedTsExtensions = [
           "codegraph.ts"
+          "ketch.ts"
           "session-name.ts"
         ];
         builtinExtensions = [
