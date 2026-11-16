@@ -141,6 +141,9 @@ type relay struct {
 	stop      string
 	resultErr string
 	emit      func(map[string]any)
+
+	rateLimit         *rateLimitInfo
+	allowUsageCredits bool
 }
 
 func newRelay(m map[string]any, timestamp int64, emit func(map[string]any)) *relay {
@@ -195,6 +198,13 @@ func (r *relay) handle(line []byte) {
 		}
 		if u, ok := msg["usage"].(map[string]any); ok {
 			r.setUsage(u)
+		}
+	case "rate_limit_event":
+		var ev struct {
+			Info *rateLimitInfo `json:"rate_limit_info"`
+		}
+		if json.Unmarshal(line, &ev) == nil && ev.Info != nil {
+			r.rateLimit = ev.Info
 		}
 	}
 }
@@ -264,6 +274,9 @@ func (r *relay) setUsage(u map[string]any) {
 }
 
 func (r *relay) fail(reason, message string) {
+	if billing := describeUsageCreditsRejection(message); billing != "" {
+		message = billing
+	}
 	r.msg["stopReason"], r.msg["errorMessage"] = reason, message
 	r.emit(map[string]any{"type": "error", "reason": reason, "error": r.partial()})
 }
@@ -276,6 +289,8 @@ func (r *relay) finish(aborted bool, waitErr error, stderr string) {
 		r.fail("error", "claude: "+r.resultErr)
 	case waitErr != nil:
 		r.fail("error", fmt.Sprintf("claude exited: %v: %s", waitErr, strings.TrimSpace(stderr)))
+	case r.rateLimit != nil && r.rateLimit.IsUsingOverage && !r.allowUsageCredits:
+		r.fail("error", usageCreditsChargeError(*r.rateLimit))
 	default:
 		r.msg["stopReason"] = r.stop
 		r.emit(map[string]any{"type": "done", "reason": r.stop, "message": r.partial()})
