@@ -2,8 +2,10 @@ package toolout
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
+	"strconv"
 
 	sdk "github.com/MichaelKinsy/PiG/extensions/sdk"
 )
@@ -30,4 +32,11 @@ func Format(text, tmpPrefix string, details map[string]any) (sdk.ToolResult, err
 			t.OutputLines, t.TotalLines, sdk.FormatSize(t.OutputBytes), sdk.FormatSize(t.TotalBytes), path)
 	}
 	return sdk.ToolResult{Content: out, Details: details}, nil
+}
+
+func JSNumber(f float64) string {
+	if f == math.Trunc(f) && math.Abs(f) < 1e21 {
+		return strconv.FormatFloat(f, 'f', -1, 64)
+	}
+	return strconv.FormatFloat(f, 'g', -1, 64)
 }
