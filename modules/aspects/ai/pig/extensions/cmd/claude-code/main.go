@@ -15,6 +15,7 @@ import (
 func stream(m map[string]any, transcript map[string]any, opts sdk.ProviderStreamOptions) (*sdk.ModelEventStream, error) {
 	s := sdk.CreateAssistantMessageEventStream()
 	r := newRelay(m, time.Now().UnixMilli(), s.Push)
+	r.allowUsageCredits = usageCreditsAllowed(os.Getenv(allowUsageCreditsEnv))
 	system, prompt := flatten(transcript)
 	cmd := exec.CommandContext(opts.Signal, "claude", cliArgs(fmt.Sprint(m["id"]), system, opts.Values)...)
 	cmd.Stdin = strings.NewReader(prompt)
