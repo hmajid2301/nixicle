@@ -218,7 +218,9 @@ function M.connect(opts)
 				local line = vim.trim(read_buffer:sub(1, newline - 1))
 				read_buffer = read_buffer:sub(newline + 1)
 				if line ~= "" then
-					M.handle_message(line)
+					vim.schedule(function()
+						M.handle_message(line)
+					end)
 				end
 				newline = read_buffer:find("\n", 1, true)
 			end
