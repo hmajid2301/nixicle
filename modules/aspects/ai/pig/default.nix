@@ -22,11 +22,13 @@
           "hello"
           "ketch"
           "session-name"
+          "tokens"
         ];
         replacedTsExtensions = [
           "codegraph.ts"
           "ketch.ts"
           "session-name.ts"
+          "tokens.ts"
         ];
         builtinExtensions = [
           "mcp"
