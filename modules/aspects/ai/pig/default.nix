@@ -19,6 +19,7 @@
         goExtensionNames = [
           "claude-code"
           "codegraph"
+          "footer"
           "hello"
           "ketch"
           "session-name"
@@ -26,6 +27,7 @@
         ];
         replacedTsExtensions = [
           "codegraph.ts"
+          "footer.ts"
           "ketch.ts"
           "session-name.ts"
           "tokens.ts"
