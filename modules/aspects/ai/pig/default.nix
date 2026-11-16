@@ -18,10 +18,14 @@
       let
         goExtensionNames = [
           "claude-code"
+          "codegraph"
           "hello"
           "session-name"
         ];
-        replacedTsExtensions = [ "session-name.ts" ];
+        replacedTsExtensions = [
+          "codegraph.ts"
+          "session-name.ts"
+        ];
         builtinExtensions = [
           "mcp"
           "codemode"
