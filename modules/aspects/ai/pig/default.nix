@@ -22,6 +22,7 @@
           "footer"
           "hello"
           "ketch"
+          "quotas"
           "session-name"
           "tokens"
         ];
@@ -29,6 +30,7 @@
           "codegraph.ts"
           "footer.ts"
           "ketch.ts"
+          "quotas.ts"
           "session-name.ts"
           "tokens.ts"
         ];
