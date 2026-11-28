@@ -11,6 +11,19 @@ _: {
 
     nixos =
       { pkgs, ... }:
+      let
+        # Rootful containers egress as this host's tailnet identity, so Tailscale
+        # SSH would let any CI job into other hosts. Jobs that need the tailnet
+        # run their own tailscaled. raw PREROUTING runs before Docker's and
+        # Tailscale's forward chains.
+        tailnetSsh = op: suffix: ''
+          for i in docker0 'br-+'; do
+            iptables -t raw ${op} PREROUTING -i "$i" -d 100.64.0.0/10 -p tcp --dport 22 -j DROP${suffix}
+            ip6tables -t raw ${op} PREROUTING -i "$i" -d fd7a:115c:a1e0::/48 -p tcp --dport 22 -j DROP${suffix}
+          done
+        '';
+        removeTailnetSsh = tailnetSsh "-D" " 2>/dev/null || true";
+      in
       {
         virtualisation = {
           docker = {
@@ -42,10 +55,14 @@ _: {
           oci-containers.backend = "docker";
         };
 
-        networking.firewall.trustedInterfaces = [
-          "docker0"
-          "docker_gwbridge"
-        ];
+        networking.firewall = {
+          trustedInterfaces = [
+            "docker0"
+            "docker_gwbridge"
+          ];
+          extraCommands = removeTailnetSsh + tailnetSsh "-I" "";
+          extraStopCommands = removeTailnetSsh;
+        };
 
         environment.systemPackages = with pkgs; [
           docker-compose
