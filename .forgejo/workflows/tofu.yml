@@ -1,0 +1,49 @@
+name: OpenTofu
+on:
+  pull_request:
+    paths:
+      - infra/opentofu/**
+  push:
+    branches: [main]
+    paths:
+      - infra/opentofu/**
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply after planning (main only)
+        type: boolean
+        default: false
+concurrency:
+  group: tofu
+  cancel-in-progress: false
+defaults:
+  run:
+    working-directory: infra/opentofu
+env:
+  PG_CONN_STR: ${{ secrets.PG_CONN_STR }}
+  TF_VAR_state_passphrase: ${{ secrets.TF_VAR_state_passphrase }}
+  TF_VAR_pocketid_base_url: ${{ vars.TF_VAR_pocketid_base_url }}
+  TF_VAR_pocketid_api_token: ${{ secrets.TF_VAR_pocketid_api_token }}
+  TF_VAR_openbao_address: ${{ vars.TF_VAR_openbao_address }}
+  TF_VAR_openbao_token: ${{ secrets.TF_VAR_openbao_token }}
+  TF_VAR_gandi_personal_access_token: ${{ secrets.TF_VAR_gandi_personal_access_token }}
+jobs:
+  validate:
+    runs-on: nix
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v4
+      - run: nix shell nixpkgs#opentofu -c sh -c 'tofu fmt -check -recursive && tofu init -backend=false -input=false && tofu validate'
+  plan:
+    needs: validate
+    if: forgejo.event_name != 'pull_request' || forgejo.event.pull_request.head.repo.full_name == forgejo.repository
+    runs-on: nix
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v4
+      - run: nix shell nixpkgs#opentofu -c sh -c 'tofu init -input=false && tofu plan -input=false -lock-timeout=5m'
+  apply:
+    needs: plan
+    if: forgejo.event_name == 'workflow_dispatch' && inputs.apply && forgejo.ref == 'refs/heads/main'
+    runs-on: nix
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v4
+      - run: nix shell nixpkgs#opentofu -c sh -c 'tofu init -input=false && tofu apply -input=false -auto-approve -lock-timeout=5m'

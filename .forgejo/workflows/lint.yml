@@ -1,0 +1,23 @@
+name: Lint
+on:
+  pull_request: {}
+  push:
+    branches: [main]
+concurrency:
+  group: lint-${{ forgejo.ref }}
+  cancel-in-progress: true
+env:
+  NIX_CONFIG: access-tokens = github.com=${{ secrets.GH_TOKEN }}
+jobs:
+  fmt:
+    runs-on: nix
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v4
+      - run: git config --global url."https://x:${{ forgejo.token }}@forgejo.haseebmajid.dev/".insteadOf "ssh://git@git.haseebmajid.dev:2222/"
+      - run: nix fmt -- --fail-on-change
+  lint:
+    runs-on: nix
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v4
+      - run: git config --global url."https://x:${{ forgejo.token }}@forgejo.haseebmajid.dev/".insteadOf "ssh://git@git.haseebmajid.dev:2222/"
+      - run: nix develop -c bash -c 'files=$(git ls-files "*.nix"); deadnix --fail $files; statix check .'

@@ -7,7 +7,11 @@ prompt_template="$script_dir/ci-repair-prompt.md"
 
 mkdir -p "$repair_dir"
 
-: "${REPAIR_GITLAB_TOKEN:?need REPAIR_GITLAB_TOKEN (project access token with api scope)}"
+: "${REPAIR_TOKEN:?need REPAIR_TOKEN (Forgejo token that can comment on and push to the PR)}"
+: "${PR_NUMBER:?need PR_NUMBER}"
+
+api="${FORGEJO_API_URL:-$FORGEJO_SERVER_URL/api/v1}/repos/$FORGEJO_REPOSITORY"
+auth_header=( -H "Authorization: token $REPAIR_TOKEN" )
 : "${OLLAMA_API_KEY:?need OLLAMA_API_KEY for cloud model access}"
 
 ollama_url="${OLLAMA_BASE_URL:-https://ollama.com/api/chat}"
@@ -33,7 +37,7 @@ repair_attempts=0
 todo_mode=false
 todo_candidates_json='[]'
 
-# The repair bot keeps a single note per MR, identified by its heading.
+# The repair bot keeps a single comment per PR, identified by its heading.
 repair_note_marker='## 🤖 Repair attempt'
 
 find_repair_note() {
@@ -42,16 +46,15 @@ find_repair_note() {
   local matched
 
   while :; do
-    notes_json="$(curl -fsS \
-      --header "PRIVATE-TOKEN: $REPAIR_GITLAB_TOKEN" \
-      "$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests/$CI_MERGE_REQUEST_IID/notes?per_page=100&page=$page" \
+    notes_json="$(curl -fsS "${auth_header[@]}" \
+      "$api/issues/$PR_NUMBER/comments?limit=50&page=$page" \
       || printf '[]')"
     if [ "$(printf '%s' "$notes_json" | jq 'length')" -eq 0 ]; then
       return
     fi
 
     matched="$(printf '%s' "$notes_json" \
-      | jq -c --arg marker "$repair_note_marker" '[.[] | select(.system != true and (.body | contains($marker)))] | .[0] // empty')"
+      | jq -c --arg marker "$repair_note_marker" '[.[] | select(.body | contains($marker))] | .[0] // empty')"
     if [ -n "$matched" ] && [ "$matched" != "null" ]; then
       repair_note_id="$(printf '%s' "$matched" | jq -r '.id')"
       repair_note_body="$(printf '%s' "$matched" | jq -r '.body')"
@@ -66,17 +69,15 @@ upsert_mr_note() {
   local body="$1"
 
   if [ -n "$repair_note_id" ]; then
-    curl -fsS --request PUT \
-      --header "PRIVATE-TOKEN: $REPAIR_GITLAB_TOKEN" \
+    curl -fsS --request PATCH "${auth_header[@]}" \
       --header 'Content-Type: application/json' \
       --data "$(jq -nc --arg body "$body" '{body:$body}')" \
-      "$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests/$CI_MERGE_REQUEST_IID/notes/$repair_note_id" >/dev/null
+      "$api/issues/comments/$repair_note_id" >/dev/null
   else
-    curl -fsS --request POST \
-      --header "PRIVATE-TOKEN: $REPAIR_GITLAB_TOKEN" \
+    curl -fsS --request POST "${auth_header[@]}" \
       --header 'Content-Type: application/json' \
       --data "$(jq -nc --arg body "$body" '{body:$body}')" \
-      "$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests/$CI_MERGE_REQUEST_IID/notes" >/dev/null
+      "$api/issues/$PR_NUMBER/comments" >/dev/null
   fi
 }
 
@@ -133,7 +134,7 @@ build_note() {
     if [ -n "$fixed_commit_sha" ]; then
       printf '### Fix applied\n\n'
       printf -- '- Commit `%s` pushed to `%s` by the AI repair bot (`%s`)\n' \
-        "$fixed_commit_sha" "${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-unknown branch}" "$model"
+        "$fixed_commit_sha" "${FORGEJO_HEAD_REF:-unknown branch}" "$model"
       if [ "$auto_merge_enabled" = "true" ]; then
         printf -- '- Auto-merge enabled for this MR after the repair commit passes CI\n'
       fi
@@ -160,10 +161,9 @@ build_note() {
 }
 
 fetch_failed_jobs_json() {
-  curl -fsS \
-    --header "PRIVATE-TOKEN: $REPAIR_GITLAB_TOKEN" \
-    "$CI_API_V4_URL/projects/$CI_PROJECT_ID/pipelines/$CI_PIPELINE_ID/jobs?scope[]=failed" \
-    | jq '[.[] | select(.name != "repair")]'
+  curl -fsS "${auth_header[@]}" \
+    "$api/actions/runs/$FORGEJO_RUN_ID/jobs" \
+    | jq '[(.jobs? // .)[] | select(.name != "repair" and (.status == "failure" or .conclusion == "failure"))]'
 }
 
 append_trace() {
@@ -203,14 +203,14 @@ collect_traces() {
     [ -n "$job" ] || continue
     job_id="$(printf '%s' "$job" | jq -r '.id')"
     job_name="$(printf '%s' "$job" | jq -r '.name')"
-    job_slug="${job_name#build:}"
+    job_slug="$(printf '%s' "$job_name" | sed -E 's/^build ?\(?([a-z]+)\)?$/\1/')"
     artifact_trace="build-logs/${job_slug}.log"
 
     if [ -f "$artifact_trace" ]; then
       trace="$(cat "$artifact_trace")"
     else
-      trace="$(curl -fsS --header "PRIVATE-TOKEN: $REPAIR_GITLAB_TOKEN" \
-        "$CI_API_V4_URL/projects/$CI_PROJECT_ID/jobs/$job_id/trace" || true)"
+      trace="$(curl -fsS "${auth_header[@]}" \
+        "$api/actions/jobs/$job_id/logs" || true)"
     fi
 
     append_trace "$job_name" "$job_id" "$trace"
@@ -220,13 +220,13 @@ collect_traces() {
 collect_diff_context() {
   local diff_base
 
-  diff_base="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-${CI_COMMIT_BEFORE_SHA:-}}"
+  diff_base="${PR_BASE_SHA:-}"
   if [ -n "$diff_base" ] && [ "$diff_base" != "0000000000000000000000000000000000000000" ]; then
-    diff="$(git diff --unified=80 "$diff_base...$CI_COMMIT_SHA" || true)"
-    files="$(git diff --name-only "$diff_base...$CI_COMMIT_SHA" || true)"
+    diff="$(git diff --unified=80 "$diff_base...$PR_HEAD_SHA" || true)"
+    files="$(git diff --name-only "$diff_base...$PR_HEAD_SHA" || true)"
   else
-    diff="$(git show --stat --patch --format=medium "$CI_COMMIT_SHA" || true)"
-    files="$(git diff --name-only "$CI_COMMIT_SHA" || true)"
+    diff="$(git show --stat --patch --format=medium "$PR_HEAD_SHA" || true)"
+    files="$(git diff --name-only "$PR_HEAD_SHA" || true)"
   fi
 }
 
@@ -238,9 +238,9 @@ render_prompt() {
 ## Repository
 
 EOF
-    printf -- '- Project: %s\n' "$CI_PROJECT_PATH"
-    printf -- '- MR IID: %s\n' "${CI_MERGE_REQUEST_IID:-}"
-    printf -- '- MR Title: %s\n' "${CI_MERGE_REQUEST_TITLE:-}"
+    printf -- '- Repository: %s\n' "$FORGEJO_REPOSITORY"
+    printf -- '- PR: #%s\n' "$PR_NUMBER"
+    printf -- '- PR Title: %s\n' "${PR_TITLE:-}"
     if [ "$todo_mode" = "true" ]; then
       printf '\n## Verified TODO restoration candidates\n\n```json\n%s\n```\n' "$todo_candidates_json"
     fi
@@ -353,18 +353,18 @@ patch_files_from_patch() {
 
 commit_and_push_fix() {
   git config user.name "ci-repair bot"
-  git config user.email "ci-repair@noreply.gitlab.com"
+  git config user.email "ci-repair@noreply.forgejo.haseebmajid.dev"
 
   if ! git commit \
     -m 'fix(ci-repair): apply AI repair patch' \
-    -m "AI repair bot (${model}) generated this fix for MR !${CI_MERGE_REQUEST_IID} (TODO restoration: ${todo_mode}).
+    -m "AI repair bot (${model}) generated this fix for PR #${PR_NUMBER} (TODO restoration: ${todo_mode}).
 
 ${summary:-}
 
 Diagnosis: ${diagnosis:-n/a}
 
 Confidence: ${confidence}" \
-    -m 'GitLab-CI-Repair: true' \
+    -m 'CI-Repair: true' \
     >"$repair_dir/commit.log" 2>&1; then
     return 1
   fi
@@ -373,21 +373,20 @@ Confidence: ${confidence}" \
   fixed_commit_full_sha="$(git rev-parse HEAD)"
 
   git push \
-    "https://oauth2:${REPAIR_GITLAB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" \
-    "HEAD:${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME}" \
+    "https://x:${REPAIR_TOKEN}@${FORGEJO_SERVER_URL#https://}/${FORGEJO_REPOSITORY}.git" \
+    "HEAD:${FORGEJO_HEAD_REF}" \
     >"$repair_dir/push.log" 2>&1 || return 1
 }
 
 enable_auto_merge() {
   local http_code
 
-  http_code="$(curl -sS --request PUT \
-    --header "PRIVATE-TOKEN: $REPAIR_GITLAB_TOKEN" \
+  http_code="$(curl -sS --request POST "${auth_header[@]}" \
     --header 'Content-Type: application/json' \
-    --data "$(jq -nc --arg sha "$fixed_commit_full_sha" '{auto_merge:true, sha:$sha, should_remove_source_branch:true}')" \
+    --data "$(jq -nc --arg sha "$fixed_commit_full_sha" '{Do:"merge", head_commit_id:$sha, merge_when_checks_succeed:true, delete_branch_after_merge:true}')" \
     -o "$repair_dir/auto-merge.json" \
     -w '%{http_code}' \
-    "$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests/$CI_MERGE_REQUEST_IID/merge")"
+    "$api/pulls/$PR_NUMBER/merge")"
 
   if [[ "$http_code" =~ ^2 ]]; then
     auto_merge_enabled="true"

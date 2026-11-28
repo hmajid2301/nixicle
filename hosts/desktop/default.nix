@@ -9,6 +9,7 @@
   den.aspects.haseeb.provides.desktop = {
     includes = [
       den.aspects.desktopProfile
+      den.aspects.umbriel
       den.aspects.gaming
       den.aspects.social
       den.aspects.video
@@ -100,6 +101,7 @@
       den.aspects.kvm
       den.aspects.searx
       den.aspects.gitlab-runner
+      den.aspects.forgejo-runner
       den.aspects.backup-restic
     ];
 

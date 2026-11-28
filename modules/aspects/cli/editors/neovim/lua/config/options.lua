@@ -56,9 +56,13 @@ vim.g.netrw_liststyle = 0
 vim.g.netrw_banner = 0
 
 vim.diagnostic.config({
-	virtual_text = {
-		prefix = "●",
-	},
+	virtual_text = function()
+		local diffbandit = package.loaded["diffbandit"]
+		if diffbandit and diffbandit.is_running({ panel = true }) then
+			return false
+		end
+		return { prefix = "●" }
+	end,
 	severity_sort = true,
 	float = {
 		source = "if_many",

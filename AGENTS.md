@@ -36,11 +36,12 @@ task tofu:apply
 task tofu:import ADDRESS='pocketid_client.app["grafana"]' ID=grafana
 ```
 
-`task tofu:init` runs `glab opentofu init -R hmajid2301/nixicle default -- -reconfigure`
-in `infra/opentofu`. Authenticate with `glab` first. Override `GITLAB_PROJECT`
-or `STATE` only when intentionally targeting a different backend.
-Plan, apply, and import initialize the same GitLab backend automatically.
-Do not use a fresh local state as a substitute for the GitLab-managed state.
+State lives in the `pg` backend on the VPS Postgres (`terraform` database), reached
+over the tailnet through Traefik at `tofu-state.homelab.haseebmajid.dev:443`.
+State and plans are encrypted (pbkdf2 + aes_gcm). The task builds `PG_CONN_STR` from
+sops `postgres_terraform_password` and `TF_VAR_state_passphrase` from sops
+`tofu_state_passphrase`; losing the passphrase makes the state unreadable.
+Do not use a fresh local state as a substitute for the remote state.
 
 Use `infra/opentofu/terraform.tfvars.example` as the template for the ignored
 `terraform.tfvars`; never commit credentials, state, or plan files or print secrets.

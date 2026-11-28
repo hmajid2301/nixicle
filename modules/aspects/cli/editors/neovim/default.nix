@@ -51,6 +51,14 @@
       url = "github:y3owk1n/warp.nvim";
       flake = false;
     };
+    plugins-tuicr-nvim = {
+      url = "github:xendarboh/tuicr.nvim";
+      flake = false;
+    };
+    plugins-diffbandit-nvim = {
+      url = "github:CoreyKaylor/diffbandit.nvim";
+      flake = false;
+    };
     plugins-herdr-review-nvim = {
       url = "github:inferst/herdr-review.nvim";
       flake = false;

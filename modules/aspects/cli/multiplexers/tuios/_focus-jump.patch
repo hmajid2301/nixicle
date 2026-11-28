@@ -1,0 +1,133 @@
+diff --git a/internal/app/agent_alert.go b/internal/app/agent_alert.go
+index 067810c..65b755d 100644
+--- a/internal/app/agent_alert.go
++++ b/internal/app/agent_alert.go
+@@ -241,6 +241,9 @@ func (m *OS) fireAgentAlertOutside(w *terminal.Window, from, to, name, text stri
+ 	// nothing and the warning at startup already said so (browser_client.go).
+ 	if policy.Notify && !m.BrowserClient {
+ 		seq = hostNotifySequence(text, m.detectOuterMultiplexer())
++		if m.hostFocus == hostFocusOut {
++			m.focusJump = &NotifTarget{SessionID: m.sidebarCurrentSessionID(), WindowID: w.ID}
++		}
+ 	}
+ 	if policy.PlaysBell() {
+ 		seq = append(seq, 0x07)
+diff --git a/internal/app/focus_jump_test.go b/internal/app/focus_jump_test.go
+new file mode 100644
+index 0000000..573b57c
+--- /dev/null
++++ b/internal/app/focus_jump_test.go
+@@ -0,0 +1,48 @@
++package app
++
++import "testing"
++
++func TestFocusInJumpsToAlertSentWhileUnfocused(t *testing.T) {
++	m := alertOS(t, zeroSettle())
++	m.WorkspaceFocus = map[int]int{}
++	captureHost(t, m)
++	m.FocusedWindow = 0
++	m.noteHostFocus(false)
++
++	m.Windows[1].AgentState = "working"
++	m.noteAgentState(m.Windows[1], "needs_input")
++	if len(m.Notifications) != 1 {
++		t.Fatalf("alert raised %d dock messages, want 1", len(m.Notifications))
++	}
++
++	m.noteHostFocus(true)
++	if w := m.GetFocusedWindow(); w == nil || w.ID != "w-2" {
++		t.Fatalf("focus-in landed on %v, want w-2", w)
++	}
++	if len(m.Notifications) != 0 {
++		t.Errorf("the jumped-to alert stayed on the dock: %v", m.Notifications)
++	}
++
++	m.FocusWindow(0)
++	m.noteHostFocus(false)
++	m.noteHostFocus(true)
++	if w := m.GetFocusedWindow(); w == nil || w.ID != "w-1" {
++		t.Errorf("a second focus-in jumped again to %v", w)
++	}
++}
++
++func TestFocusInDoesNotJumpForAlertSentWhileFocused(t *testing.T) {
++	m := alertOS(t, zeroSettle())
++	m.WorkspaceFocus = map[int]int{}
++	captureHost(t, m)
++	m.FocusedWindow = 0
++	m.noteHostFocus(true)
++
++	m.Windows[1].AgentState = "working"
++	m.noteAgentState(m.Windows[1], "needs_input")
++	m.noteHostFocus(false)
++	m.noteHostFocus(true)
++	if w := m.GetFocusedWindow(); w == nil || w.ID != "w-1" {
++		t.Errorf("focus-in jumped to %v for an alert seen while focused", w)
++	}
++}
+diff --git a/internal/app/host_focus.go b/internal/app/host_focus.go
+index 37ea76f..af00df7 100644
+--- a/internal/app/host_focus.go
++++ b/internal/app/host_focus.go
+@@ -45,6 +45,9 @@ func (m *OS) noteHostFocus(focused bool) tea.Cmd {
+ 	}
+ 	was := m.HostLooking()
+ 	m.hostFocus = next
++	if focused {
++		m.takeFocusJump()
++	}
+ 	// A local pane hears the change from here, unless it is the first report
+ 	// of focus: unknown already counted as looking. A daemon pane hears it
+ 	// from the daemon, which knows whether another client still shows the
+diff --git a/internal/app/notification_jump.go b/internal/app/notification_jump.go
+index fafdfed..3a3761a 100644
+--- a/internal/app/notification_jump.go
++++ b/internal/app/notification_jump.go
+@@ -268,3 +268,19 @@ func (m *OS) drawnCopy(n Notification) Notification {
+ 	}
+ 	return n
+ }
++
++// takeFocusJump lands on the pane of the alert that was sent to the desktop
++// while the host terminal was unfocused, and takes its message off the dock.
++// Clicking the desktop notification focuses the terminal, so this is what makes
++// the click go to the pane.
++func (m *OS) takeFocusJump() {
++	t := m.focusJump
++	m.focusJump = nil
++	if t == nil {
++		return
++	}
++	m.Notifications = slices.DeleteFunc(m.Notifications, func(n Notification) bool {
++		return n.Target != nil && n.Target.WindowID == t.WindowID
++	})
++	m.jumpToNotifTarget(*t)
++}
+diff --git a/internal/app/os.go b/internal/app/os.go
+index afb00bf..c454140 100644
+--- a/internal/app/os.go
++++ b/internal/app/os.go
+@@ -1398,6 +1398,9 @@ type OS struct {
+ 	// hostFocus is whether the host terminal has focus, from its focus
+ 	// events. See host_focus.go.
+ 	hostFocus hostFocusState
++	// focusJump is the pane of the newest alert sent to the desktop while the
++	// host terminal was unfocused. The next focus-in jumps to it.
++	focusJump *NotifTarget
+ 	// Scrollback browser overlay
+ 	ShowScrollbackBrowser bool
+ 	ScrollbackBrowser     *scrollback.Browser
+diff --git a/internal/app/update.go b/internal/app/update.go
+index 2a62e1f..6dfe703 100644
+--- a/internal/app/update.go
++++ b/internal/app/update.go
+@@ -2477,7 +2477,7 @@ func (m *OS) handleMsg(msg tea.Msg) (model tea.Model, cmd tea.Cmd) {
+ 		// through a suspend shows the time now rather than after its next
+ 		// dockWallCheck. Focus coming back is often the first sign of a wake.
+ 		m.dockEngine.Replan()
+-		return m, m.noteHostFocus(true)
++		return m, tea.Batch(m.noteHostFocus(true), m.TakeSidebarCmd())
+ 
+ 	case tea.BlurMsg:
+ 		// The host terminal lost focus. A key held when the window went away

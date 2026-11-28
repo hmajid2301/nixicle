@@ -1,0 +1,42 @@
+name: Deploy
+on:
+  workflow_dispatch:
+    inputs:
+      host:
+        description: Host to deploy
+        type: choice
+        options: [vps, nas]
+        required: true
+concurrency:
+  group: deploy-${{ inputs.host }}
+  cancel-in-progress: false
+env:
+  NIX_CONFIG: access-tokens = github.com=${{ secrets.GH_TOKEN }}
+jobs:
+  deploy:
+    if: forgejo.ref == 'refs/heads/main'
+    runs-on: deploy
+    timeout-minutes: 60
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v4
+      - run: git config --global url."https://x:${{ forgejo.token }}@forgejo.haseebmajid.dev/".insteadOf "ssh://git@git.haseebmajid.dev:2222/"
+      - name: SSH setup
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          cat > ~/.ssh/known_hosts <<'KNOWN'
+          100.96.71.17 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICneyxM2aFY9uBsb8t7+Xw2oFBq6crLRbSvphVf62zbB
+          100.67.1.66 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOBSjivcA9h1A0rl78PAgJwkYmhMCJqoG3kc/brEsA8/
+          KNOWN
+      - name: Deploy
+        env:
+          HOST: ${{ inputs.host }}
+        run: |
+          case "$HOST" in
+            vps) addr=100.96.71.17 ;;
+            nas) addr=100.67.1.66 ;;
+          esac
+          nix develop -c deploy ".#$HOST" --hostname "$addr" --skip-checks

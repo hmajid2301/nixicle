@@ -102,8 +102,13 @@
           config.nvim-lib.neovimPlugins.webify-nvim
           config.nvim-lib.neovimPlugins.wt-nvim
           config.nvim-lib.neovimPlugins.herdr-review-nvim
+          config.nvim-lib.neovimPlugins.diffbandit-nvim
+          config.nvim-lib.neovimPlugins.tuicr-nvim
         ];
-        postpkgs = with pkgs; [ worktrunk ];
+        postpkgs = with pkgs; [
+          worktrunk
+          tuicr
+        ];
       };
 
       debug = {

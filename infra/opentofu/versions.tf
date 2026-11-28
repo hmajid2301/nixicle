@@ -1,5 +1,20 @@
 terraform {
-  backend "http" {}
+  backend "pg" {}
+
+  encryption {
+    key_provider "pbkdf2" "main" {
+      passphrase = var.state_passphrase
+    }
+    method "aes_gcm" "default" {
+      keys = key_provider.pbkdf2.main
+    }
+    state {
+      method = method.aes_gcm.default
+    }
+    plan {
+      method = method.aes_gcm.default
+    }
+  }
 
   required_providers {
     pocketid = {

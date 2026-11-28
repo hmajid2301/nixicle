@@ -4,12 +4,18 @@ vars:
   TF_DIR: infra/opentofu
   VAR_FILE: terraform.tfvars
 
+env:
+  PG_CONN_STR:
+    sh: echo "postgres://terraform:$(sops -d --extract '["postgres_terraform_password"]' hosts/vps/secrets.yaml)@tofu-state.homelab.haseebmajid.dev:443/terraform?sslmode=verify-full&sslrootcert=system"
+  TF_VAR_state_passphrase:
+    sh: sops -d --extract '["tofu_state_passphrase"]' modules/secrets.yaml
+
 tasks:
   init:
-    desc: Initialize OpenTofu with GitLab-managed state (requires glab authentication)
+    desc: Initialize OpenTofu with the Postgres state backend on the VPS (tailnet)
     dir: '{{.TF_DIR}}'
     cmds:
-      - glab opentofu init -R '{{.GITLAB_PROJECT | default "hmajid2301/nixicle"}}' '{{.STATE | default "default"}}' -- -reconfigure
+      - tofu init -reconfigure
 
   validate:
     desc: Validate OpenTofu config without backend access

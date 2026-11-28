@@ -1,6 +1,25 @@
 import { expect, test } from "bun:test";
 import { visibleWidth } from "@mariozechner/pi-tui";
-import statusline, { renderFooterLines } from "./footer.ts";
+import statusline, { type FooterTheme, renderFooterLines as render } from "./footer.ts";
+
+function fixtureTheme(keyword = [203, 166, 247]): FooterTheme {
+	const rgb = ([r, g, b]: number[]) => ({ kind: "rgb", r, g, b }) as const;
+	const colors = {
+		syntaxKeyword: rgb(keyword), syntaxFunction: rgb([137, 180, 250]),
+		userMessageBg: rgb([30, 30, 46]), customMessageBg: rgb([49, 50, 68]),
+	};
+	const fg = (_token: string, text: string) => `\x1b[38;2;205;214;244m${text}\x1b[0m`;
+	return {
+		colors, fg,
+		style(text, { bg }) {
+			const color = typeof bg === "string" ? colors.customMessageBg : bg;
+			return color?.kind === "rgb" ? `\x1b[48;2;${color.r};${color.g};${color.b}m${text}\x1b[0m` : text;
+		},
+	};
+}
+
+const theme = fixtureTheme();
+const renderFooterLines = (data: Parameters<typeof render>[0], width: number) => render(data, width, theme);
 
 const data = {
 	branch: "main",
@@ -13,7 +32,7 @@ const data = {
 };
 const plain = (text: string) => text.replace(/\x1b\[[0-9;]*m/g, "");
 
-test("uses distinct peach and blue segmented accents with compact usage layout", () => {
+test("uses theme-derived mauve and blue segmented accents with compact usage layout", () => {
 	const lines = renderFooterLines(data, 150);
 	const text = plain(lines.join("\n"));
 	expect(lines).toHaveLength(1);
@@ -23,7 +42,7 @@ test("uses distinct peach and blue segmented accents with compact usage layout",
 	expect(text).toContain(" 28% ⟳2h14m │  16%");
 	expect(text).toContain("󰚩 gpt-5.4 ·medium");
 	expect(text).not.toMatch(/working|idle|↑|↓|\$/);
-	expect(lines[0]).toContain("\x1b[48;2;250;179;135m");
+	expect(lines[0]).toContain("\x1b[48;2;203;166;247m");
 	expect(lines[0]).toContain("\x1b[48;2;137;180;250m");
 	expect(lines[0]).toContain("\x1b[48;2;49;50;68m");
 });
@@ -85,7 +104,7 @@ test("handles unset names, context, local models, and control characters", () =>
 	expect(plain(renderFooterLines({ ...data, sessionName: "hello\x1b\nworld" }, 150).join(""))).toContain("hello world");
 });
 
-test("reads quota statuses and fresh context without showing unrelated spend plugins", async () => {
+test("reads the current theme, quota and context without showing unrelated spend plugins", async () => {
 	const handlers = new Map<string, Function[]>();
 	const statuses = new Map([[
 		"provider-quota", data.quotaStatus,
@@ -96,7 +115,7 @@ test("reads quota statuses and fresh context without showing unrelated spend plu
 		hasUI: true,
 		getContextUsage: () => ({ tokens: 32000, contextWindow: 128000 }),
 		model: { id: "gpt-5.4", contextWindow: 1000000 },
-		ui: { setFooter: (value: Function) => { factory = value; } },
+		ui: { theme, setFooter: (value: Function) => { factory = value; } },
 	};
 	statusline({
 		on: (event: string, handler: Function) => {
@@ -120,7 +139,11 @@ test("reads quota statuses and fresh context without showing unrelated spend plu
 	expect(text).toContain("28%");
 	expect(text).not.toContain("spend");
 	statuses.set("provider-quota", " 29% ⟳2h13m");
-	expect(plain(footer.render(150).join(""))).toContain("29%");
+	ctx.ui.theme = fixtureTheme([136, 57, 239]);
+	const updated = footer.render(150).join("");
+	expect(plain(updated)).toContain("29%");
+	expect(updated).toContain("\x1b[48;2;136;57;239m");
+	expect(updated).not.toContain("\x1b[48;2;203;166;247m");
 	for (const handler of handlers.get("session_info_changed") ?? []) await handler({}, ctx);
 	expect(renders).toBeGreaterThan(0);
 	footer.dispose();

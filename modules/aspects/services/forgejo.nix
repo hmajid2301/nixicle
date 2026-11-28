@@ -1,7 +1,7 @@
 { den, ... }:
 {
   den.aspects.forgejo = {
-    includes = [ den.aspects.docker ];
+    includes = [ den.aspects.forgejo-runner ];
 
     persist.directories = [
       {
@@ -9,12 +9,6 @@
         user = "forgejo";
         group = "forgejo";
         mode = "0750";
-      }
-      {
-        directory = "/var/lib/private/forgejo-runner";
-        user = "root";
-        group = "root";
-        mode = "0700";
       }
     ];
 
@@ -40,110 +34,26 @@
           FORGEJO_CUSTOM = cfg.customDir;
         };
 
-        toUuid =
-          id:
-          let
-            hex = lib.concatMapStrings (c: lib.toLower (lib.toHexString (lib.strings.charToInt c))) (
-              lib.stringToCharacters id
-            );
-          in
-          lib.concatStringsSep "-" [
-            (lib.substring 0 8 hex)
-            (lib.substring 8 4 hex)
-            (lib.substring 12 4 hex)
-            (lib.substring 16 4 hex)
-            (lib.substring 20 12 hex)
-          ];
-        runnerSecretFile = name: "${cfg.stateDir}/actions-runner-${name}-secret";
-        runners = {
-          nix = {
-            id = "6e697869636c6e78";
-            labels = [ "nix:docker://forgejo-nix:latest" ];
-            capacity = 2;
-            container = {
-              valid_volumes = [
-                "/nix/store"
-                "/nix/var/nix/daemon-socket"
-              ];
-              options = lib.concatStringsSep " " [
-                "--user ${jobUid}:${jobUid}"
-                "-v /nix/store:/nix/store:ro"
-                "-v /nix/var/nix/daemon-socket:/nix/var/nix/daemon-socket:ro"
-              ];
-            };
-          };
-          docker = {
-            id = "6e697869636c6463";
-            labels = [
-              "docker:docker://data.forgejo.org/oci/node:22-bookworm"
-              "ubuntu-latest:docker://data.forgejo.org/oci/node:22-bookworm"
-            ];
-            capacity = 1;
-            container = { };
-          };
-        };
-
-        jobUid = "30000";
-        jobTools = pkgs.buildEnv {
-          name = "forgejo-nix-job-tools";
-          paths = with pkgs; [
-            bashInteractive
-            coreutils
-            findutils
-            gnugrep
-            gnused
-            gawk
-            gnutar
-            gzip
-            xz
-            zstd
-            curl
-            jq
-            git
-            openssh
-            nix
-            nodejs
-            cacert
-          ];
-          pathsToLink = [
-            "/bin"
-            "/etc/ssl"
-          ];
-        };
-
-        nixJobImage = pkgs.dockerTools.buildImage {
-          name = "forgejo-nix";
-          tag = "latest";
-          extraCommands = ''
-            mkdir -p etc/nix usr/bin root
-            mkdir -m 1777 tmp workspace
-            ln -s ${jobTools}/bin bin
-            ln -s ${jobTools}/bin/env usr/bin/env
-            ln -s ${jobTools}/etc/ssl etc/ssl
-            echo "root:x:0:0::/root:/bin/sh" > etc/passwd
-            echo "ci:x:${jobUid}:${jobUid}::/tmp:/bin/sh" >> etc/passwd
-            echo "root:x:0:" > etc/group
-            echo "ci:x:${jobUid}:" >> etc/group
-            echo "hosts: files dns" > etc/nsswitch.conf
-            echo "experimental-features = nix-command flakes" > etc/nix/nix.conf
-          '';
-          config = {
-            User = "${jobUid}:${jobUid}";
-            WorkingDir = "/tmp";
-            Env = [
-              "PATH=/bin"
-              "HOME=/tmp"
-              "NIX_REMOTE=daemon"
-              "SSL_CERT_FILE=/etc/ssl/certs/ca-bundle.crt"
-              "NIX_SSL_CERT_FILE=/etc/ssl/certs/ca-bundle.crt"
-            ];
-          };
-        };
+        forgejoMajor = "17";
+        runnerHosts = import ./_forgejo-runners.nix;
       in
       {
-        sops.secrets.forgejo_oidc_client_secret = {
-          owner = cfg.user;
-          restartUnits = [ "forgejo-oidc.service" ];
+        assertions = [
+          {
+            assertion = lib.versions.major cfg.package.version == forgejoMajor;
+            message = "Forgejo major version changed to ${cfg.package.version}; back up, run `forgejo manager flush-queues`, then bump forgejoMajor.";
+          }
+        ];
+
+        sops.secrets = {
+          forgejo_oidc_client_secret = {
+            owner = cfg.user;
+            restartUnits = [ "forgejo-oidc.service" ];
+          };
+          forgejo_runner_secret = {
+            owner = cfg.user;
+            restartUnits = [ "forgejo-runner-register.service" ];
+          };
         };
 
         networking.firewall.allowedTCPPorts = [ sshPort ];
@@ -247,48 +157,28 @@
               WorkingDirectory = cfg.stateDir;
               UMask = "0077";
             };
-            script = lib.concatStrings (
-              lib.mapAttrsToList (name: runner: ''
-                if [ ! -s ${runnerSecretFile name} ]; then
-                  printf '%s%s' ${runner.id} "$(${lib.getExe pkgs.openssl} rand -hex 12)" > ${runnerSecretFile name}
-                fi
-                ${forgejoExe} forgejo-cli actions register \
-                  --name ${config.networking.hostName}-${name} \
-                  --labels ${lib.concatMapStringsSep "," (l: lib.head (lib.splitString ":" l)) runner.labels} \
-                  --secret-file ${runnerSecretFile name}
-              '') runners
-            );
+            script = ''
+              secret="$(cat ${config.sops.secrets.forgejo_runner_secret.path})"
+              ${lib.concatStrings (
+                lib.concatLists (
+                  lib.mapAttrsToList (
+                    runnerHost: runners:
+                    lib.mapAttrsToList (name: runner: ''
+                      ${forgejoExe} forgejo-cli actions register \
+                        --name ${runnerHost}-${name} \
+                        --labels ${name} \
+                        --secret "${runner.id}$secret"
+                    '') runners
+                  ) runnerHosts
+                )
+              )}
+            '';
           };
-
-          forgejo-nix-image = {
-            description = "Load the Forgejo Actions nix job image";
-            after = [ "docker.service" ];
-            requires = [ "docker.service" ];
-            path = [ config.virtualisation.docker.package ];
-            serviceConfig = {
-              Type = "oneshot";
-              RemainAfterExit = true;
-            };
-            script = "docker load < ${nixJobImage}";
-          };
-        }
-        // lib.mapAttrs' (
-          name: _:
-          let
-            deps = [
-              "forgejo-runner-register.service"
-            ]
-            ++ lib.optional (name == "nix") "forgejo-nix-image.service";
-          in
-          lib.nameValuePair "forgejo-runner-${name}" {
-            after = deps;
-            requires = deps;
-          }
-        ) runners;
-
+        };
         services = {
           forgejo = {
             enable = true;
+            package = pkgs.forgejo;
             database = {
               type = "postgres";
               socket = "/run/postgresql";
@@ -347,26 +237,6 @@
             name = "forgejo";
             inherit port domain;
           };
-
-          forgejo-runner.instances = lib.mapAttrs (name: runner: {
-            enable = true;
-            secrets.server.connections.default.token_url = runnerSecretFile name;
-            settings = {
-              server.connections.default = {
-                url = "http://127.0.0.1:${toString port}/";
-                uuid = toUuid runner.id;
-              };
-              runner = {
-                inherit (runner) labels capacity;
-                timeout = "1h";
-              };
-              cache.enabled = true;
-              container = {
-                force_pull = false;
-              }
-              // runner.container;
-            };
-          }) runners;
         };
       };
   };

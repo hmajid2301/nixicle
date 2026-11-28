@@ -1,3 +1,8 @@
+local function in_diffbandit(win)
+	local diffbandit = package.loaded["diffbandit"]
+	return diffbandit and diffbandit.is_running({ tab = vim.api.nvim_win_get_tabpage(win), panel = true })
+end
+
 return {
 	{
 		"dropbar.nvim",
@@ -10,7 +15,8 @@ return {
 			require("dropbar").setup({
 				bar = {
 					enable = function(buf, win)
-						return vim.fn.win_gettype(win) == ""
+						return not in_diffbandit(win)
+							and vim.fn.win_gettype(win) == ""
 							and vim.wo[win].winbar == ""
 							and vim.bo[buf].buftype == ""
 							and (vim.bo[buf].filetype ~= "")
@@ -27,6 +33,10 @@ return {
 		for_cat = "ui",
 		event = "DeferredUIEnter",
 		after = function(plugin)
+			local hooks = require("ibl.hooks")
+			hooks.register(hooks.type.ACTIVE, function()
+				return not in_diffbandit(vim.api.nvim_get_current_win())
+			end)
 			require("ibl").setup({
 				indent = {
 					char = "▎",

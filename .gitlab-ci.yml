@@ -19,7 +19,7 @@ include:
       stage_validate: lint
       stage_build: build
       stage_deploy: deploy
-      auto_define_backend: true
+      auto_define_backend: false
       use_lockfile_for_cache_key: true
       fmt_rules: *tofu_rules
       validate_rules: *tofu_rules

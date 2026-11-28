@@ -45,7 +45,7 @@
           userMessageBg = "bgLight";
           userMessageText = "";
           customMessageBg = "bgLight";
-          customMessageText = "";
+          customMessageText = "fg";
           customMessageLabel = "lavender";
           toolPendingBg = "bgLight";
           toolSuccessBg = "bgLight";

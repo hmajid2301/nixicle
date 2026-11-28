@@ -11,27 +11,20 @@
       ...
     }:
     let
+      colors = config.lib.stylix.colors.withHashtag;
       resurrect = import ./_resurrect.nix {
         inherit lib pkgs;
         src = inputs.plugins-herdr-resurrect;
       };
+      tabIcons = import ./_tab-icons.nix { inherit pkgs; };
     in
     {
       imports = [ ./_home-manager.nix ];
 
       xdg.configFile = {
-        "tuios/themes/catppuccin_mocha_chrome.json".text = builtins.toJSON {
-          display_name = "Catppuccin Mocha Chrome";
-          base = "catppuccin_mocha";
-          chrome = {
-            accent = "#b4befe";
-            accent_bright = "#b4befe";
-            canvas = "#1e1e2e";
-            surface = "#181825";
-            panel = "#313244";
-            card = "#1e1e2e";
-          };
-        };
+        "tuios/themes/nixicle-stylix.json".text = builtins.toJSON (
+          import ./_theme.nix { inherit lib colors; }
+        );
 
         "tuios/plugin-config/ntindle.herdr-resurrect/settings.json".text = builtins.toJSON {
           autoRestore = true;
@@ -44,10 +37,23 @@
         enable = true;
         # TODO: upstream the segmented dock style to Gaurav-Gosain/tuios, then drop this patch
         package = inputs.tuios.packages.${pkgs.stdenv.hostPlatform.system}.tuios.overrideAttrs (old: {
-          patches = (old.patches or [ ]) ++ [ ./_segmented-tabs.patch ];
+          patches = (old.patches or [ ]) ++ [
+            ./_segmented-tabs.patch
+            ./_focus-jump.patch
+            ./_resurrect-completion.patch
+          ];
           postCheck = (old.postCheck or "") + ''
-            go test ./internal/app ./internal/config -run 'TestSegmentedDock|TestPalette|TestLook'
+            go test ./internal/app ./internal/config -run 'TestSegmentedDock|TestPalette|TestLook|TestFocusIn'
           '';
+          nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.installShellFiles ];
+          postInstall =
+            (old.postInstall or "")
+            + lib.optionalString (pkgs.stdenv.buildPlatform.canExecute pkgs.stdenv.hostPlatform) ''
+              installShellCompletion --cmd tuios \
+                --bash <(HOME=$TMPDIR $out/bin/tuios completion bash) \
+                --fish <(HOME=$TMPDIR $out/bin/tuios completion fish) \
+                --zsh <(HOME=$TMPDIR $out/bin/tuios completion zsh)
+            '';
         });
         enableFishIntegration = true;
         enablePiIntegration = true;
@@ -58,8 +64,14 @@
             resume_agents = "auto";
           };
           plugins = {
-            dirs = [ "${resurrect}" ];
-            enabled = [ "ntindle.herdr-resurrect" ];
+            dirs = [
+              "${resurrect}"
+              "${tabIcons}"
+            ];
+            enabled = [
+              "ntindle.herdr-resurrect"
+              "haseeb.tab-icons"
+            ];
           };
           startup = {
             daemon = true;
@@ -111,27 +123,28 @@
               "read"
               "write"
               "fan"
+              "admin"
             ];
           };
           appearance = {
             preferred_shell = lib.getExe pkgs.fish;
-            theme = "catppuccin_mocha_chrome";
+            theme = "nixicle-stylix";
             background = "theme";
-            desktop_background = "#1e1e2e";
-            dock_background = "#181825";
+            desktop_background = colors.base00;
+            dock_background = colors.base01;
             sidebar = {
               enabled = true;
               position = "left";
               sections = "sessions:25,terminals,agents:34";
-              background = "#181825";
+              background = colors.base01;
               header_style = "plain";
               row_style = "pill";
             };
             border_style = "rounded";
-            border_focused_color = "#b4befe";
-            border_focused_gradient = "#b4befe #cba6f7";
+            border_focused_color = colors.base07;
+            border_focused_gradient = "${colors.base07} ${colors.base0E}";
             border_gradient_angle = 30;
-            border_unfocused_color = "#45475a";
+            border_unfocused_color = colors.base03;
             gap = 0;
             dim_unfocused = 8;
             dim_foreground = false;
@@ -160,26 +173,23 @@
             right = [ "session" ];
             session = {
               format = "{session}";
-              fg = "#1e1e2e";
-              bg = "#94e2d5";
+              fg = colors.base00;
+              bg = colors.base0E;
               bold = true;
               cap_left = "";
               cap_right = "";
             };
             tabs = {
               style = "segmented";
+              active_underline = false;
+              number_glyphs = lib.genList (_: "") 9;
               cap_colors = [
-                "#b4befe"
-                "#cba6f7"
-                "#a6e3a1"
-                "#fab387"
-                "#89b4fa"
-                "#f5c2e7"
-              ];
-              number_glyphs = [
-                "󰚩"
-                ""
-                ""
+                colors.base07
+                colors.base0E
+                colors.base0B
+                colors.base09
+                colors.base0D
+                colors.base0F
               ];
             };
           };

@@ -164,6 +164,10 @@
       url = "github:samiulsami/cmp-go-deep";
       flake = false;
     };
+    plugins-diffbandit-nvim = {
+      url = "github:CoreyKaylor/diffbandit.nvim";
+      flake = false;
+    };
     plugins-gx-nvim = {
       url = "github:chrishrb/gx.nvim";
       flake = false;
@@ -224,6 +228,10 @@
       url = "github:rachartier/tiny-code-action.nvim";
       flake = false;
     };
+    plugins-tuicr-nvim = {
+      url = "github:xendarboh/tuicr.nvim";
+      flake = false;
+    };
     plugins-tuios-nvim-navigator = {
       url = "github:Tim4c/tuios-nvim-navigator";
       flake = false;
@@ -270,6 +278,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     tuios.url = "github:Gaurav-Gosain/tuios/v0.13.3";
+    umbriel.url = "github:noctalia-dev/umbriel/cachix";
     visual-explainer = {
       url = "github:nicobailon/visual-explainer";
       flake = false;

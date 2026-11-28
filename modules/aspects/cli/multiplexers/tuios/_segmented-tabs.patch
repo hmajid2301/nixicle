@@ -147,7 +147,7 @@ new file mode 100644
 index 000000000..eba02a16b
 --- /dev/null
 +++ b/internal/app/dock_segmented_test.go
-@@ -0,0 +1,111 @@
+@@ -0,0 +1,119 @@
 +package app
 +
 +import (
@@ -234,11 +234,19 @@ index 000000000..eba02a16b
 +}
 +
 +func TestSegmentedDockTabKeepsUnicodeAndNarrowHitGeometry(t *testing.T) {
++	nerdFonts := overlay.UseNerdFonts()
++	t.Cleanup(func() { overlay.SetNerdFonts(nerdFonts) })
++	overlay.SetNerdFonts(true)
 +	for _, width := range []int{40, 80, 160} {
-+		m := pillCapsOS(t, width, map[int]string{1: "code", 2: "日本語", 3: "review"}, 1, 2, 3)
++		m := pillCapsOS(t, width, map[int]string{1: "󰚩 Pi", 2: "日本語", 3: "review"}, 1, 2, 3)
 +		m.Settings.DockWorkspaceTabFormat = "{icon}  {name}"
 +		m.UserConfig = &config.UserConfig{}
-+		m.UserConfig.Dock.Tabs = config.DockTabsConfig{Style: "segmented", NumberGlyphs: []string{"", "", "󰚩"}}
++		m.UserConfig.Dock.Tabs = config.DockTabsConfig{Style: "segmented"}
++		for n, want := range map[int]string{1: "󰚩  Pi", 2: "2  日本語"} {
++			if got := m.workspacePillLabel(n); got != want {
++				t.Errorf("workspace %d label = %q, want %q", n, got, want)
++			}
++		}
 +		layout := m.CalculateDockLayout()
 +		drawn := m.renderDockWorkspaceStrip(layout.WorkspaceStrip, 0)
 +		if got := lipgloss.Width(drawn); got != layout.WorkspaceStrip.Width {
@@ -259,7 +267,24 @@ index 000000000..eba02a16b
 +		}
 +	}
 +}
-diff --git a/internal/app/render_dock.go b/internal/app/render_dock.go
+diff --git a/internal/app/dock_helpers.go b/internal/app/dock_helpers.go
+--- a/internal/app/dock_helpers.go
++++ b/internal/app/dock_helpers.go
+@@ -183,2 +183,12 @@ func (m *OS) workspaceTabText(tabs *config.DockTabsConfig, n int) string {
+-	return m.Settings.FormatWorkspaceTab(printableTitle(m.WorkspaceNames[n]), n, tabs.Icon(n), zoom)
++	name := printableTitle(m.WorkspaceNames[n])
++	icon := tabs.Icon(n)
++	if tabs.Style == config.DockTabStyleSegmented && m.Settings.DockWorkspaceTabFormat == "{icon}  {name}" {
++		if prefix, body, ok := strings.Cut(name, " "); ok && strings.TrimSpace(body) != "" {
++			switch prefix {
++			case "󰚩", "", "":
++				icon, name = prefix, body
++			}
++		}
++	}
++	return m.Settings.FormatWorkspaceTab(name, n, icon, zoom)
+ }
+ diff --git a/internal/app/render_dock.go b/internal/app/render_dock.go
 index 9dbc41ca9..95f648558 100644
 --- a/internal/app/render_dock.go
 +++ b/internal/app/render_dock.go

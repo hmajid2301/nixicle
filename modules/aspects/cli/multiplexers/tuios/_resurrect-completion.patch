@@ -1,0 +1,40 @@
+diff --git a/cmd/tuios/root_commands.go b/cmd/tuios/root_commands.go
+index c82ec94..b13800f 100644
+--- a/cmd/tuios/root_commands.go
++++ b/cmd/tuios/root_commands.go
+@@ -102,8 +102,9 @@ the daemon was started with --no-restore, or to bring back one session.`,
+ 
+   # Restore and attach to a saved session
+   tuios resurrect mysession`,
+-		Aliases: []string{"restore"},
+-		Args:    cobra.MaximumNArgs(1),
++		Aliases:           []string{"restore"},
++		Args:              cobra.MaximumNArgs(1),
++		ValidArgsFunction: completeResurrectableSessions,
+ 		RunE: func(_ *cobra.Command, args []string) error {
+ 			name := ""
+ 			if len(args) > 0 {
+@@ -116,6 +117,23 @@ the daemon was started with --no-restore, or to bring back one session.`,
+ 	return resurrectCmd
+ }
+ 
++// completeResurrectableSessions offers the sessions saved on disk, read
++// without the daemon so completion works while it is down.
++func completeResurrectableSessions(_ *cobra.Command, args []string, _ string) ([]string, cobra.ShellCompDirective) {
++	if len(args) > 0 {
++		return nil, cobra.ShellCompDirectiveNoFileComp
++	}
++	infos, err := session.ListResurrectableInfos()
++	if err != nil {
++		return nil, cobra.ShellCompDirectiveNoFileComp
++	}
++	names := make([]string, 0, len(infos))
++	for _, info := range infos {
++		names = append(names, fmt.Sprintf("%s\t%d windows", info.Name, info.WindowCount))
++	}
++	return names, cobra.ShellCompDirectiveNoFileComp
++}
++
+ func newStartDaemonCommand() *cobra.Command {
+ 	startDaemonCmd := &cobra.Command{
+ 		Use:   "start-server",

@@ -36,6 +36,16 @@ _: {
         };
 
         services = {
+          traefik.dynamicConfigOptions.tcp = {
+            routers.tofu-state = {
+              entryPoints = [ "websecure" ];
+              rule = "HostSNI(`tofu-state.${config.nixicle.domains.homelab}`)";
+              service = "tofu-state";
+              tls.certResolver = "letsencrypt";
+            };
+            services.tofu-state.loadBalancer.servers = [ { address = "127.0.0.1:5432"; } ];
+          };
+
           postgresql = {
             enable = true;
             package = pkgs.postgresql_18;

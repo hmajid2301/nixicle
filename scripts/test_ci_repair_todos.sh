@@ -140,7 +140,7 @@ commit_and_push_fix() { touch repair/pushed; }
 enable_auto_merge() { return 0; }
 apply_patch_and_retest
 EOF
-export REPAIR_GITLAB_TOKEN=test OLLAMA_API_KEY=test TEST_HELPER="$helper"
+export REPAIR_TOKEN=test PR_NUMBER=1 OLLAMA_API_KEY=test FORGEJO_SERVER_URL=https://forgejo.test FORGEJO_REPOSITORY=o/r TEST_HELPER="$helper"
 for TEST_CONFIDENCE in medium low high; do
   export TEST_CONFIDENCE
   export TEST_COMMANDS='[]'

@@ -236,6 +236,33 @@ return {
 		end,
 	},
 	{
+		"tuicr-nvim",
+		for_cat = "git",
+		cmd = { "Tuicr" },
+	},
+	{
+		"diffbandit-nvim",
+		for_cat = "git",
+		cmd = {
+			"DiffBandit",
+			"DiffBanditBuffers",
+			"DiffBanditFolderDiff",
+			"DiffBanditGit",
+			"DiffBanditGitCurrent",
+			"DiffBanditCommitPanel",
+			"DiffBanditGitMenu",
+			"DiffBanditGitLog",
+			"DiffBanditGitCommit",
+			"DiffBanditGitCompare",
+			"DiffBanditGitCheckout",
+			"DiffBanditMerge",
+			"DiffBanditLaunch",
+		},
+		after = function()
+			require("config.diffbandit").setup()
+		end,
+	},
+	{
 		"herdr-review-nvim",
 		for_cat = "git",
 		cmd = { "ReviewDiff" },
