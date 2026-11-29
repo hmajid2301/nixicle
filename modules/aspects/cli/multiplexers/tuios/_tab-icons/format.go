@@ -18,6 +18,7 @@ type Window struct {
 	Foreground string  `json:"foreground_cmd"`
 	Command    string  `json:"running_cmdline"`
 	Exited     bool    `json:"exited"`
+	Cwd        string  `json:"cwd"`
 }
 
 type Workspace struct {

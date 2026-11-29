@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -208,7 +209,7 @@ func (w *Watcher) Reconcile(session string, now time.Time) error {
 			continue
 		}
 		last := w.owned.Sessions[session][key]
-		if ws.Name != "" && ws.Name != last {
+		if ws.Name != "" && ws.Name != last && !adoptable(ws, windows) {
 			delete(w.owned.Sessions[session], key)
 			continue
 		}
@@ -236,6 +237,23 @@ func (w *Watcher) Reconcile(session string, now time.Time) error {
 	}
 	return w.save()
 }
+
+// adoptable reports whether a name came from tooling rather than the person:
+// our own icon format (restored by herdr-resurrect) or a pane's folder name.
+func adoptable(ws Workspace, windows []Window) bool {
+	for _, icon := range []string{"\U000f06a9 ", "\uf36f ", "\uf489 "} {
+		if strings.HasPrefix(ws.Name, icon) {
+			return true
+		}
+	}
+	for _, pane := range windows {
+		if pane.Workspace == ws.Number && pane.Cwd != "" && filepath.Base(pane.Cwd) == ws.Name {
+			return true
+		}
+	}
+	return false
+}
+
 func (w *Watcher) snapshotFailed(session string) error {
 	delete(w.observed, session)
 	w.diagnostic("cannot read pane/workspace snapshots; check TUIOS version and plugin grants")

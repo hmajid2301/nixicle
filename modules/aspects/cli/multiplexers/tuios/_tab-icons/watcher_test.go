@@ -254,8 +254,8 @@ func TestOwnership(t *testing.T) {
 	if err := json.Unmarshal(data, &o); err != nil {
 		t.Fatal(err)
 	}
-	if len(o.Sessions["work"]) != 0 {
-		t.Fatal("new boot stole label")
+	if o.Sessions["work"]["1"] != "\uf36f Neovim" {
+		t.Fatal("new boot did not adopt its own label")
 	}
 }
 func TestCorruptAndMissingIdentity(t *testing.T) {
@@ -269,9 +269,10 @@ func TestCorruptAndMissingIdentity(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			f.spaces[0].Name = "custom"
 			next.Handle(Event{Type: "subscribed", Boot: "boot"}, epoch)
 			next.Expire(epoch.Add(3 * time.Second))
-			expectLabel(t, f, " Terminal")
+			expectLabel(t, f, "custom")
 			if !strings.Contains(log.String(), "invalid ownership") {
 				t.Fatal(log.String())
 			}
@@ -360,6 +361,21 @@ func TestPrivacyAndUnknownCommands(t *testing.T) {
 			if strings.Contains(string(data)+strings.Join(f.writes, "")+log.String(), "SECRET") {
 				t.Fatal("argument leaked")
 			}
+		})
+	}
+}
+
+func TestAdoptsToolingNames(t *testing.T) {
+	for _, name := range []string{"\uf489 Terminal", "\U000f06a9 Pi", "project"} {
+		t.Run(name, func(t *testing.T) {
+			f := &fakeClient{sessions: []string{"work"}, windows: []Window{{ID: "a", Index: 1, Workspace: 1, PID: 1, Sequence: seq(1), Prompt: flag(false), Foreground: "pi", Cwd: "/src/project"}}, spaces: []Workspace{{Number: 1, Name: name}}}
+			w, err := newWatcher(f, t.TempDir(), &bytes.Buffer{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			w.Handle(Event{Type: "subscribed", Boot: "boot"}, epoch)
+			w.Expire(epoch.Add(3 * time.Second))
+			expectLabel(t, f, "\U000f06a9 Pi")
 		})
 	}
 }
