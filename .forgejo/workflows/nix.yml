@@ -31,8 +31,8 @@ jobs:
     steps:
       - uses: https://data.forgejo.org/actions/checkout@v4
       - run: |
-          git config --global --add url."https://x:${{ forgejo.token }}@forgejo.haseebmajid.dev/".insteadOf "ssh://git@git.haseebmajid.dev:2222/"
-          git config --global --add url."https://x:${{ forgejo.token }}@forgejo.haseebmajid.dev/hmajid2301/nixicle-assets".insteadOf "ssh://git@gitlab.com/hmajid2301/nixicle-assets"
+          git config --global --add url."https://renovate-bot:${{ secrets.NIXICLE_ASSETS_TOKEN }}@forgejo.haseebmajid.dev/".insteadOf "ssh://git@git.haseebmajid.dev:2222/"
+          git config --global --add url."https://renovate-bot:${{ secrets.NIXICLE_ASSETS_TOKEN }}@forgejo.haseebmajid.dev/hmajid2301/nixicle-assets".insteadOf "ssh://git@gitlab.com/hmajid2301/nixicle-assets"
       - name: Evaluate hosts and home configurations
         run: |
           for host in desktop framework nas rpi vm vps; do
@@ -52,8 +52,8 @@ jobs:
     steps:
       - uses: https://data.forgejo.org/actions/checkout@v4
       - run: |
-          git config --global --add url."https://x:${{ forgejo.token }}@forgejo.haseebmajid.dev/".insteadOf "ssh://git@git.haseebmajid.dev:2222/"
-          git config --global --add url."https://x:${{ forgejo.token }}@forgejo.haseebmajid.dev/hmajid2301/nixicle-assets".insteadOf "ssh://git@gitlab.com/hmajid2301/nixicle-assets"
+          git config --global --add url."https://renovate-bot:${{ secrets.NIXICLE_ASSETS_TOKEN }}@forgejo.haseebmajid.dev/".insteadOf "ssh://git@git.haseebmajid.dev:2222/"
+          git config --global --add url."https://renovate-bot:${{ secrets.NIXICLE_ASSETS_TOKEN }}@forgejo.haseebmajid.dev/hmajid2301/nixicle-assets".insteadOf "ssh://git@gitlab.com/hmajid2301/nixicle-assets"
       - name: Build
         run: |
           mkdir -p build-logs
@@ -94,8 +94,8 @@ jobs:
           ref: ${{ forgejo.head_ref }}
           fetch-depth: 0
       - run: |
-          git config --global --add url."https://x:${{ forgejo.token }}@forgejo.haseebmajid.dev/".insteadOf "ssh://git@git.haseebmajid.dev:2222/"
-          git config --global --add url."https://x:${{ forgejo.token }}@forgejo.haseebmajid.dev/hmajid2301/nixicle-assets".insteadOf "ssh://git@gitlab.com/hmajid2301/nixicle-assets"
+          git config --global --add url."https://renovate-bot:${{ secrets.NIXICLE_ASSETS_TOKEN }}@forgejo.haseebmajid.dev/".insteadOf "ssh://git@git.haseebmajid.dev:2222/"
+          git config --global --add url."https://renovate-bot:${{ secrets.NIXICLE_ASSETS_TOKEN }}@forgejo.haseebmajid.dev/hmajid2301/nixicle-assets".insteadOf "ssh://git@gitlab.com/hmajid2301/nixicle-assets"
       - uses: https://data.forgejo.org/forgejo/download-artifact@v4
         with:
           pattern: build-logs-*
