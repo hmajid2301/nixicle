@@ -40,13 +40,13 @@
           avahi = {
             enable = true;
             nssmdns4 = true;
-            publish = {
-              enable = true;
-              addresses = true;
-              domain = true;
-              hinfo = true;
-              userServices = true;
-              workstation = true;
+            settings.publish = {
+              disable-publishing = false;
+              disable-user-service-publishing = false;
+              publish-addresses = true;
+              publish-domain = true;
+              publish-hinfo = true;
+              publish-workstation = true;
             };
           };
           # i2c-dev for ddcutil monitor input switching (swap-input script)
