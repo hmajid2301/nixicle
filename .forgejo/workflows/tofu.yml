@@ -31,19 +31,19 @@ jobs:
   validate:
     runs-on: nix
     steps:
-      - uses: https://data.forgejo.org/actions/checkout@v4
+      - uses: https://data.forgejo.org/actions/checkout@v7
       - run: nix shell nixpkgs#opentofu -c sh -c 'tofu fmt -check -recursive && tofu init -backend=false -input=false && tofu validate'
   plan:
     needs: validate
     if: forgejo.event_name != 'pull_request' || forgejo.event.pull_request.head.repo.full_name == forgejo.repository
     runs-on: nix
     steps:
-      - uses: https://data.forgejo.org/actions/checkout@v4
+      - uses: https://data.forgejo.org/actions/checkout@v7
       - run: nix shell nixpkgs#opentofu -c sh -c 'tofu init -input=false && tofu plan -input=false -lock-timeout=5m'
   apply:
     needs: plan
     if: forgejo.event_name == 'workflow_dispatch' && inputs.apply && forgejo.ref == 'refs/heads/main'
     runs-on: nix
     steps:
-      - uses: https://data.forgejo.org/actions/checkout@v4
+      - uses: https://data.forgejo.org/actions/checkout@v7
       - run: nix shell nixpkgs#opentofu -c sh -c 'tofu init -input=false && tofu apply -input=false -auto-approve -lock-timeout=5m'
