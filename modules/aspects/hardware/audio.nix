@@ -12,8 +12,6 @@ _: {
             alsa.support32Bit = true;
             pulse.enable = true;
             wireplumber.enable = true;
-            jack.enable = true;
-
             extraConfig.pipewire."99-usb-audio-fix" = {
               "context.properties" = {
                 "default.clock.rate" = 48000;
@@ -102,6 +100,7 @@ _: {
           headsetcontrol
           headset-charge-indicator
           pulsemixer
+          pipewire.jack
         ];
 
         systemd.user.services.pebble-profile-manager = {
