@@ -69,7 +69,7 @@ jobs:
             attic login --set-default ci https://attic.haseebmajid.dev "$ATTIC_AUTH_KEY"
             attic push main --jobs 1 "$(readlink -f result)"'
       - if: always()
-        uses: https://data.forgejo.org/forgejo/upload-artifact@v4
+        uses: https://data.forgejo.org/forgejo/upload-artifact@v5
         with:
           name: build-logs-${{ matrix.host }}
           path: build-logs/
@@ -103,7 +103,7 @@ jobs:
           merge-multiple: true
       - run: nix shell nixpkgs#curl nixpkgs#jq nixpkgs#gnused -c bash scripts/ci-repair.sh
       - if: always()
-        uses: https://data.forgejo.org/forgejo/upload-artifact@v4
+        uses: https://data.forgejo.org/forgejo/upload-artifact@v5
         with:
           name: repair
           path: repair/
