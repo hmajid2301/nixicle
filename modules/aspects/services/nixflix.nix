@@ -34,8 +34,6 @@
             mkdir -p '${config.services.qbittorrent.profileDir}/qBittorrent/config'
           '';
 
-          jellyfin-libraries.enable = lib.mkForce false;
-
           jellyfin-plugins.serviceConfig = {
             Restart = "on-failure";
             RestartSec = 5;

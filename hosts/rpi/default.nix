@@ -111,6 +111,8 @@
           };
         };
 
+        systemd.services.jellyfin-libraries.enable = lib.mkForce false;
+
         systemd.tmpfiles.rules = [
           "d /data 0755 root media - -"
           "d /data/media 0775 root media - -"
