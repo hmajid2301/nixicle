@@ -76,11 +76,32 @@
                 hash = "sha256-rZHLORwLUfIFcB6K9yhrzr+UwdPNQVSadsw6rg8Q7gs=";
                 stripRoot = false;
               };
+              header = pkgs.writeText "forgejo-header.tmpl" ''
+                <style>
+                  .ui.primary.button, .ui.primary.buttons .button {
+                    background: var(--color-button);
+                    color: var(--color-primary);
+                    border: 1px solid var(--color-primary);
+                  }
+                  .ui.primary.button:hover, .ui.primary.buttons .button:hover,
+                  .ui.primary.button:focus, .ui.primary.buttons .button:focus {
+                    background: color-mix(in srgb, var(--color-primary) 18%, var(--color-button));
+                    color: var(--color-primary);
+                  }
+                  .ui.warning.message, .ui.attached.warning.message,
+                  .ui.yellow.message, .ui.attached.yellow.message {
+                    background: color-mix(in srgb, var(--color-yellow) 12%, var(--color-body));
+                    color: var(--color-yellow);
+                    border-color: var(--color-yellow);
+                  }
+                </style>
+              '';
             in
             lib.mkAfter ''
               rm -rf ${cfg.customDir}/public/assets
-              mkdir -p ${cfg.customDir}/public/assets
+              mkdir -p ${cfg.customDir}/public/assets ${cfg.customDir}/templates/custom
               ln -sf ${theme} ${cfg.customDir}/public/assets/css
+              ln -sf ${header} ${cfg.customDir}/templates/custom/header.tmpl
             '';
 
           forgejo-dirs = {
