@@ -1,48 +1,5 @@
 image: nixpkgs/nix-flakes:nixos-26.05-x86_64-linux
 
-.tofu_rules: &tofu_rules
-  - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    changes:
-      - "infra/opentofu/**/*"
-  - if: $CI_PIPELINE_SOURCE == "parent_pipeline"
-  - if: $CI_OPEN_MERGE_REQUESTS
-    when: never
-  - if: $CI_COMMIT_BRANCH
-    changes:
-      - "infra/opentofu/**/*"
-
-include:
-  - component: gitlab.com/components/opentofu/validate-plan-apply@4.9.1
-    inputs:
-      opentofu_version: 1.12.6
-      root_dir: infra/opentofu
-      stage_validate: lint
-      stage_build: build
-      stage_deploy: deploy
-      auto_define_backend: false
-      use_lockfile_for_cache_key: true
-      fmt_rules: *tofu_rules
-      validate_rules: *tofu_rules
-      plan_rules: *tofu_rules
-
-.tofu_tailscale: &tofu_tailscale
-  before_script:
-    - test -n "$TS_AUTHKEY"
-    - nix --extra-experimental-features "nix-command flakes" profile add nixpkgs#tailscale nixpkgs#iptables >/dev/null
-    - mkdir -p /dev/net
-    - test -c /dev/net/tun || mknod /dev/net/tun c 10 200
-    - tailscaled --state="mem:" &
-    - timeout 15 sh -c 'until [ -S /var/run/tailscale/tailscaled.sock ]; do sleep 1; done'
-    - tailscale up --authkey="$TS_AUTHKEY" --hostname="ci-tofu-${CI_JOB_ID}" --timeout=60s
-  after_script:
-    - tailscale logout
-
-plan:
-  <<: *tofu_tailscale
-
-apply:
-  <<: *tofu_tailscale
-
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
