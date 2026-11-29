@@ -4,7 +4,7 @@
 }:
 {
   flake-file.inputs.goroutinely = {
-    url = "gitlab:hmajid2301/goroutinely/fix-broken";
+    url = "git+https://forgejo.haseebmajid.dev/hmajid2301/goroutinely?ref=fix-broken";
     inputs.nixpkgs.follows = "nixpkgs";
   };
 

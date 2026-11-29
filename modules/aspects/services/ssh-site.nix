@@ -4,7 +4,7 @@
 }:
 {
   flake-file.inputs.ssh-site = {
-    url = "git+https://gitlab.com/hmajid2301/ssh.haseebmajid.dev";
+    url = "git+https://forgejo.haseebmajid.dev/hmajid2301/ssh.haseebmajid.dev";
     inputs.nixpkgs.follows = "nixpkgs";
   };
 

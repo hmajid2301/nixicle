@@ -4,7 +4,7 @@
 }:
 {
   flake-file.inputs.gothreads = {
-    url = "gitlab:hmajid2301/gothreads";
+    url = "git+https://forgejo.haseebmajid.dev/hmajid2301/gothreads";
     inputs.nixpkgs.follows = "nixpkgs";
   };
 

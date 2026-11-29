@@ -2,7 +2,7 @@
 {
   flake-file.inputs.zjstatus.url = "github:dj95/zjstatus";
   flake-file.inputs.gsesh = {
-    url = "gitlab:hmajid2301/gsesh";
+    url = "git+https://forgejo.haseebmajid.dev/hmajid2301/gsesh";
     inputs.nixpkgs.follows = "nixpkgs";
   };
 

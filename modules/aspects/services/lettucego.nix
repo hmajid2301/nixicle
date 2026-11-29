@@ -4,7 +4,7 @@
 }:
 {
   flake-file.inputs.lettucego = {
-    url = "gitlab:hmajid2301/lettucego";
+    url = "git+https://forgejo.haseebmajid.dev/hmajid2301/lettucego";
     inputs.nixpkgs.follows = "nixpkgs";
   };
 

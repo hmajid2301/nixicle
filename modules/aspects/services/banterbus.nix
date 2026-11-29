@@ -18,7 +18,7 @@ let
 in
 {
   flake-file.inputs.banterbus = {
-    url = "gitlab:hmajid2301/banterbus";
+    url = "git+https://forgejo.haseebmajid.dev/hmajid2301/banterbus";
     inputs.nixpkgs.follows = "nixpkgs";
   };
 

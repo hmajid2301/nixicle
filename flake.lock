@@ -47,15 +47,15 @@
       "locked": {
         "lastModified": 1795474973,
         "narHash": "sha256-MA+sWyTsr2IqS/XwzmQu0+hMJOXjh3/2YElY0rfLifk=",
-        "owner": "hmajid2301",
-        "repo": "banterbus",
+        "ref": "refs/heads/main",
         "rev": "92b4694ccb61bc68badcfd3ec0f1381d5fa38311",
-        "type": "gitlab"
+        "revCount": 431,
+        "type": "git",
+        "url": "https://forgejo.haseebmajid.dev/hmajid2301/banterbus"
       },
       "original": {
-        "owner": "hmajid2301",
-        "repo": "banterbus",
-        "type": "gitlab"
+        "type": "git",
+        "url": "https://forgejo.haseebmajid.dev/hmajid2301/banterbus"
       }
     },
     "base16": {
@@ -1189,16 +1189,16 @@
       "locked": {
         "lastModified": 1778189446,
         "narHash": "sha256-GVqcf6iaWJpgUEI6E4PYRqT1bSE3XAsggjApco3gw+Q=",
-        "owner": "hmajid2301",
-        "repo": "goroutinely",
+        "ref": "fix-broken",
         "rev": "afe3dd0caa5c1bc2a26589e514f7109dd3b0f90e",
-        "type": "gitlab"
+        "revCount": 84,
+        "type": "git",
+        "url": "https://forgejo.haseebmajid.dev/hmajid2301/goroutinely"
       },
       "original": {
-        "owner": "hmajid2301",
         "ref": "fix-broken",
-        "repo": "goroutinely",
-        "type": "gitlab"
+        "type": "git",
+        "url": "https://forgejo.haseebmajid.dev/hmajid2301/goroutinely"
       }
     },
     "gothreads": {
@@ -1213,15 +1213,15 @@
       "locked": {
         "lastModified": 1794345824,
         "narHash": "sha256-mg2oNEQdcmQW0J0zvmNKUzmqMVBf7Xq1Gnw0G1S0OOM=",
-        "owner": "hmajid2301",
-        "repo": "gothreads",
+        "ref": "refs/heads/main",
         "rev": "bae4e86123a3f519c54d918f6541564756551779",
-        "type": "gitlab"
+        "revCount": 73,
+        "type": "git",
+        "url": "https://forgejo.haseebmajid.dev/hmajid2301/gothreads"
       },
       "original": {
-        "owner": "hmajid2301",
-        "repo": "gothreads",
-        "type": "gitlab"
+        "type": "git",
+        "url": "https://forgejo.haseebmajid.dev/hmajid2301/gothreads"
       }
     },
     "gsesh": {
@@ -1235,15 +1235,15 @@
       "locked": {
         "lastModified": 1780818065,
         "narHash": "sha256-O9rfOOTxJa5HVxcOs7Pvqgo6hjaqT+P/fwnKpbH9FS4=",
-        "owner": "hmajid2301",
-        "repo": "gsesh",
+        "ref": "refs/heads/main",
         "rev": "92f5595fd57c6e310c0f326e9ccf9f12e96d8224",
-        "type": "gitlab"
+        "revCount": 4,
+        "type": "git",
+        "url": "https://forgejo.haseebmajid.dev/hmajid2301/gsesh"
       },
       "original": {
-        "owner": "hmajid2301",
-        "repo": "gsesh",
-        "type": "gitlab"
+        "type": "git",
+        "url": "https://forgejo.haseebmajid.dev/hmajid2301/gsesh"
       }
     },
     "herdr-nix": {
@@ -1426,15 +1426,15 @@
       "locked": {
         "lastModified": 1795114536,
         "narHash": "sha256-d6F/1KI9lEGY85Bry95Nb/EWpMOS5uZYrSsEW5Yy35Q=",
-        "owner": "hmajid2301",
-        "repo": "lettucego",
+        "ref": "refs/heads/main",
         "rev": "4318c3035cb0b27e567a56304870675afec47e64",
-        "type": "gitlab"
+        "revCount": 209,
+        "type": "git",
+        "url": "https://forgejo.haseebmajid.dev/hmajid2301/lettucego"
       },
       "original": {
-        "owner": "hmajid2301",
-        "repo": "lettucego",
-        "type": "gitlab"
+        "type": "git",
+        "url": "https://forgejo.haseebmajid.dev/hmajid2301/lettucego"
       }
     },
     "luciole": {
@@ -1745,11 +1745,11 @@
         "rev": "40f8a6bc041725be2c7778331341409333ed22f0",
         "revCount": 4,
         "type": "git",
-        "url": "ssh://git@gitlab.com/hmajid2301/nixicle-assets.git"
+        "url": "ssh://git@git.haseebmajid.dev:2222/hmajid2301/nixicle-assets"
       },
       "original": {
         "type": "git",
-        "url": "ssh://git@gitlab.com/hmajid2301/nixicle-assets.git"
+        "url": "ssh://git@git.haseebmajid.dev:2222/hmajid2301/nixicle-assets"
       }
     },
     "nixos-anywhere": {
@@ -3189,11 +3189,11 @@
         "rev": "40328f175c6f066004691fbe03e5bf77dd8f8ad7",
         "revCount": 28,
         "type": "git",
-        "url": "https://gitlab.com/hmajid2301/ssh.haseebmajid.dev"
+        "url": "https://forgejo.haseebmajid.dev/hmajid2301/ssh.haseebmajid.dev"
       },
       "original": {
         "type": "git",
-        "url": "https://gitlab.com/hmajid2301/ssh.haseebmajid.dev"
+        "url": "https://forgejo.haseebmajid.dev/hmajid2301/ssh.haseebmajid.dev"
       }
     },
     "stylix": {

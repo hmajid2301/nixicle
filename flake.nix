@@ -6,7 +6,7 @@
   inputs = {
     agent-skills.url = "github:Kyure-A/agent-skills-nix";
     banterbus = {
-      url = "gitlab:hmajid2301/banterbus";
+      url = "git+https://forgejo.haseebmajid.dev/hmajid2301/banterbus";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     catppuccin.url = "github:catppuccin/nix";
@@ -41,15 +41,15 @@
       flake = false;
     };
     goroutinely = {
-      url = "gitlab:hmajid2301/goroutinely/fix-broken";
+      url = "git+https://forgejo.haseebmajid.dev/hmajid2301/goroutinely?ref=fix-broken";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     gothreads = {
-      url = "gitlab:hmajid2301/gothreads";
+      url = "git+https://forgejo.haseebmajid.dev/hmajid2301/gothreads";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     gsesh = {
-      url = "gitlab:hmajid2301/gsesh";
+      url = "git+https://forgejo.haseebmajid.dev/hmajid2301/gsesh";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     herdr-nix = {
@@ -76,7 +76,7 @@
     };
     lanzaboote.url = "github:nix-community/lanzaboote";
     lettucego = {
-      url = "gitlab:hmajid2301/lettucego";
+      url = "git+https://forgejo.haseebmajid.dev/hmajid2301/lettucego";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     luciole = {
@@ -114,7 +114,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixicle-assets = {
-      url = "git+ssh://git@gitlab.com/hmajid2301/nixicle-assets.git";
+      url = "git+ssh://git@git.haseebmajid.dev:2222/hmajid2301/nixicle-assets";
       flake = false;
     };
     nixos-anywhere = {
@@ -261,7 +261,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     ssh-site = {
-      url = "git+https://gitlab.com/hmajid2301/ssh.haseebmajid.dev";
+      url = "git+https://forgejo.haseebmajid.dev/hmajid2301/ssh.haseebmajid.dev";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     stylix.url = "github:danth/stylix";

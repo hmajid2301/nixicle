@@ -4,7 +4,7 @@
     stylix.url = "github:danth/stylix";
     catppuccin.url = "github:catppuccin/nix";
     nixicle-assets = {
-      url = "git+ssh://git@gitlab.com/hmajid2301/nixicle-assets.git";
+      url = "git+ssh://git@git.haseebmajid.dev:2222/hmajid2301/nixicle-assets";
       flake = false;
     };
   };
