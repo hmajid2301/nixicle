@@ -190,7 +190,10 @@
           zfs
         ];
 
-        users.users.haseeb.extraGroups = [ "docker" ];
+        users.users.haseeb = {
+          extraGroups = [ "docker" ];
+          openssh.authorizedKeys.keys = [ lib.nixicle.deployKey ];
+        };
 
         home-manager.users.haseeb.home.stateVersion = "26.05";
         system.stateVersion = "26.05";

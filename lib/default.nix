@@ -25,6 +25,8 @@ rec {
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDuNpCUillp0oM7vFWpEf+EARQusfdOH2Sy1RlSDdDxr hello@haseebmajid.dev"
   ];
 
+  deployKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILu/7YsjNoEsT6kP4wpSmkz+UutAfl3vkRleVfKv8lRk forgejo-actions-deploy@nixicle";
+
   nixicleOverlay = final: _prev: {
     nixicle =
       importPackages final "${inputs.nixicle-assets}/packages" // importPackages final ../packages;

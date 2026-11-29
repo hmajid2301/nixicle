@@ -331,6 +331,8 @@
 
         security.sudo.wheelNeedsPassword = lib.mkForce false;
 
+        users.users.nixos.openssh.authorizedKeys.keys = [ lib.nixicle.deployKey ];
+
         users.users.haseeb = {
           extraGroups = lib.mkForce [ "docker" ];
           hashedPassword = "!";
