@@ -8,6 +8,7 @@ let
     prod = {
       port = 8083;
       domain = "banterbus.haseebmajid.dev";
+      quizAllowedOrigin = "https://haseebmajid-slides.fly.dev";
     };
   };
   jwksUrl = "https://id.haseebmajid.dev/.well-known/jwks.json";
@@ -111,7 +112,10 @@ in
                 "BANTERBUS_PUBLIC_URL=https://${instanceCfg.domain}"
                 "BANTERBUS_QUIZ_AUDIENCE=${quizAudience}"
                 "BANTERBUS_WEBSERVER_PORT=${toString instanceCfg.port}"
-              ];
+              ]
+              ++ lib.optional (
+                instanceCfg ? quizAllowedOrigin
+              ) "BANTERBUS_QUIZ_ALLOWED_ORIGIN=${instanceCfg.quizAllowedOrigin}";
               PrivateTmp = true;
               PrivateDevices = true;
               NoNewPrivileges = true;

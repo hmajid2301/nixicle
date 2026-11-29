@@ -45,11 +45,11 @@
         "playwright": "playwright"
       },
       "locked": {
-        "lastModified": 1795474973,
-        "narHash": "sha256-MA+sWyTsr2IqS/XwzmQu0+hMJOXjh3/2YElY0rfLifk=",
+        "lastModified": 1795896830,
+        "narHash": "sha256-mdt/mQfegx/H+tBOh/yQwYxdvCBBi5p9l9Ceri14738=",
         "ref": "refs/heads/main",
-        "rev": "92b4694ccb61bc68badcfd3ec0f1381d5fa38311",
-        "revCount": 431,
+        "rev": "af28bae18cddefa71c54bb3bd5a8f8aadfc1fcc9",
+        "revCount": 435,
         "type": "git",
         "url": "https://forgejo.haseebmajid.dev/hmajid2301/banterbus"
       },
