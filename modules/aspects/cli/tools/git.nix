@@ -34,6 +34,7 @@ _: {
           };
           init.defaultBranch = "init";
           url."git@github.com:".insteadOf = "https://github.com/";
+          alias.forgejo = "!f() { git remote set-url origin \"ssh://git@git.haseebmajid.dev:2222/hmajid2301/\${1:-$(basename \"$PWD\")}.git\" && git remote -v; }; f";
         };
       };
 
