@@ -1,6 +1,9 @@
 version: '3'
 
 includes:
+  forgejo:
+    taskfile: ./tasks/forgejo.yml
+    optional: true
   install:
     taskfile: ./tasks/install.yml
     optional: true

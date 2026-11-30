@@ -1,0 +1,9 @@
+version: '3'
+
+tasks:
+  mirrors:
+    desc: Ensure push mirrors and renovate-bot on Forgejo repos (REPO=x for one, ROTATE=1 to recreate, DRY_RUN=1)
+    env:
+      REPO: '{{.REPO}}'
+    cmds:
+      - bash scripts/forgejo-mirrors.sh
