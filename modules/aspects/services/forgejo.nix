@@ -237,6 +237,7 @@
                 UPDATE_AVATAR = true;
               };
               actions.ENABLED = true;
+              "repository.pull-request".DEFAULT_MERGE_STYLE = "rebase";
               ui = {
                 DEFAULT_THEME = "catppuccin-mocha-lavender";
                 THEMES = "forgejo-auto,forgejo-light,forgejo-dark,catppuccin-latte-lavender,catppuccin-frappe-lavender,catppuccin-macchiato-lavender,catppuccin-mocha-lavender";
