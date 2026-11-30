@@ -60,9 +60,18 @@ task deploy
 ```
 
 `task deploy` prompts for the host, SSH user, check skipping, and remote build,
-then asks for confirmation before invoking deploy-rs. Confirm the target and
-SSH user before proceeding; keep deployment checks enabled unless explicitly
-approved otherwise. The flake configures VPS SSH access as `nixos` with system
+then asks for confirmation before invoking deploy-rs. Agents without a TTY run
+deploy-rs directly instead:
+
+```sh
+nix develop -c deploy .#vps --hostname vps --ssh-user nixos --remote-build --skip-checks
+```
+
+`--skip-checks` is needed because `nix flake check` builds the aarch64 `rpi`
+host, which fails on x86_64; build the target host first (`task build HOST=vps`
+or CI) instead. Tailscale SSH may print a login URL for the human to approve
+before the first connection. Confirm the target and SSH user before proceeding.
+The flake configures VPS SSH access as `nixos` with system
 activation as `root`; the task's SSH-user prompt defaults to `root`, so choose
 `nixos` for VPS deployments. Deployment activates the system, not just a build.
 Only deploy when explicitly requested, and verify the affected services afterward.
