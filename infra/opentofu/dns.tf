@@ -145,6 +145,20 @@ resource "gandi_livedns_record" "protonmail_dkim3" {
   values = ["protonmail3.domainkey.dpe6jbu2ezg2se2h5zt6ulva555s5bjljx7y63lnh2xjxdl7c4zdq.domains.proton.ch."]
 }
 
+resource "gandi_livedns_record" "fly_acme_challenge" {
+  for_each = {
+    "_acme-challenge"        = "haseebmajid.dev"
+    "_acme-challenge.www"    = "www.haseebmajid.dev"
+    "_acme-challenge.slides" = "slides.haseebmajid.dev"
+    "_acme-challenge.talks"  = "talks.haseebmajid.dev"
+  }
+  zone   = gandi_livedns_domain.haseebmajid_dev.id
+  name   = each.key
+  type   = "CNAME"
+  ttl    = 300
+  values = ["${each.value}.g53zmqk.flydns.net."]
+}
+
 # ---------------------------------------------------------------------------
 # MX records
 # ---------------------------------------------------------------------------
