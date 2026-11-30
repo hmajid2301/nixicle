@@ -5,6 +5,14 @@
 #
 #   tofu import gandi_livedns_domain.haseebmajid_dev haseebmajid.dev
 #
+locals {
+  fly_slides = contains(["slides", "all"], var.sites_on_fly)
+  fly_apex   = var.sites_on_fly == "all"
+  fly_ipv4   = "66.241.124.214"
+  fly_ipv6   = "2a09:8280:1::22e:6061:0"
+  fly_cname  = "g53zmqk.haseebmajid-sites.fly.dev."
+}
+
 resource "gandi_livedns_domain" "haseebmajid_dev" {
   name = "haseebmajid.dev"
 }
@@ -17,16 +25,16 @@ resource "gandi_livedns_record" "apex_a" {
   zone   = gandi_livedns_domain.haseebmajid_dev.id
   name   = "@"
   type   = "A"
-  ttl    = 3600
-  values = ["35.185.44.232"]
+  ttl    = 300
+  values = local.fly_apex ? [local.fly_ipv4] : ["35.185.44.232"]
 }
 
 resource "gandi_livedns_record" "apex_aaaa" {
   zone   = gandi_livedns_domain.haseebmajid_dev.id
   name   = "@"
   type   = "AAAA"
-  ttl    = 3600
-  values = ["2600:1901:0:7b8a::"]
+  ttl    = 300
+  values = local.fly_apex ? [local.fly_ipv6] : ["2600:1901:0:7b8a::"]
 }
 
 resource "gandi_livedns_record" "wildcard_a" {
@@ -78,11 +86,27 @@ resource "gandi_livedns_record" "tuios_homelab_aaaa" {
 }
 
 resource "gandi_livedns_record" "talks_a" {
+  count  = local.fly_apex ? 0 : 1
   zone   = gandi_livedns_domain.haseebmajid_dev.id
   name   = "talks"
   type   = "A"
-  ttl    = 3600
+  ttl    = 300
   values = ["35.185.44.232"]
+}
+
+moved {
+  from = gandi_livedns_record.talks_a
+  to   = gandi_livedns_record.talks_a[0]
+}
+
+resource "gandi_livedns_record" "talks_cname" {
+  count      = local.fly_apex ? 1 : 0
+  depends_on = [gandi_livedns_record.talks_a]
+  zone       = gandi_livedns_domain.haseebmajid_dev.id
+  name       = "talks"
+  type       = "CNAME"
+  ttl        = 300
+  values     = [local.fly_cname]
 }
 
 # ---------------------------------------------------------------------------
@@ -93,16 +117,16 @@ resource "gandi_livedns_record" "www_cname" {
   zone   = gandi_livedns_domain.haseebmajid_dev.id
   name   = "www"
   type   = "CNAME"
-  ttl    = 3600
-  values = ["hmajid2301.gitlab.io."]
+  ttl    = 300
+  values = local.fly_apex ? [local.fly_cname] : ["hmajid2301.gitlab.io."]
 }
 
 resource "gandi_livedns_record" "slides_cname" {
   zone   = gandi_livedns_domain.haseebmajid_dev.id
   name   = "slides"
   type   = "CNAME"
-  ttl    = 3600
-  values = ["hmajid2301.gitlab.io."]
+  ttl    = 300
+  values = local.fly_slides ? [local.fly_cname] : ["hmajid2301.gitlab.io."]
 }
 
 resource "gandi_livedns_record" "startpage_cname" {
