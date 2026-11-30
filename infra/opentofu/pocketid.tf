@@ -143,7 +143,7 @@ locals {
       client_id           = "banter-quiz"
       name                = "Banter Quiz"
       launch_url          = "https://banterbus.haseebmajid.dev"
-      callback_urls       = []
+      callback_urls       = ["https://haseebmajid-slides.fly.dev/go-simd/2026-11-17/"]
       pkce_enabled        = true
       is_public           = true
       allowed_user_groups = [pocketid_group.banterbus_admins.id]
