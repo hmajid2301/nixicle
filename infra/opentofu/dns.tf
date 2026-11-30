@@ -6,11 +6,12 @@
 #   tofu import gandi_livedns_domain.haseebmajid_dev haseebmajid.dev
 #
 locals {
-  fly_slides = contains(["slides", "all"], var.sites_on_fly)
-  fly_apex   = var.sites_on_fly == "all"
-  fly_ipv4   = "66.241.124.214"
-  fly_ipv6   = "2a09:8280:1::22e:6061:0"
-  fly_cname  = "g53zmqk.haseebmajid-sites.fly.dev."
+  fly_slides       = contains(["slides", "all"], var.sites_on_fly)
+  fly_apex         = var.sites_on_fly == "all"
+  fly_ipv4         = "66.241.124.214"
+  fly_ipv6         = "2a09:8280:1::22e:6061:0"
+  fly_cname        = "g53zmqk.haseebmajid-sites.fly.dev."
+  fly_slides_cname = "6zrxjor.haseebmajid-slides.fly.dev."
 }
 
 resource "gandi_livedns_domain" "haseebmajid_dev" {
@@ -126,7 +127,7 @@ resource "gandi_livedns_record" "slides_cname" {
   name   = "slides"
   type   = "CNAME"
   ttl    = 300
-  values = local.fly_slides ? [local.fly_cname] : ["hmajid2301.gitlab.io."]
+  values = local.fly_slides ? [local.fly_slides_cname] : ["hmajid2301.gitlab.io."]
 }
 
 resource "gandi_livedns_record" "startpage_cname" {
@@ -171,16 +172,16 @@ resource "gandi_livedns_record" "protonmail_dkim3" {
 
 resource "gandi_livedns_record" "fly_acme_challenge" {
   for_each = {
-    "_acme-challenge"        = "haseebmajid.dev"
-    "_acme-challenge.www"    = "www.haseebmajid.dev"
-    "_acme-challenge.slides" = "slides.haseebmajid.dev"
-    "_acme-challenge.talks"  = "talks.haseebmajid.dev"
+    "_acme-challenge"        = "haseebmajid.dev.g53zmqk"
+    "_acme-challenge.www"    = "www.haseebmajid.dev.g53zmqk"
+    "_acme-challenge.slides" = "slides.haseebmajid.dev.6zrxjor"
+    "_acme-challenge.talks"  = "talks.haseebmajid.dev.g53zmqk"
   }
   zone   = gandi_livedns_domain.haseebmajid_dev.id
   name   = each.key
   type   = "CNAME"
   ttl    = 300
-  values = ["${each.value}.g53zmqk.flydns.net."]
+  values = ["${each.value}.flydns.net."]
 }
 
 # ---------------------------------------------------------------------------
