@@ -8,7 +8,7 @@ let
     prod = {
       port = 8083;
       domain = "banterbus.haseebmajid.dev";
-      quizAllowedOrigin = "https://haseebmajid-slides.fly.dev";
+      quizAllowedOrigin = "https://slides.haseebmajid.dev";
     };
   };
   jwksUrl = "https://id.haseebmajid.dev/.well-known/jwks.json";
