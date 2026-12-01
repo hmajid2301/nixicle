@@ -68,7 +68,6 @@ in
           enable = true;
           flags = [
             "--disable-up-arrow"
-            "--disable-ctrl-r"
             "--disable-ai"
           ];
           settings = {
@@ -77,7 +76,7 @@ in
             dialect = "uk";
             enter_accept = false;
             records = true;
-            search_mode = "skim";
+            search_mode = "daemon-fuzzy";
             ai.enabled = true;
             threads = {
               capture = true;
@@ -137,7 +136,7 @@ in
             bind \cx _fifc
             bind -M insert \cx _fifc
 
-            fzf_configure_bindings
+            fzf_configure_bindings --history=
 
             fish_vi_key_bindings
             set fish_cursor_default     block      blink
