@@ -1,6 +1,3 @@
-# TODO: remove once upstream package lands in nixpkgs.
-# Package: https://github.com/NixOS/nixpkgs/pull/562771
-# Module (services.dynacat): https://github.com/NixOS/nixpkgs/pull/564403
 {
   lib,
   buildGoModule,
@@ -9,21 +6,16 @@
 }:
 buildGoModule rec {
   pname = "dynacat";
-  version = "3.0.0";
+  version = "3.0.4";
 
   src = fetchFromGitHub {
     owner = "Panonim";
     repo = "dynacat";
     tag = version;
-    hash = "sha256-rsZTIEXxyLYYqyoy8NGUN6jOWTx1WPDyom56D1mevbI=";
+    hash = "sha256-qeiD6PO88WRl1VWhDNFfQGvk5PdDhZ02bf6jaZS4V+g=";
   };
 
-  vendorHash = "sha256-mpEeOPYhqJABNxheSHYWngyYJQJJTqtiW7dlm+O4LpI=";
-
-  postPatch = ''
-    substituteInPlace internal/dynacat/widget-torrenting.go \
-      --replace-fail 'if strings.TrimSpace(string(body)) != "Ok." {' 'if resp.StatusCode != http.StatusNoContent && strings.TrimSpace(string(body)) != "Ok." {'
-  '';
+  vendorHash = "sha256-/ksmji8K/qUw8XjCJjPHO+79YbHZMQEZpm82CSOmRss=";
 
   ldflags = [
     "-s"
