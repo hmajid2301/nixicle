@@ -119,11 +119,15 @@ _: {
               packages = with pkgs; [
                 gh
                 glab
+                forgejo-cli
                 ddgr
                 ketch
                 codegraph
               ];
             };
+
+            xdg.configFile."forgejo-cli/client_ids".text =
+              "forgejo.${lib.nixicle.domains.root} d2d581e7-0fe9-436a-934c-8c45aa52a16f\n";
 
             sops.secrets.solheim_api_key = {
               sopsFile = lib.nixicle.secretsFile;
