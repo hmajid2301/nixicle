@@ -24,17 +24,6 @@ let
       };
     };
 
-  mkPiInstantiate =
-    { modules }:
-    inputs.nixos-raspberrypi.lib.nixosSystem {
-      inherit (inputs) nixpkgs;
-      inherit modules;
-      specialArgs = {
-        inherit inputs;
-        lib = extendedLib;
-      };
-    };
-
   mkHomeInstantiate =
     { modules, ... }:
     let
@@ -232,12 +221,6 @@ in
           email = extendedLib.nixicle.adminEmail;
           signingKey = "~/.ssh/id_ed25519.pub";
         };
-      };
-    };
-
-    hosts.aarch64-linux = {
-      rpi = {
-        instantiate = mkPiInstantiate;
       };
     };
 

@@ -4,7 +4,7 @@ _: {
       { lib, pkgs, ... }:
       {
         # Automatic garbage collection so server generations don't accumulate.
-        # Uses mkDefault so hosts (e.g. rpi) can override retention per-host.
+        # Uses mkDefault so hosts can override retention per-host.
         nix.gc = {
           automatic = lib.mkDefault true;
           dates = lib.mkDefault "daily";
