@@ -12,20 +12,46 @@ _: {
       }:
       {
         system.backup.objects.postgresql-dumps.paths = [ "/var/backup/postgresql" ];
-        sops.secrets.postgres_terraform_password = {
+        sops = {
+          secrets.postgres_terraform_password = { };
+
+          templates."terraform-password.sql" = {
+            content = ''
+              ALTER ROLE terraform WITH PASSWORD '${config.sops.placeholder.postgres_terraform_password}';
+            '';
+            owner = "postgres";
+            restartUnits = [ "postgresql-terraform-password.service" ];
+          };
+
+          templates."init.sql" = {
+            content = ''
+              CREATE USER terraform WITH PASSWORD '${config.sops.placeholder.postgres_terraform_password}';
+              CREATE DATABASE terraform;
+              GRANT ALL PRIVILEGES ON DATABASE terraform TO terraform;
+              ALTER DATABASE terraform OWNER TO terraform;
+              \c terraform;
+              GRANT ALL ON SCHEMA public TO terraform;
+              GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO terraform;
+            '';
+            owner = "postgres";
+          };
         };
 
-        sops.templates."init.sql" = {
-          content = ''
-            CREATE USER terraform WITH PASSWORD '${config.sops.placeholder.postgres_terraform_password}';
-            CREATE DATABASE terraform;
-            GRANT ALL PRIVILEGES ON DATABASE terraform TO terraform;
-            ALTER DATABASE terraform OWNER TO terraform;
-            \c terraform;
-            GRANT ALL ON SCHEMA public TO terraform;
-            GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO terraform;
+        systemd.services.postgresql-terraform-password = {
+          description = "Sync the terraform role password from sops";
+          after = [ "postgresql-setup.service" ];
+          requires = [ "postgresql.service" ];
+          wantedBy = [ "multi-user.target" ];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            User = "postgres";
+          };
+          script = ''
+            ${config.services.postgresql.package}/bin/psql -v ON_ERROR_STOP=1 -q -f ${
+              config.sops.templates."terraform-password.sql".path
+            }
           '';
-          owner = "postgres";
         };
 
         systemd.targets.postgresql-ready = {
@@ -37,9 +63,14 @@ _: {
 
         services = {
           traefik.dynamicConfigOptions.tcp = {
+            middlewares.tailnet-only.ipAllowList.sourceRange = [
+              "100.64.0.0/10"
+              "fd7a:115c:a1e0::/48"
+            ];
             routers.tofu-state = {
               entryPoints = [ "websecure" ];
               rule = "HostSNI(`tofu-state.${config.nixicle.domains.homelab}`)";
+              middlewares = [ "tailnet-only" ];
               service = "tofu-state";
               tls.certResolver = "letsencrypt";
             };
