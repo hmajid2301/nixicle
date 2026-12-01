@@ -55,8 +55,10 @@
       "datasourceTemplate": "git-refs"
     }
   ],
-  "dependencyDashboard": true,
-  "dependencyDashboardTitle": "🤖 Dependency Updates",
+  "dependencyDashboard": {
+    "enabled": true,
+    "title": "🤖 Dependency Updates"
+  },
   "suppressNotifications": ["prIgnoreNotification"],
   "rebaseWhen": "conflicted",
   "schedule": [],
