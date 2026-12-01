@@ -66,6 +66,6 @@ describe("renderDashboard", () => {
 
 describe("collapsedLine", () => {
   test("one-liner summary", () => {
-    expect(collapsedLine(vm)).toBe(" ◈ Pipelines · ●1 running · ○1 waiting · 15.5k tok");
+    expect(collapsedLine(vm)).toBe(" ◈ Pipelines · review running 0:32 · 1 waiting");
   });
 });

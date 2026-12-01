@@ -1,6 +1,6 @@
 // extensions/pipelines/widget.test.ts
 import { describe, expect, test } from "bun:test";
-import { buildVM } from "./widget-render.ts";
+import { buildVM, collapsedLine } from "./widget-render.ts";
 import type { PipelineState } from "./pipeline.ts";
 import type { RunHandle } from "./types.ts";
 
@@ -16,6 +16,19 @@ function makePipeline(over: Partial<PipelineState> & { id: string; name: string 
 }
 
 const noRuns: { handle: RunHandle; stageLabel?: string }[] = [];
+
+test("compact widget names the current run and shows additional waiting work", () => {
+  const vm = buildVM({
+    pipelines: [makePipeline({ id: "p", name: "build", stages: [
+      { id: "approve", task: "Approve", dependsOn: [], gate: true, retries: 0, attempt: 0, status: "waiting-gate" },
+    ] })],
+    runs: [{ handle: { name: "probe2", startedAt: Date.now() } as RunHandle }],
+  });
+  const line = collapsedLine(vm);
+  expect(line).toContain("probe2 running");
+  expect(line).toContain("1 waiting");
+  expect(line).not.toContain("\n");
+});
 
 describe("buildVM", () => {
   test("shows a recently-finished pipeline as a dimmed root row", () => {

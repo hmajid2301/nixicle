@@ -68,7 +68,10 @@ if (args[1] === 'show') {
   const ctx = { hasUI: true, ui: { notify: (text: string) => warnings.push(text) } };
   cleanups.push(async () => { await handlers.session_shutdown?.(); await wait(150); Object.assign(process.env, old); for (const [key, value] of Object.entries(old)) if (value === undefined) delete process.env[key]; rmSync(dir, { recursive: true, force: true }); });
   const calls = () => { try { return readFileSync(log, "utf8").trim().split("\n").filter(Boolean).map((s) => JSON.parse(s)); } catch { return []; } };
-  return { handlers, commands, ctx, calls, warnings, actions, cli, model };
+  const start = handlers.session_start;
+  const open = () => commands["pipeline-dashboard"].handler();
+  handlers.session_start = (...args: unknown[]) => { start(...args); void open(); };
+  return { handlers, commands, ctx, calls, warnings, actions, cli, model, start };
 }
 
 describe("TML document", () => {
@@ -107,11 +110,14 @@ describe("TML lifecycle", () => {
     const h = harness();
     await wait();
     expect(h.calls()).toHaveLength(0);
-    h.handlers.session_start({}, h.ctx);
-    h.handlers.session_start({}, h.ctx);
+    h.start({}, h.ctx);
+    h.start({}, h.ctx);
+    await wait(150);
+    expect(h.calls()).toHaveLength(0);
+    await h.commands["pipeline-dashboard"].handler();
     await wait(250);
     expect(h.calls().filter((c) => c.args[1] === "show")).toHaveLength(1);
-    expect(h.calls()[0].args).toEqual(["tml", "show", "-", "--pane", "--events", "-s", "session"]);
+    expect(h.calls()[0].args).toEqual(["tml", "show", "-", "--popup", "--events", "-s", "session"]);
     h.model.pipelines[0].stages[1].status = "done";
     await wait(1100);
     const patch = h.calls().find((c) => c.args[1] === "patch");

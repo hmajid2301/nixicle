@@ -1,8 +1,6 @@
-// extensions/pipelines/widget.ts
-// Dashboard widget: expanded while anything runs, collapsed one-liner while
-// only waiting/lingering, removed when idle.
 import type { ExtensionAPI, ExtensionContext } from "@mariozechner/pi-coding-agent";
 import { truncateToWidth } from "@mariozechner/pi-tui";
+import { createDockPublisher } from "./dock-status.ts";
 import { buildVM, collapsedLine, renderDashboard, type WidgetModel } from "./widget-render.ts";
 
 export { buildVM } from "./widget-render.ts";
@@ -14,11 +12,13 @@ export function registerWidget(
 	opts: { collapsedDefault?: boolean } = {},
 ): void {
 	let timer: ReturnType<typeof setInterval> | undefined;
+	let publishDock: ReturnType<typeof createDockPublisher> | undefined;
 	let tuiRef: { requestRender?: () => void } | undefined;
 
 	const draw = (ctx: ExtensionContext): void => {
 		if (!ctx.hasUI) return;
 		const vm = buildVM(getModel());
+		publishDock?.(vm);
 		if (vm.rows.length === 0) {
 			ctx.ui.setWidget("pipelines", undefined);
 			tuiRef = undefined;
@@ -45,6 +45,8 @@ export function registerWidget(
 	};
 
 	pi.on("session_start", (_event, ctx: ExtensionContext) => {
+		if (!ctx.hasUI || timer) return;
+		if (process.env.TUIOS_ENV === "1") publishDock = createDockPublisher();
 		draw(ctx);
 		timer = setInterval(() => {
 			draw(ctx);
@@ -56,6 +58,8 @@ export function registerWidget(
 	pi.on("session_shutdown", () => {
 		if (timer) clearInterval(timer);
 		timer = undefined;
+		publishDock?.();
+		publishDock = undefined;
 		tuiRef = undefined;
 	});
 }

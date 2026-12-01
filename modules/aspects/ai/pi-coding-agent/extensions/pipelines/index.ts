@@ -429,7 +429,7 @@ export default function pipelinesExtension(pi: ExtensionAPI): void {
     pipelines: engine.list(),
     runs: [...runs.values()].filter((run) => !run.retained).map((run) => ({ handle: run.handle, stageLabel: run.stageLabel })),
   });
-  registerWidget(pi, widgetModel, { collapsedDefault: cfg.widget?.collapsed ?? false });
+  registerWidget(pi, widgetModel, { collapsedDefault: cfg.widget?.collapsed ?? true });
   registerTmlDashboard(pi, widgetModel, (action, pipelineId, stageId, snapshot) => {
     applyDashboardAction(engine, {
       cancelPipeline,

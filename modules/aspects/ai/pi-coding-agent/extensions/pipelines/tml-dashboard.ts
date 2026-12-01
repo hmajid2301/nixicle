@@ -74,7 +74,7 @@ export function registerTmlDashboard(
   let warned = false;
 
   pi.registerCommand("pipeline-dashboard", {
-    description: "Reopen the live pipelines dashboard",
+    description: "Open the live pipelines dashboard popup",
     handler: async () => { reopen?.(); },
   });
 
@@ -82,7 +82,7 @@ export function registerTmlDashboard(
     if (shutdown || process.env.TUIOS_ENV !== "1" || !process.env.TUIOS_SESSION?.trim()) return;
     const session = process.env.TUIOS_SESSION.trim();
     let stopped = false;
-    let suppressed = false;
+    let suppressed = true;
     let busy = false;
     let surface: string | undefined;
     let events: ChildProcessWithoutNullStreams | undefined;
@@ -150,11 +150,11 @@ export function registerTmlDashboard(
           }
           return;
         }
-        if (events || doc.state.rows.length === 0) return;
+        if (events) return;
         let resolveOpened!: () => void;
         opened = new Promise<void>((resolve) => { resolveOpened = resolve; });
         finishOpening = resolveOpened;
-        const child = spawn("tuios", ["tml", "show", "-", "--pane", "--events", "-s", session]);
+        const child = spawn("tuios", ["tml", "show", "-", "--popup", "--events", "-s", session]);
         childClosed.set(child, new Promise<void>((resolve) => { child.once("close", () => resolve()); }));
         events = child;
         const isCurrent = () => events === child;
@@ -222,7 +222,6 @@ export function registerTmlDashboard(
       })();
       return shutdownPromise;
     };
-    void tick();
   });
 
   pi.on("session_shutdown", async () => {

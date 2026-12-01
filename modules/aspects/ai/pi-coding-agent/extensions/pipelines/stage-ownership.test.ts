@@ -44,8 +44,9 @@ if (args[1] === 'show') {
         import extension from ${JSON.stringify(join(import.meta.dir, "index.ts"))};
         import { listRuns, stopRun } from ${JSON.stringify(join(import.meta.dir, "backends.ts"))};
         const tools = new Map();
+        const commands = new Map();
         const handlers = [];
-        extension({ on(name, fn) { handlers.push({name,fn}); }, registerCommand() {}, registerTool(tool) { tools.set(tool.name, tool); }, sendMessage() {}, sendUserMessage() {} });
+        extension({ on(name, fn) { handlers.push({name,fn}); }, registerCommand(name, command) { commands.set(name, command); }, registerTool(tool) { tools.set(tool.name, tool); }, sendMessage() {}, sendUserMessage() {} });
         const started = await tools.get("pipeline").execute("", { name: "Help", stages: [{ id: "help", agent: "scout", task: "Ask for help" }, ...(${creditGated} ? [{ id: "credit", agent: "scout", task: "Exhaust credits" }] : [])] });
         const pipelineId = started.details.id;
         let waiting = false;
@@ -62,6 +63,7 @@ if (args[1] === 'show') {
           process.env.TUIOS_ENV = "1";
           process.env.TUIOS_SESSION = "fixture";
           for (const handler of handlers.filter((h) => h.name === "session_start")) await handler.fn({}, {hasUI:false, ui:{notify() {}}});
+          await commands.get("pipeline-dashboard").handler();
           for (let i = 0; i < 100 && listRuns().some((run) => run.handle.id === retained.handle.id); i++) await Bun.sleep(20);
           for (const handler of handlers.filter((h) => h.name === "session_shutdown")) await handler.fn();
         } else {

@@ -191,5 +191,10 @@ export function renderDashboard(vm: DashboardVM, width = 60): string[] {
 export function collapsedLine(vm: DashboardVM): string {
   const done = vm.done > 0 ? ` · ✓${vm.done} done` : "";
   const failed = vm.failed > 0 ? ` · ✗${vm.failed} failed` : "";
-  return ` ◈ Pipelines · ●${vm.active} running · ○${vm.waiting} waiting${done}${failed} · ${vm.tokens} tok`;
+  const waiting = (row: RowVM) => row.status === "waiting-gate" || row.status === "waiting-help";
+  const row = vm.rows.find((row) => row.status === "running") ?? vm.rows.find(waiting) ?? vm.rows.find((row) => row.status === "queued") ?? vm.rows[0];
+  const current = row ? ` · ${row.name} ${waiting(row) ? "waiting" : row.status}${row.time === "—" ? "" : ` ${row.time}`}` : "";
+  const running = vm.active - Number(row?.status === "running");
+  const pending = vm.waiting - Number(row !== undefined && (waiting(row) || row.status === "queued"));
+  return ` ◈ Pipelines${current}${running > 0 ? ` · ${running} running` : ""}${pending > 0 ? ` · ${pending} waiting` : ""}${done}${failed}`;
 }
