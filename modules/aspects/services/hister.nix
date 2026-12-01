@@ -34,6 +34,8 @@ _: {
         '';
       in
       {
+        system.backup.objects.hister.paths = [ "/var/lib/hister" ];
+
         sops.secrets.hister_oauth = {
           owner = "hister";
           group = "hister";

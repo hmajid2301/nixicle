@@ -22,6 +22,8 @@ _: {
         domain = config.nixicle.domains.root;
       in
       {
+        system.backup.objects.gotify.paths = [ "/var/lib/gotify-server" ];
+
         users = {
           users.gotify = {
             isSystemUser = true;
