@@ -32,12 +32,12 @@ _: {
               };
               auth.oauth_allow_insecure_email_lookup = true;
               auth.disable_login_form = true;
-              # Homepage widget hits /api/admin/stats, which needs server-admin
-              # basic auth (service accounts can't hold the Grafana Admin role).
-              # The widget reaches this over localhost; humans sign in with SSO.
               "auth.basic".enabled = true;
-              security.admin_password = "$__file{${config.sops.secrets.grafana_admin_password.path}}";
-              security.secret_key = "$__file{${config.sops.secrets.grafana_secret_key.path}}";
+              security = {
+                allow_embedding = true;
+                admin_password = "$__file{${config.sops.secrets.grafana_admin_password.path}}";
+                secret_key = "$__file{${config.sops.secrets.grafana_secret_key.path}}";
+              };
               database = {
                 host = "/run/postgresql";
                 user = "grafana";
@@ -107,10 +107,16 @@ _: {
             ];
           };
 
-          traefik.dynamicConfigOptions.http = lib.nixicle.mkTraefikService {
-            name = "grafana";
-            port = 3010;
-          };
+          traefik.dynamicConfigOptions.http = lib.mkMerge [
+            (lib.nixicle.mkTraefikService {
+              name = "grafana";
+              port = 3010;
+              middlewares = [ "grafana-embed" ];
+            })
+            {
+              middlewares.grafana-embed.headers.contentSecurityPolicy = "frame-ancestors https://dynacat.${config.nixicle.domains.root}";
+            }
+          ];
         };
 
         sops.secrets = {
