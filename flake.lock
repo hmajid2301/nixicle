@@ -2370,6 +2370,40 @@
         "type": "github"
       }
     },
+    "pi-claude-code": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1793912427,
+        "narHash": "sha256-86zfGr9YoM+I/PmWHDJb8AbcxhYC1m8aOeghJjvN414=",
+        "owner": "earendil-works",
+        "repo": "pi-claude-code",
+        "rev": "d5b5e04c314d3452d357174d16d10dda34daa2d2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "earendil-works",
+        "repo": "pi-claude-code",
+        "rev": "d5b5e04c314d3452d357174d16d10dda34daa2d2",
+        "type": "github"
+      }
+    },
+    "pi-vim": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794322193,
+        "narHash": "sha256-zkpmLFWxBQYOYiS8vrs3EiNwqcRwRVfdT+3uzi+64ds=",
+        "owner": "lajarre",
+        "repo": "pi-vim",
+        "rev": "3011576e49ef21a60a47ea341619f4e53bbc5672",
+        "type": "github"
+      },
+      "original": {
+        "owner": "lajarre",
+        "ref": "v0.16.0",
+        "repo": "pi-vim",
+        "type": "github"
+      }
+    },
     "pig": {
       "inputs": {
         "nixpkgs": "nixpkgs_17",
@@ -2958,6 +2992,8 @@
         "oxy2dev-nvim-scripts": "oxy2dev-nvim-scripts",
         "pam-shim": "pam-shim",
         "pauldambra-dotfiles": "pauldambra-dotfiles",
+        "pi-claude-code": "pi-claude-code",
+        "pi-vim": "pi-vim",
         "pig": "pig",
         "playwright-cli-skill": "playwright-cli-skill",
         "plugins-cmp-dbee": "plugins-cmp-dbee",

@@ -1,4 +1,16 @@
-_: {
+{ inputs, ... }:
+{
+  flake-file.inputs = {
+    pi-claude-code = {
+      url = "github:earendil-works/pi-claude-code/d5b5e04c314d3452d357174d16d10dda34daa2d2";
+      flake = false;
+    };
+    pi-vim = {
+      url = "github:lajarre/pi-vim/v0.16.0";
+      flake = false;
+    };
+  };
+
   den.aspects.pi-coding-agent = {
     homeManager =
       {
@@ -12,7 +24,10 @@ _: {
         themeModule = import ./_theme.nix { inherit config pkgs; };
         aiCfg = config.nixicle.ai;
         piAgentDir = "${config.xdg.configHome}/pi/agent";
-        piExtensionFiles = import ./_extensions.nix { };
+        piExtensionFiles = import ./_extensions.nix {
+          inherit inputs;
+          mkExtension = import ./_mk-extension.nix { inherit lib pkgs; };
+        };
         baseProviders = import ./_providers.nix { inherit config; };
         piInputType = lib.types.enum [
           "text"
@@ -141,7 +156,6 @@ _: {
                 defaultModel = "gpt-5.4";
                 defaultThinkingLevel = "medium";
                 theme = "stylix";
-                packages = [ "git:github.com/earendil-works/pi-claude-code" ];
                 skills = [ "${config.xdg.dataHome}/pi/skills" ];
                 extensions = map (ext: "${piAgentDir}/extensions/${ext.rel}") piExtensionFiles;
               };

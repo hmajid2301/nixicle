@@ -150,6 +150,14 @@
       url = "github:pauldambra/dotfiles";
       flake = false;
     };
+    pi-claude-code = {
+      url = "github:earendil-works/pi-claude-code/d5b5e04c314d3452d357174d16d10dda34daa2d2";
+      flake = false;
+    };
+    pi-vim = {
+      url = "github:lajarre/pi-vim/v0.16.0";
+      flake = false;
+    };
     pig.url = "github:MichaelKinsy/PiG/v0.7.0";
     playwright-cli-skill = {
       url = "github:microsoft/playwright-cli";

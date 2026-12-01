@@ -1,4 +1,5 @@
-_: [
+{ inputs, mkExtension }:
+[
   {
     rel = "footer.ts";
     src = extensions/footer.ts;
@@ -50,5 +51,13 @@ _: [
   {
     rel = "terminal-title.ts";
     src = extensions/terminal-title.ts;
+  }
+  {
+    rel = "pi-claude-code";
+    src = mkExtension "pi-claude-code" inputs.pi-claude-code;
+  }
+  {
+    rel = "pi-vim";
+    src = mkExtension "pi-vim" inputs.pi-vim;
   }
 ]
