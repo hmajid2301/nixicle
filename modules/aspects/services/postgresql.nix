@@ -11,7 +11,10 @@ _: {
         ...
       }:
       {
-        system.backup.objects.postgresql-dumps.paths = [ "/var/backup/postgresql" ];
+        system.backup.objects.postgresql-dumps = {
+          paths = [ "/var/backup/postgresql" ];
+          backupPrepareCommand = "systemctl start postgresqlBackup.service";
+        };
         sops = {
           secrets.postgres_terraform_password = { };
 
@@ -92,7 +95,7 @@ _: {
           postgresqlBackup = {
             enable = true;
             backupAll = true;
-            startAt = "*-*-* 10:00:00";
+            startAt = [ ];
           };
         };
 
