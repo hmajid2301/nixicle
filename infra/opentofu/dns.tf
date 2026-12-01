@@ -6,12 +6,7 @@
 #   tofu import gandi_livedns_domain.haseebmajid_dev haseebmajid.dev
 #
 locals {
-  fly_slides       = contains(["slides", "all"], var.sites_on_fly)
-  fly_apex         = var.sites_on_fly == "all"
-  fly_ipv4         = "66.241.124.214"
-  fly_ipv6         = "2a09:8280:1::22e:6061:0"
-  fly_cname        = "g53zmqk.haseebmajid-sites.fly.dev."
-  fly_slides_cname = "6zrxjor.haseebmajid-slides.fly.dev."
+  fly_cname = "g53zmqk.haseebmajid-sites.fly.dev."
 }
 
 resource "gandi_livedns_domain" "haseebmajid_dev" {
@@ -26,16 +21,16 @@ resource "gandi_livedns_record" "apex_a" {
   zone   = gandi_livedns_domain.haseebmajid_dev.id
   name   = "@"
   type   = "A"
-  ttl    = 300
-  values = local.fly_apex ? [local.fly_ipv4] : ["35.185.44.232"]
+  ttl    = 3600
+  values = ["66.241.124.214"]
 }
 
 resource "gandi_livedns_record" "apex_aaaa" {
   zone   = gandi_livedns_domain.haseebmajid_dev.id
   name   = "@"
   type   = "AAAA"
-  ttl    = 300
-  values = local.fly_apex ? [local.fly_ipv6] : ["2600:1901:0:7b8a::"]
+  ttl    = 3600
+  values = ["2a09:8280:1::22e:6061:0"]
 }
 
 resource "gandi_livedns_record" "wildcard_a" {
@@ -86,28 +81,17 @@ resource "gandi_livedns_record" "tuios_homelab_aaaa" {
   values = gandi_livedns_record.wildcard_homelab_aaaa.values
 }
 
-resource "gandi_livedns_record" "talks_a" {
-  count  = local.fly_apex ? 0 : 1
+resource "gandi_livedns_record" "talks_cname" {
   zone   = gandi_livedns_domain.haseebmajid_dev.id
   name   = "talks"
-  type   = "A"
-  ttl    = 300
-  values = ["35.185.44.232"]
+  type   = "CNAME"
+  ttl    = 3600
+  values = [local.fly_cname]
 }
 
 moved {
-  from = gandi_livedns_record.talks_a
-  to   = gandi_livedns_record.talks_a[0]
-}
-
-resource "gandi_livedns_record" "talks_cname" {
-  count      = local.fly_apex ? 1 : 0
-  depends_on = [gandi_livedns_record.talks_a]
-  zone       = gandi_livedns_domain.haseebmajid_dev.id
-  name       = "talks"
-  type       = "CNAME"
-  ttl        = 300
-  values     = [local.fly_cname]
+  from = gandi_livedns_record.talks_cname[0]
+  to   = gandi_livedns_record.talks_cname
 }
 
 # ---------------------------------------------------------------------------
@@ -118,16 +102,16 @@ resource "gandi_livedns_record" "www_cname" {
   zone   = gandi_livedns_domain.haseebmajid_dev.id
   name   = "www"
   type   = "CNAME"
-  ttl    = 300
-  values = local.fly_apex ? [local.fly_cname] : ["hmajid2301.gitlab.io."]
+  ttl    = 3600
+  values = [local.fly_cname]
 }
 
 resource "gandi_livedns_record" "slides_cname" {
   zone   = gandi_livedns_domain.haseebmajid_dev.id
   name   = "slides"
   type   = "CNAME"
-  ttl    = 300
-  values = local.fly_slides ? [local.fly_slides_cname] : ["hmajid2301.gitlab.io."]
+  ttl    = 3600
+  values = ["6zrxjor.haseebmajid-slides.fly.dev."]
 }
 
 resource "gandi_livedns_record" "startpage_cname" {
@@ -180,7 +164,7 @@ resource "gandi_livedns_record" "fly_acme_challenge" {
   zone   = gandi_livedns_domain.haseebmajid_dev.id
   name   = each.key
   type   = "CNAME"
-  ttl    = 300
+  ttl    = 3600
   values = ["${each.value}.flydns.net."]
 }
 
@@ -220,22 +204,6 @@ resource "gandi_livedns_record" "dmarc_txt" {
   type   = "TXT"
   ttl    = 3600
   values = ["\"v=DMARC1; p=quarantine; rua=mailto:a20971b42d314803bb4de90264510943@dmarc-reports.cloudflare.net;\""]
-}
-
-resource "gandi_livedns_record" "slides_gitlab_pages_verification_txt" {
-  zone   = gandi_livedns_domain.haseebmajid_dev.id
-  name   = "_gitlab-pages-verification-code.slides"
-  type   = "TXT"
-  ttl    = 3600
-  values = ["\"gitlab-pages-verification-code=2403355758c5f0b8b96a64e7e689a3c5\""]
-}
-
-resource "gandi_livedns_record" "gitlab_pages_verification_txt" {
-  zone   = gandi_livedns_domain.haseebmajid_dev.id
-  name   = "_gitlab-pages-verification-code"
-  type   = "TXT"
-  ttl    = 3600
-  values = ["\"gitlab-pages-verification-code=43458cdab5c97d1284f390edc5f60e3f\""]
 }
 
 # ---------------------------------------------------------------------------

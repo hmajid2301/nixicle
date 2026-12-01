@@ -33,14 +33,3 @@ variable "state_passphrase" {
   type        = string
   sensitive   = true
 }
-
-variable "sites_on_fly" {
-  description = "Which blog/slides hostnames point at the Fly sites app: none, slides, or all (apex, www, slides, talks)."
-  type        = string
-  default     = "all"
-
-  validation {
-    condition     = contains(["none", "slides", "all"], var.sites_on_fly)
-    error_message = "sites_on_fly must be none, slides or all."
-  }
-}
