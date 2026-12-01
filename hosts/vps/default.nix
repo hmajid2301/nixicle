@@ -24,7 +24,6 @@
       den.aspects.garage
       den.aspects.gitlab-runner
       den.aspects.forgejo
-      den.aspects.blog-previews
 
       den.aspects.atuin
       den.aspects.banterbus
