@@ -188,7 +188,11 @@ in
 
     checks = builtins.mapAttrs (
       system: deploy-lib:
-      (deploy-lib.deployChecks inputs.self.deploy)
+      (deploy-lib.deployChecks {
+        nodes = lib.filterAttrs (
+          _: node: node.profiles.system.path.system == system
+        ) inputs.self.deploy.nodes;
+      })
       // {
         pre-commit-check = mkPreCommitCheck system;
       }
