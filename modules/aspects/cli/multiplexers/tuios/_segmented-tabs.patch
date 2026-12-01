@@ -1,5 +1,5 @@
 diff --git a/docs/look-keys.json b/docs/look-keys.json
-index 3bdfb7a1c..6c67bb7a2 100644
+index 3bdfb7a..6c67bb7 100644
 --- a/docs/look-keys.json
 +++ b/docs/look-keys.json
 @@ -897,6 +897,14 @@
@@ -33,18 +33,90 @@ index 3bdfb7a1c..6c67bb7a2 100644
        ],
        "max_bytes": 32
      },
+diff --git a/internal/app/dock_helpers.go b/internal/app/dock_helpers.go
+index e7d3d5c..32c4013 100644
+--- a/internal/app/dock_helpers.go
++++ b/internal/app/dock_helpers.go
+@@ -142,6 +142,27 @@ func workspacePillWidth(label string, s *config.Settings) int {
+ 	return lipgloss.Width(lc) + lipgloss.Width(rc) + lipgloss.Width(label) + 2
+ }
+ 
++// dockModeConfig is the [dock.mode] table, or its zero value with no config.
++func (m *OS) dockModeConfig() config.DockModeConfig {
++	if m.UserConfig == nil {
++		return config.DockModeConfig{}
++	}
++	return m.UserConfig.Dock.Mode
++}
++
++// dockModeColor is a [dock.mode] colour on the dock's palette, or fallback
++// when it is unset or not a colour.
++func (m *OS) dockModeColor(value string, fallback color.Color) color.Color {
++	if value == "" {
++		return fallback
++	}
++	pal := m.groundUI()
++	if c := tabColor(value, &pal); c != nil {
++		return c
++	}
++	return fallback
++}
++
+ // dockTabs is the [dock.tabs] table, or its zero value when there is no config.
+ // It copies the table, so a pass over the strip reads it once and hands the
+ // result down rather than asking again per tab.
+@@ -180,7 +201,16 @@ func (m *OS) workspaceTabText(tabs *config.DockTabsConfig, n int) string {
+ 	}
+ 	// An unnamed workspace passes no name, so the format can leave {name}
+ 	// out rather than repeat the number {index} already shows.
+-	return m.Settings.FormatWorkspaceTab(printableTitle(m.WorkspaceNames[n]), n, tabs.Icon(n), zoom)
++	name := printableTitle(m.WorkspaceNames[n])
++	icon := tabs.Icon(n)
++	if tabs.Style == config.DockTabStyleSegmented && strings.Contains(m.Settings.DockWorkspaceTabFormat, "{icon}") {
++		if prefix, body, ok := strings.Cut(name, " "); ok && strings.TrimSpace(body) != "" {
++			if _, known := tabs.IconColors[prefix]; known {
++				icon, name = prefix, body
++			}
++		}
++	}
++	return m.Settings.FormatWorkspaceTab(name, n, icon, zoom)
+ }
+ 
+ // workspacePillName is the whole name a pill stands for: the workspace's name
+@@ -803,16 +833,17 @@ func (m *OS) buildDockLeftText() (modeLabel, trail, tape string, width int, mode
+ 
+ 		} else {
+ 			// Terminal mode
+-			modeInfo.Color = theme.DockColorTerminal()
++			modeInfo.Color = m.dockModeColor(m.dockModeConfig().Terminal, theme.DockColorTerminal())
+ 			modeLabel = m.tiledModeLabel(m.Settings.GetDockModeIconTerminal(), modeInfo.NextSplit)
+ 			// Lock mode says every key but the leader goes to the pane.
+ 			if m.Locked() {
++				modeInfo.Color = m.dockModeColor(m.dockModeConfig().Locked, modeInfo.Color)
+ 				modeLabel = withLockIcon(modeLabel, m.Settings.GetDockLockIcon(true))
+ 			}
+ 		}
+ 	default:
+ 		// Window mode
+-		modeInfo.Color = theme.DockColorWindow()
++		modeInfo.Color = m.dockModeColor(m.dockModeConfig().Window, theme.DockColorWindow())
+ 		modeLabel = m.tiledModeLabel(m.Settings.GetDockModeIconWindow(), modeInfo.NextSplit)
+ 	}
+ 
 diff --git a/internal/app/dock_multicolor_test.go b/internal/app/dock_multicolor_test.go
 new file mode 100644
-index 000000000..9e48d72c0
+index 0000000..ad21fa4
 --- /dev/null
 +++ b/internal/app/dock_multicolor_test.go
-@@ -0,0 +1,103 @@
+@@ -0,0 +1,214 @@
 +package app
 +
 +import (
 +	"charm.land/lipgloss/v2"
 +	"github.com/Gaurav-Gosain/tuios/internal/config"
++	"github.com/Gaurav-Gosain/tuios/internal/overlay"
 +	"image/color"
++	"strings"
 +	"testing"
 +	"tuios.dev/vt"
 +)
@@ -142,9 +214,118 @@ index 000000000..9e48d72c0
 +	br, bg, bb, ba := b.RGBA()
 +	return ar == br && ag == bg && ab == bb && aa == ba
 +}
++
++func TestSegmentedDockIconColorsFollowTheTabIcon(t *testing.T) {
++	nerdFonts := overlay.UseNerdFonts()
++	t.Cleanup(func() { overlay.SetNerdFonts(nerdFonts) })
++	overlay.SetNerdFonts(true)
++	m := pillCapsOS(t, 160, map[int]string{1: "󰚩 Pi", 2: "nixicle"}, 1, 2)
++	m.Settings.DockWorkspaceTabFormat = "{icon}  {name}"
++	m.UserConfig = &config.UserConfig{}
++	m.UserConfig.Dock.Tabs.Style = "segmented"
++	m.UserConfig.Dock.Tabs.NumberGlyphs = []string{"\uf120", "\uf120"}
++	m.UserConfig.Dock.Tabs.CapColors = []string{"#b4befe"}
++	m.UserConfig.Dock.Tabs.IconColors = map[string]string{"󰚩": "#cba6f7", "\uf120": "#89b4fa"}
++	layout := m.CalculateDockLayout()
++	drawn := m.renderDockWorkspaceStrip(layout.WorkspaceStrip, 0)
++	term := vt.New(200, 1)
++	_, _ = term.Write([]byte(drawn))
++	wants := map[int]color.Color{1: lipgloss.Color("#cba6f7"), 2: lipgloss.Color("#89b4fa")}
++	for _, hit := range m.dockWorkspaceHits {
++		if want, ok := wants[hit.Workspace]; ok {
++			if got := term.CellAt(hit.X0+2, 0).Style.Bg; !sameDockColor(got, want) {
++				t.Errorf("workspace %d cap = %v want %v", hit.Workspace, got, want)
++			}
++		}
++	}
++}
++
++func TestDockModeColorsOverrideTheTheme(t *testing.T) {
++	m := pillCapsOS(t, 160, map[int]string{1: "code"}, 1)
++	m.UserConfig = &config.UserConfig{}
++	m.Mode = TerminalMode
++	_, _, _, _, before := m.buildDockLeftText()
++	m.UserConfig.Dock.Mode = config.DockModeConfig{Terminal: "#b4befe", Window: "not-a-colour"}
++	if _, _, _, _, got := m.buildDockLeftText(); !sameDockColor(got.Color, lipgloss.Color("#b4befe")) {
++		t.Errorf("terminal mode colour = %v", got.Color)
++	}
++	m.Mode = WindowManagementMode
++	m.UserConfig.Dock.Mode.Terminal = ""
++	if _, _, _, _, got := m.buildDockLeftText(); sameDockColor(got.Color, lipgloss.Color("#b4befe")) || got.Color == nil {
++		t.Errorf("invalid window colour was not ignored: %v", got.Color)
++	}
++	m.Mode = TerminalMode
++	if _, _, _, _, got := m.buildDockLeftText(); !sameDockColor(got.Color, before.Color) {
++		t.Errorf("unset terminal colour = %v want theme %v", got.Color, before.Color)
++	}
++}
++
++func TestSegmentedDockSplitsAnyIconColorKeyForAnyIconFormat(t *testing.T) {
++	nerdFonts := overlay.UseNerdFonts()
++	t.Cleanup(func() { overlay.SetNerdFonts(nerdFonts) })
++	overlay.SetNerdFonts(true)
++	m := pillCapsOS(t, 160, map[int]string{1: "\uf313 Terminal", 2: "x unknown"}, 1, 2)
++	m.Settings.DockWorkspaceTabFormat = "{icon} {name}"
++	m.UserConfig = &config.UserConfig{}
++	tabs := &m.UserConfig.Dock.Tabs
++	tabs.Style = "segmented"
++	tabs.NumberGlyphs = []string{"\uf120", "\uf120"}
++	tabs.IconColors = map[string]string{"\uf313": "#fab387"}
++	if got := m.workspaceTabText(tabs, 1); !strings.HasPrefix(got, "\uf313 ") || strings.Contains(got, "\uf120") {
++		t.Errorf("known icon not split: %q", got)
++	}
++	if got := m.workspaceTabText(tabs, 2); !strings.HasPrefix(got, "\uf120 ") {
++		t.Errorf("unknown prefix replaced the icon: %q", got)
++	}
++}
++
++func TestSegmentedDockDimsInactiveCaps(t *testing.T) {
++	nerdFonts := overlay.UseNerdFonts()
++	t.Cleanup(func() { overlay.SetNerdFonts(nerdFonts) })
++	overlay.SetNerdFonts(true)
++	m := pillCapsOS(t, 160, map[int]string{1: "one", 2: "two"}, 1, 2)
++	m.Settings.DockWorkspaceTabFormat = "{icon}  {name}"
++	m.UserConfig = &config.UserConfig{}
++	m.UserConfig.Dock.Tabs.Style = "segmented"
++	m.UserConfig.Dock.Tabs.NumberGlyphs = []string{"\uf120", "\uf120"}
++	m.UserConfig.Dock.Tabs.CapColors = []string{"#b4befe"}
++	m.UserConfig.Dock.Tabs.InactiveCapDim = 45
++	layout := m.CalculateDockLayout()
++	drawn := m.renderDockWorkspaceStrip(layout.WorkspaceStrip, 0)
++	term := vt.New(200, 1)
++	_, _ = term.Write([]byte(drawn))
++	full := lipgloss.Color("#b4befe")
++	for _, hit := range m.dockWorkspaceHits {
++		if hit.Workspace == 0 {
++			continue
++		}
++		got := term.CellAt(hit.X0+2, 0).Style.Bg
++		if active := hit.Workspace == m.dockWorkspace(); active != sameDockColor(got, full) {
++			t.Errorf("workspace %d active=%v cap = %v", hit.Workspace, active, got)
++		}
++	}
++}
++
++func TestDockModeLockedColour(t *testing.T) {
++	m := pillCapsOS(t, 160, map[int]string{1: "code"}, 1)
++	m.UserConfig = &config.UserConfig{}
++	m.UserConfig.Dock.Mode = config.DockModeConfig{Terminal: "#b4befe", Locked: "#f38ba8"}
++	m.Mode = TerminalMode
++	if _, _, _, _, got := m.buildDockLeftText(); !sameDockColor(got.Color, lipgloss.Color("#b4befe")) {
++		t.Errorf("unlocked colour = %v", got.Color)
++	}
++	m.Settings.Lock = true
++	if _, _, _, _, got := m.buildDockLeftText(); !sameDockColor(got.Color, lipgloss.Color("#f38ba8")) {
++		t.Errorf("locked colour = %v", got.Color)
++	}
++	m.UserConfig.Dock.Mode.Locked = ""
++	if _, _, _, _, got := m.buildDockLeftText(); !sameDockColor(got.Color, lipgloss.Color("#b4befe")) {
++		t.Errorf("unset locked colour = %v want terminal", got.Color)
++	}
++}
 diff --git a/internal/app/dock_segmented_test.go b/internal/app/dock_segmented_test.go
 new file mode 100644
-index 000000000..eba02a16b
+index 0000000..8d33535
 --- /dev/null
 +++ b/internal/app/dock_segmented_test.go
 @@ -0,0 +1,119 @@
@@ -241,7 +422,7 @@ index 000000000..eba02a16b
 +		m := pillCapsOS(t, width, map[int]string{1: "󰚩 Pi", 2: "日本語", 3: "review"}, 1, 2, 3)
 +		m.Settings.DockWorkspaceTabFormat = "{icon}  {name}"
 +		m.UserConfig = &config.UserConfig{}
-+		m.UserConfig.Dock.Tabs = config.DockTabsConfig{Style: "segmented"}
++		m.UserConfig.Dock.Tabs = config.DockTabsConfig{Style: "segmented", IconColors: map[string]string{"󰚩": "#cba6f7"}}
 +		for n, want := range map[int]string{1: "󰚩  Pi", 2: "2  日本語"} {
 +			if got := m.workspacePillLabel(n); got != want {
 +				t.Errorf("workspace %d label = %q, want %q", n, got, want)
@@ -267,25 +448,8 @@ index 000000000..eba02a16b
 +		}
 +	}
 +}
-diff --git a/internal/app/dock_helpers.go b/internal/app/dock_helpers.go
---- a/internal/app/dock_helpers.go
-+++ b/internal/app/dock_helpers.go
-@@ -183,2 +183,12 @@ func (m *OS) workspaceTabText(tabs *config.DockTabsConfig, n int) string {
--	return m.Settings.FormatWorkspaceTab(printableTitle(m.WorkspaceNames[n]), n, tabs.Icon(n), zoom)
-+	name := printableTitle(m.WorkspaceNames[n])
-+	icon := tabs.Icon(n)
-+	if tabs.Style == config.DockTabStyleSegmented && m.Settings.DockWorkspaceTabFormat == "{icon}  {name}" {
-+		if prefix, body, ok := strings.Cut(name, " "); ok && strings.TrimSpace(body) != "" {
-+			switch prefix {
-+			case "󰚩", "", "":
-+				icon, name = prefix, body
-+			}
-+		}
-+	}
-+	return m.Settings.FormatWorkspaceTab(name, n, icon, zoom)
- }
- diff --git a/internal/app/render_dock.go b/internal/app/render_dock.go
-index 9dbc41ca9..95f648558 100644
+diff --git a/internal/app/render_dock.go b/internal/app/render_dock.go
+index 9dbc41c..71fd2e2 100644
 --- a/internal/app/render_dock.go
 +++ b/internal/app/render_dock.go
 @@ -115,6 +115,33 @@ func capTab(tab string, ground color.Color, caps dockCaps) string {
@@ -331,7 +495,7 @@ index 9dbc41ca9..95f648558 100644
  	// A workspace that wants a person takes [dock.tabs] attention_fg as its
  	// ink. Only a tab that is not current is marked: the current one is on
  	// screen already.
-@@ -226,6 +253,15 @@ func dockTab(t *config.DockTabsConfig, label string, active, dragged, attention
+@@ -226,6 +253,23 @@ func dockTab(t *config.DockTabsConfig, label string, active, dragged, attention
  	if t.Flat() {
  		return flatWorkspaceTab(label, active, dragged, t, pal, caps, ink)
  	}
@@ -342,12 +506,20 @@ index 9dbc41ca9..95f648558 100644
 +				accent = c
 +			}
 +		}
++		if prefix, _, ok := strings.Cut(label, " "); ok && workspace > 0 && !overlay.IsNoColor(pal.Accent) {
++			if c := tabColor(t.IconColors[prefix], &pal); c != nil {
++				accent = c
++			}
++		}
++		if !active && t.InactiveCapDim > 0 && t.InactiveCapDim <= 90 && !overlay.IsNoColor(pal.Panel) {
++			accent = overlay.MixColors(accent, pal.Panel, float64(t.InactiveCapDim)/100)
++		}
 +		return segmentedWorkspaceTab(label, active, dragged, t, pal, caps, ink, accent)
 +	}
  	return workspacePill(label, active, dragged, t, pal, caps, ink)
  }
  
-@@ -383,7 +419,7 @@ func drawDockWorkspaceStrip(k *dockStripKey) dockStripDrawn {
+@@ -383,7 +427,7 @@ func drawDockWorkspaceStrip(k *dockStripKey) dockStripDrawn {
  			b.WriteString(gapText)
  			x, drawn = x+t.Gap, drawn+t.Gap
  		}
@@ -356,7 +528,7 @@ index 9dbc41ca9..95f648558 100644
  		d.hits = append(d.hits, dockWorkspaceHit{X0: x, X1: x + t.Width, Workspace: t.Workspace})
  		x, drawn = x+t.Width, drawn+t.Width
  	}
-@@ -401,7 +437,7 @@ func drawDockWorkspaceStrip(k *dockStripKey) dockStripDrawn {
+@@ -401,7 +445,7 @@ func drawDockWorkspaceStrip(k *dockStripKey) dockStripDrawn {
  			b.WriteString(gapText)
  			x += l.add.Gap
  		}
@@ -366,10 +538,24 @@ index 9dbc41ca9..95f648558 100644
  	}
  	d.text = b.String()
 diff --git a/internal/config/dock.go b/internal/config/dock.go
-index f0c9b20ca..1935900ef 100644
+index f0c9b20..064de74 100644
 --- a/internal/config/dock.go
 +++ b/internal/config/dock.go
-@@ -156,8 +156,9 @@ type DockConfig struct {
+@@ -152,12 +152,23 @@ type DockConfig struct {
+ 
+ 	// Session is [dock.session]: the "session" component's text and style.
+ 	Session DockSessionConfig `toml:"session,omitempty"`
++
++	// Mode is [dock.mode]: the mode pill's colour in terminal and window mode.
++	Mode DockModeConfig `toml:"mode,omitempty"`
++}
++
++// DockModeConfig is [dock.mode]. An empty colour keeps the theme's.
++type DockModeConfig struct {
++	Terminal string `toml:"terminal,omitempty"`
++	Window   string `toml:"window,omitempty"`
++	Locked   string `toml:"locked,omitempty"`
+ }
  
  // Workspace tab styles accepted by [dock.tabs] style.
  const (
@@ -381,17 +567,21 @@ index f0c9b20ca..1935900ef 100644
  )
  
  // DockTabsConfig is [dock.tabs]. With style left empty (or "pill") the strip
-@@ -167,7 +168,8 @@ const (
+@@ -167,7 +178,12 @@ const (
  // Separator, ShowAdd and ActiveBold are for flat tabs only: a pill always has
  // its caps and its "+", and its current tab is always bold.
  type DockTabsConfig struct {
 -	Style string `toml:"style,omitempty"`
-+	Style     string   `toml:"style,omitempty"`
-+	CapColors []string `toml:"cap_colors,omitempty"`
++	Style      string            `toml:"style,omitempty"`
++	CapColors  []string          `toml:"cap_colors,omitempty"`
++	IconColors map[string]string `toml:"icon_colors,omitempty"`
++	// InactiveCapDim is how far, in percent, the cap of a tab that is not
++	// current is blended toward the tab's body. 0 keeps it at full colour.
++	InactiveCapDim int `toml:"inactive_cap_dim,omitempty"`
  
  	// Separator is drawn between two flat tabs. Empty is one bare column.
  	Separator   string `toml:"separator,omitempty"`
-@@ -553,13 +555,16 @@ func validateDock(cfg *UserConfig, result *ValidationResult) {
+@@ -553,13 +569,28 @@ func validateDock(cfg *UserConfig, result *ValidationResult) {
  		}
  	}
  
@@ -407,15 +597,27 @@ index f0c9b20ca..1935900ef 100644
 +	for i, value := range t.CapColors {
 +		validateDockColors(result, "dock.tabs", map[string]string{fmt.Sprintf("cap_colors[%d]", i): value})
 +	}
++	for icon, value := range t.IconColors {
++		validateDockColors(result, "dock.tabs", map[string]string{fmt.Sprintf("icon_colors[%q]", icon): value})
++	}
++	validateDockColors(result, "dock.mode", map[string]string{
++		"terminal": cfg.Dock.Mode.Terminal, "window": cfg.Dock.Mode.Window, "locked": cfg.Dock.Mode.Locked,
++	})
++	if t.InactiveCapDim < 0 || t.InactiveCapDim > 90 {
++		result.Warnings = append(result.Warnings, ValidationError{
++			Field: "dock.tabs", Key: "inactive_cap_dim",
++			Message: fmt.Sprintf("inactive_cap_dim %d is not 0 to 90; keeping full colour", t.InactiveCapDim),
++		})
++	}
  	if t.Caps && !t.Flat() {
  		result.Warnings = append(result.Warnings, ValidationError{
  			Field: "dock.tabs", Key: "caps",
 diff --git a/internal/config/dock_multicolor_test.go b/internal/config/dock_multicolor_test.go
 new file mode 100644
-index 000000000..5f126397f
+index 0000000..5a4d6ad
 --- /dev/null
 +++ b/internal/config/dock_multicolor_test.go
-@@ -0,0 +1,31 @@
+@@ -0,0 +1,43 @@
 +package config
 +
 +import "testing"
@@ -447,9 +649,21 @@ index 000000000..5f126397f
 +		t.Error("invalid raw config colour not reported")
 +	}
 +}
++
++func TestDockIconAndModeColorsValidate(t *testing.T) {
++	cfg := DefaultConfig()
++	cfg.Dock.Tabs.IconColors = map[string]string{"x": "invalid"}
++	cfg.Dock.Mode = DockModeConfig{Terminal: "#b4befe", Window: "nope", Locked: "bad"}
++	cfg.Dock.Tabs.InactiveCapDim = 95
++	result := &ValidationResult{}
++	validateDock(cfg, result)
++	if len(result.Warnings) != 4 {
++		t.Errorf("warnings = %v", result.Warnings)
++	}
++}
 diff --git a/internal/config/dock_segmented_test.go b/internal/config/dock_segmented_test.go
 new file mode 100644
-index 000000000..639e64648
+index 0000000..639e646
 --- /dev/null
 +++ b/internal/config/dock_segmented_test.go
 @@ -0,0 +1,18 @@
@@ -472,7 +686,7 @@ index 000000000..639e64648
 +	}
 +}
 diff --git a/internal/config/look_items.go b/internal/config/look_items.go
-index f09f7935d..0b4f0fb6e 100644
+index f09f793..0b4f0fb 100644
 --- a/internal/config/look_items.go
 +++ b/internal/config/look_items.go
 @@ -73,8 +73,8 @@ var lookFileKeys = map[string]lookFileKey{
@@ -516,3 +730,15 @@ index f09f7935d..0b4f0fb6e 100644
  	case OptionString:
  		s, ok := v.(string)
  		if !ok {
+diff --git a/internal/config/options_test.go b/internal/config/options_test.go
+index 0be44cd..fda201a 100644
+--- a/internal/config/options_test.go
++++ b/internal/config/options_test.go
+@@ -28,6 +28,7 @@ var optionWalkSkips = map[string]string{
+ 	"dock.right":                       "an ordered list of component names, not a scalar path",
+ 	"dock.custom":                      "a free-form map of component name to its command and refresh",
+ 	"dock.tabs":                        "the workspace strip's look, a table edited in the file beside [dock.custom]; number_glyphs is a list a value arriving as one string cannot spell",
++	"dock.mode":                        "the mode pill's colours, a table edited in the file beside [dock.session]",
+ 	"dock.session":                     "the session cell's format and look, a table edited in the file beside [dock.custom]",
+ 	"hosts":                            "a map of host name to its address, which no single settable path can spell",
+ 	"notify":                           "where the Inbox's text goes and with which credentials, which a pane must not change over the control protocol",

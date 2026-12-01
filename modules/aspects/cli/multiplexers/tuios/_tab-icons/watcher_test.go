@@ -57,7 +57,7 @@ func fixture(t *testing.T) (*Watcher, *fakeClient, *bytes.Buffer) {
 		t.Fatal(err)
 	}
 	w.Handle(Event{Type: "subscribed", Boot: "boot"}, epoch)
-	if f.spaces[0].Name != " Terminal" {
+	if f.spaces[0].Name != " Terminal" {
 		t.Fatal(f.spaces)
 	}
 	return w, f, log
@@ -75,7 +75,7 @@ func event(w *Watcher, typ string, at time.Duration) {
 func TestDeadlines(t *testing.T) {
 	w, f, _ := fixture(t)
 	w.Expire(epoch.Add(2999 * time.Millisecond))
-	expectLabel(t, f, " Terminal")
+	expectLabel(t, f, " Terminal")
 	w.Expire(epoch.Add(3 * time.Second))
 	expectLabel(t, f, " Neovim")
 	n := len(f.writes)
@@ -85,7 +85,7 @@ func TestDeadlines(t *testing.T) {
 	}
 	f.windows[0].Prompt = flag(true)
 	event(w, "prompt", 4*time.Second)
-	expectLabel(t, f, " Terminal")
+	expectLabel(t, f, " Terminal")
 	if _, ok := w.NextDeadline(); ok {
 		t.Fatal("idle deadline")
 	}
@@ -95,19 +95,19 @@ func TestRepeatedIconCountTracksEligibility(t *testing.T) {
 	f.windows[0].Foreground = "task"
 	event(w, "command-started", 0)
 	w.Expire(epoch.Add(3 * time.Second))
-	expectLabel(t, f, " Terminal ")
+	expectLabel(t, f, " Terminal ")
 	f.windows = append(f.windows, Window{ID: "b", Index: 2, Workspace: 1, Foreground: "make"})
 	w.Handle(Event{Type: "window-created", Session: "work", Window: "b"}, epoch.Add(3*time.Second))
 	w.Expire(epoch.Add(5999 * time.Millisecond))
-	expectLabel(t, f, " Terminal ")
+	expectLabel(t, f, " Terminal ")
 	w.Expire(epoch.Add(6 * time.Second))
-	expectLabel(t, f, " Terminal ×2")
+	expectLabel(t, f, " Terminal ×2")
 	f.windows[1].Prompt = flag(true)
 	w.Handle(Event{Type: "prompt", Session: "work", Window: "b"}, epoch.Add(7*time.Second))
-	expectLabel(t, f, " Terminal ")
+	expectLabel(t, f, " Terminal ")
 	f.windows[0].Prompt = flag(true)
 	event(w, "prompt", 8*time.Second)
-	expectLabel(t, f, " Terminal")
+	expectLabel(t, f, " Terminal")
 }
 
 func TestShortAndReplacementCommands(t *testing.T) {
@@ -116,7 +116,7 @@ func TestShortAndReplacementCommands(t *testing.T) {
 		f.windows[0].Prompt = flag(true)
 		event(w, "command-finished", 100*time.Millisecond)
 		w.Expire(epoch.Add(3 * time.Second))
-		expectLabel(t, f, " Terminal")
+		expectLabel(t, f, " Terminal")
 	})
 	t.Run("replacement", func(t *testing.T) {
 		w, f, _ := fixture(t)
@@ -124,18 +124,18 @@ func TestShortAndReplacementCommands(t *testing.T) {
 		f.windows[0].Sequence = seq(2)
 		event(w, "command-started", 2*time.Second)
 		w.Expire(epoch.Add(3 * time.Second))
-		expectLabel(t, f, " Terminal")
+		expectLabel(t, f, " Terminal")
 		w.Handle(Event{Type: "command-finished", Session: "work", Window: "a", CommandSequence: seq(1)}, epoch.Add(4*time.Second))
 		w.Expire(epoch.Add(5 * time.Second))
-		expectLabel(t, f, " Terminal ")
+		expectLabel(t, f, " Terminal ")
 	})
 	t.Run("finish before snapshot", func(t *testing.T) {
 		w, f, _ := fixture(t)
 		w.Expire(epoch.Add(3 * time.Second))
 		event(w, "command-finished", 4*time.Second)
-		expectLabel(t, f, " Terminal")
+		expectLabel(t, f, " Terminal")
 		event(w, "agent-state", 5*time.Second)
-		expectLabel(t, f, " Terminal")
+		expectLabel(t, f, " Terminal")
 	})
 }
 func TestLateMetadata(t *testing.T) {
@@ -157,14 +157,14 @@ func TestLateMetadataDoesNotObservePreviousSequence(t *testing.T) {
 	f.windows[0].Foreground = "git"
 	f.windows[0].Sequence = seq(2)
 	w.Expire(epoch.Add(4 * time.Second))
-	expectLabel(t, f, " Terminal ")
+	expectLabel(t, f, " Terminal ")
 }
 
 func TestPendingSequenceCannotPromoteOldSnapshot(t *testing.T) {
 	w, f, _ := fixture(t)
 	w.Handle(Event{Type: "command-started", Session: "work", Window: "a", CommandSequence: seq(2), Command: "git fetch SECRET"}, epoch.Add(time.Second))
 	w.Expire(epoch.Add(4 * time.Second))
-	expectLabel(t, f, " Terminal")
+	expectLabel(t, f, " Terminal")
 	if _, ok := w.NextDeadline(); ok {
 		t.Fatal("unverified pending command deadline spins")
 	}
@@ -179,7 +179,7 @@ func TestFinishBeforeCommandMetadata(t *testing.T) {
 	f.windows[0].Sequence = seq(2)
 	w.Handle(Event{Type: "command-finished", Session: "work", Window: "a", CommandSequence: seq(2)}, epoch.Add(time.Second))
 	w.Expire(epoch.Add(4 * time.Second))
-	expectLabel(t, f, " Terminal")
+	expectLabel(t, f, " Terminal")
 }
 
 func TestMissingMetadata(t *testing.T) {
@@ -191,7 +191,7 @@ func TestMissingMetadata(t *testing.T) {
 	f.windows[0].Foreground = ""
 	f.windows[0].Command = ""
 	event(w, "agent-state", 5*time.Second)
-	expectLabel(t, f, " Terminal")
+	expectLabel(t, f, " Terminal")
 	if _, ok := w.NextDeadline(); ok {
 		t.Fatal("missing metadata deadline")
 	}
@@ -206,12 +206,12 @@ func TestPaneMovesAndExit(t *testing.T) {
 	f.windows[1].Workspace = 2
 	w.Handle(Event{Type: "window-moved", Session: "work", Window: "b", Workspace: 2}, epoch.Add(4*time.Second))
 	expectLabel(t, f, " Neovim")
-	if f.spaces[1].Name != " Terminal " {
+	if f.spaces[1].Name != " Terminal " {
 		t.Fatal(f.spaces)
 	}
 	f.windows[0].Exited = true
 	event(w, "window-exit", 5*time.Second)
-	expectLabel(t, f, " Terminal")
+	expectLabel(t, f, " Terminal")
 	f.windows = nil
 	event(w, "window-closed", 6*time.Second)
 	if _, ok := w.NextDeadline(); ok {
@@ -292,7 +292,7 @@ func TestFailures(t *testing.T) {
 	w, f, log := fixture(t)
 	f.denied = true
 	w.Expire(epoch.Add(3 * time.Second))
-	expectLabel(t, f, " Terminal")
+	expectLabel(t, f, " Terminal")
 	data, err := os.ReadFile(filepath.Join(w.stateDir, "ownership.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -302,10 +302,10 @@ func TestFailures(t *testing.T) {
 	}
 	f.denied = false
 	event(w, "agent-state", 4*time.Second)
-	expectLabel(t, f, " Terminal")
+	expectLabel(t, f, " Terminal")
 	f.spaces = append(f.spaces, Workspace{Number: 2})
 	w.Handle(Event{Type: "workspace-renamed", Session: "work", Workspace: 2}, epoch.Add(4*time.Second))
-	expectLabel(t, f, " Terminal")
+	expectLabel(t, f, " Terminal")
 	event(w, "window-focused", 5*time.Second)
 	expectLabel(t, f, " Neovim")
 	if strings.Contains(log.String(), "SECRET") {
@@ -314,7 +314,7 @@ func TestFailures(t *testing.T) {
 	w, f, _ = fixture(t)
 	f.broken = true
 	w.Expire(epoch.Add(3 * time.Second))
-	expectLabel(t, f, " Terminal")
+	expectLabel(t, f, " Terminal")
 	if _, ok := w.NextDeadline(); ok {
 		t.Fatal("failed snapshot deadline spins")
 	}
@@ -323,7 +323,7 @@ func TestReconnectAndPruning(t *testing.T) {
 	w, f, _ := fixture(t)
 	w.Handle(Event{Type: "gap", Boot: "boot"}, epoch.Add(time.Second))
 	w.Expire(epoch.Add(3999 * time.Millisecond))
-	expectLabel(t, f, " Terminal")
+	expectLabel(t, f, " Terminal")
 	w.Expire(epoch.Add(4 * time.Second))
 	expectLabel(t, f, " Neovim")
 	f.spaces = nil
@@ -343,10 +343,10 @@ func TestReconnectAndPruning(t *testing.T) {
 }
 func TestPrivacyAndUnknownCommands(t *testing.T) {
 	for _, tt := range []struct{ cmd, want string }{
-		{"kubectl port-forward SECRET", " Terminal 󱃾"}, {"kubectl logs -f SECRET", " Terminal 󱃾"},
-		{"journalctl -f SECRET", " Terminal "}, {"tail -f SECRET", " Terminal "},
-		{"ollama run SECRET", " Terminal 󰚩"}, {"ollama serve SECRET", " Terminal 󰚩"}, {"tofu plan SECRET", " Terminal "},
-		{"sudo -u root nvim SECRET", " Terminal "},
+		{"kubectl port-forward SECRET", " Terminal 󱃾"}, {"kubectl logs -f SECRET", " Terminal 󱃾"},
+		{"journalctl -f SECRET", " Terminal "}, {"tail -f SECRET", " Terminal "},
+		{"ollama run SECRET", " Terminal 󰚩"}, {"ollama serve SECRET", " Terminal 󰚩"}, {"tofu plan SECRET", " Terminal "},
+		{"sudo -u root nvim SECRET", " Terminal "},
 	} {
 		t.Run(tt.cmd, func(t *testing.T) {
 			w, f, log := fixture(t)
@@ -354,7 +354,7 @@ func TestPrivacyAndUnknownCommands(t *testing.T) {
 			f.windows[0].Command = tt.cmd
 			event(w, "command-started", 0)
 			w.Expire(epoch.Add(2999 * time.Millisecond))
-			expectLabel(t, f, " Terminal")
+			expectLabel(t, f, " Terminal")
 			w.Expire(epoch.Add(3 * time.Second))
 			expectLabel(t, f, tt.want)
 			data, _ := os.ReadFile(filepath.Join(w.stateDir, "ownership.json"))

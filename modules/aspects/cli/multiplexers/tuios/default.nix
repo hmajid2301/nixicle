@@ -17,6 +17,18 @@
         src = inputs.plugins-herdr-resurrect;
       };
       tabIcons = import ./_tab-icons.nix { inherit pkgs; };
+      midpoint =
+        a: b:
+        let
+          channel = c: i: lib.fromHexString (builtins.substring i 2 c);
+          hex = n: lib.fixedWidthString 2 "0" (lib.toLower (lib.toHexString n));
+        in
+        "#"
+        + lib.concatMapStrings (i: hex ((channel a i + channel b i) / 2)) [
+          1
+          3
+          5
+        ];
     in
     {
       imports = [ ./_home-manager.nix ];
@@ -35,7 +47,6 @@
 
       programs.tuios = {
         enable = true;
-        # TODO: upstream the segmented dock style to Gaurav-Gosain/tuios, then drop this patch
         package = inputs.tuios.packages.${pkgs.stdenv.hostPlatform.system}.tuios.overrideAttrs (old: {
           patches = (old.patches or [ ]) ++ [
             ./_segmented-tabs.patch
@@ -43,7 +54,7 @@
             ./_resurrect-completion.patch
           ];
           postCheck = (old.postCheck or "") + ''
-            go test ./internal/app ./internal/config -run 'TestSegmentedDock|TestPalette|TestLook|TestFocusIn'
+            go test ./internal/app ./internal/config -run 'TestSegmentedDock|TestDockMode|TestDockIcon|TestPalette|TestLook|TestFocusIn|TestOptionRegistry'
           '';
           nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.installShellFiles ];
           postInstall =
@@ -131,7 +142,7 @@
             theme = "nixicle-stylix";
             background = "theme";
             desktop_background = colors.base00;
-            dock_background = colors.base01;
+            dock_background = midpoint colors.base00 colors.base01;
             sidebar = {
               enabled = true;
               position = "left";
@@ -142,16 +153,17 @@
             };
             border_style = "rounded";
             border_focused_color = colors.base07;
-            border_focused_gradient = "${colors.base07} ${colors.base0E}";
-            border_gradient_angle = 30;
+            border_focused_color_terminal = colors.base07;
+            border_focused_color_window = colors.base0E;
             border_unfocused_color = colors.base03;
+            shared_borders = true;
             gap = 0;
             dim_unfocused = 8;
             dim_foreground = false;
             hide_window_buttons = true;
             hide_scrollbar = true;
-            window_title_format = "{index}: {title}";
-            window_title_style = "plain";
+            window_title_format = "{title}";
+            window_title_style = "pill";
             window_title_align = "left";
             dockbar_position = "top";
             dock_compact = true;
@@ -170,7 +182,14 @@
               "workspaces"
             ];
             center = [ ];
-            right = [ "session" ];
+            right = [
+              "custom/pipelines"
+              "session"
+            ];
+            custom.pipelines = {
+              command = "${lib.getExe pkgs.bun} ${../../../ai/pi-coding-agent/extensions/pipelines/dock-status.ts}";
+              refresh = "2s";
+            };
             session = {
               format = "{session}";
               fg = colors.base00;
@@ -179,18 +198,25 @@
               cap_left = "";
               cap_right = "";
             };
+            mode = {
+              terminal = colors.base07;
+              window = colors.base0E;
+              locked = colors.base08;
+            };
             tabs = {
               style = "segmented";
               active_underline = false;
-              number_glyphs = lib.genList (_: "") 9;
-              cap_colors = [
-                colors.base07
-                colors.base0E
-                colors.base0B
-                colors.base09
-                colors.base0D
-                colors.base0F
-              ];
+              number_glyphs = lib.genList (_: "") 9;
+              cap_colors = [ colors.base07 ];
+              inactive_cap_dim = 45;
+              icon_colors = {
+                "󰚩" = colors.base0B;
+                "" = colors.base0D;
+                "" = colors.base0C;
+                "" = colors.base09;
+                "" = colors.base09;
+                "" = colors.base0A;
+              };
             };
           };
         };

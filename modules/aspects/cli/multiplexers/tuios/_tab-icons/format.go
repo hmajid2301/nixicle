@@ -114,6 +114,8 @@ var icons = func() map[string]string {
 	return result
 }()
 
+var busyIcons = map[string]bool{icons["nix"]: true, icons["task"]: true, icons["deploy"]: true}
+
 func workspaceLabel(ws Workspace, windows []Window, eligible map[string]string) string {
 	panes := []Window{}
 	for _, w := range windows {
@@ -130,7 +132,7 @@ func workspaceLabel(ws Workspace, windows []Window, eligible map[string]string) 
 	counts := map[string]int{}
 	nameCounts := map[string]int{}
 	names := []string{}
-	roleIcon := ""
+	roleIcon := ""
 	parts := []string{}
 	for _, w := range panes {
 		app := eligible[w.ID]
@@ -145,7 +147,7 @@ func workspaceLabel(ws Workspace, windows []Window, eligible map[string]string) 
 			nameCounts[name]++
 			if icons[app] == "󰚩" {
 				roleIcon = "󰚩"
-			} else if roleIcon == "" {
+			} else if roleIcon == "" || busyIcons[roleIcon] {
 				roleIcon = ""
 			}
 			continue
@@ -153,6 +155,9 @@ func workspaceLabel(ws Workspace, windows []Window, eligible map[string]string) 
 		icon := icons[app]
 		if icon == "" {
 			icon = ""
+		}
+		if busyIcons[icon] && roleIcon == "" {
+			roleIcon = icon
 		}
 		if counts[icon] == 0 {
 			parts = append(parts, icon)

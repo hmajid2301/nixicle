@@ -12,7 +12,7 @@ func TestWorkspaceLabel(t *testing.T) {
 	if got := workspaceLabel(ws, panes, apps); got != "󰚩 Pi + Neovim×2 " {
 		t.Fatal(got)
 	}
-	if got := workspaceLabel(ws, panes, nil); got != " Terminal" {
+	if got := workspaceLabel(ws, panes, nil); got != " Terminal" {
 		t.Fatal(got)
 	}
 }
@@ -28,11 +28,11 @@ func TestRepeatedIconCounts(t *testing.T) {
 		apps map[string]string
 		want string
 	}{
-		{"task and make share a count", map[string]string{"a": "task", "b": "task", "c": "make", "d": "make", "other": "task"}, " Terminal ×4"},
+		{"task and make share a count", map[string]string{"a": "task", "b": "task", "c": "make", "d": "make", "other": "task"}, " Terminal ×4"},
 		{"editor and tool panes", map[string]string{"a": "nvim", "b": "task", "c": "make", "d": "systemctl"}, " Neovim ×3"},
-		{"only eligible panes count", map[string]string{"a": "make", "other": "make"}, " Terminal "},
+		{"only eligible panes count", map[string]string{"a": "make", "other": "make"}, " Terminal "},
 		{"distinct agents sharing a glyph", map[string]string{"a": "pi", "b": "claude", "c": "task", "d": "make"}, "󰚩 Pi + Claude ×2"},
-		{"unknown commands share fallback glyph", map[string]string{"a": "unknown-one", "b": "unknown-two"}, " Terminal ×2"},
+		{"unknown commands share fallback glyph", map[string]string{"a": "unknown-one", "b": "unknown-two"}, " Terminal ×2"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := workspaceLabel(Workspace{Number: 1}, panes, tt.apps); got != tt.want {
@@ -54,8 +54,11 @@ func TestMappings(t *testing.T) {
 	for icon, apps := range groups {
 		for _, app := range strings.Fields(apps) {
 			t.Run(app, func(t *testing.T) {
-				got := workspaceLabel(Workspace{Number: 1}, []Window{{ID: "a", Workspace: 1}}, map[string]string{"a": app})
-				if got != " Terminal "+icon {
+				role := ""
+				if busyIcons[icon] {
+					role = icon
+				}
+				if got := workspaceLabel(Workspace{Number: 1}, []Window{{ID: "a", Workspace: 1}}, map[string]string{"a": app}); got != role+" Terminal "+icon {
 					t.Fatal(got)
 				}
 			})
@@ -96,6 +99,23 @@ func TestWindowApp(t *testing.T) {
 	} {
 		if got := windowApp(tt.w); got != tt.want {
 			t.Fatalf("got %q want %q", got, tt.want)
+		}
+	}
+}
+
+func TestBusyRoleIconRanksBelowNamedApps(t *testing.T) {
+	panes := []Window{{ID: "a", Index: 1, Workspace: 1}, {ID: "b", Index: 2, Workspace: 1}}
+	for _, tt := range []struct {
+		apps map[string]string
+		want string
+	}{
+		{map[string]string{"a": "nh", "b": "nvim"}, "\uf36f Neovim \uf313"},
+		{map[string]string{"a": "nvim", "b": "deploy"}, "\uf36f Neovim \uf427"},
+		{map[string]string{"a": "pi", "b": "task"}, "\U000f06a9 Pi \uf085"},
+		{map[string]string{"a": "git", "b": "nix"}, "\uf313 Terminal \ue702 \uf313"},
+	} {
+		if got := workspaceLabel(Workspace{Number: 1}, panes, tt.apps); got != tt.want {
+			t.Errorf("%v: got %q want %q", tt.apps, got, tt.want)
 		}
 	}
 }
