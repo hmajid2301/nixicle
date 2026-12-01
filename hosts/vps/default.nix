@@ -128,14 +128,11 @@
                           ];
                         }
                         {
-                          type = "torrenting";
-                          hosts = [
-                            {
-                              url = "http://nas:8282";
-                              username = "admin";
-                              password = "\${QBIT_PASSWORD}";
-                            }
-                          ];
+                          type = "prowlarr";
+                          url = "http://nas:19696";
+                          title-url = "https://prowlarr.${config.nixicle.domains.homelab}";
+                          token = "\${PROWLARR_API_KEY}";
+                          show = "errors";
                         }
                         {
                           type = "monitor";
@@ -159,10 +156,25 @@
                           autofocus = true;
                         }
                         {
-                          type = "rss";
-                          title = "News";
-                          style = "horizontal-cards";
-                          feeds = [ ];
+                          type = "iframe";
+                          title = "Homelab Health · Open Grafana";
+                          title-url = "${config.services.grafana.settings.server.root_url}/d/nixicle-health/homelab-health";
+                          source = "${config.services.grafana.settings.server.root_url}/d-solo/nixicle-health/homelab-health?orgId=1&panelId=2&refresh=1m&theme=dark";
+                          height = 220;
+                        }
+                        {
+                          type = "releases";
+                          title = "Homelab Releases";
+                          cache = "6h";
+                          repositories = [
+                            "codeberg:forgejo/forgejo"
+                            "Panonim/dynacat"
+                            "immich-app/immich"
+                            "karakeep-app/karakeep"
+                            "papra-hq/papra"
+                            "TandoorRecipes/recipes"
+                            "umami-software/umami"
+                          ];
                         }
                         {
                           type = "monitor";
@@ -173,11 +185,6 @@
                               title = "Jellyfin";
                               url = "https://jellyfin.haseebmajid.dev";
                               icon = "si:jellyfin";
-                            }
-                            {
-                              title = "qBittorrent";
-                              url = "http://nas:8282";
-                              icon = "si:qbittorrent";
                             }
                             {
                               title = "Sonarr";
@@ -218,6 +225,31 @@
                               title = "ChangeDetection";
                               url = "https://changedetect.haseebmajid.dev";
                               icon = "si:changedetection";
+                            }
+                            {
+                              title = "Forgejo";
+                              url = config.services.forgejo.settings.server.ROOT_URL;
+                              icon = "si:forgejo";
+                            }
+                            {
+                              title = "Umami";
+                              url = "https://umami.${config.nixicle.domains.root}";
+                              icon = "si:umami";
+                            }
+                            {
+                              title = "Tandoor";
+                              url = "https://tandoor-recipes.${config.nixicle.domains.root}";
+                              icon = "mdi:chef-hat";
+                            }
+                            {
+                              title = "Karakeep";
+                              url = "https://karakeep.${config.nixicle.domains.root}";
+                              icon = "mdi:bookmark-multiple";
+                            }
+                            {
+                              title = "Papra";
+                              url = "https://papra.${config.nixicle.domains.root}";
+                              icon = "mdi:file-document-multiple";
                             }
                           ];
                         }
