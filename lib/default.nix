@@ -116,7 +116,10 @@ rec {
       extraServiceConfig ? { },
     }:
     let
-      allMiddlewares = (lib.optional auth "tinyauth") ++ middlewares;
+      homelabOnly = domain == domains.homelab && !(extraRouterConfig ? rule);
+      allMiddlewares = lib.unique (
+        (lib.optional homelabOnly "tailnet-only") ++ (lib.optional auth "tinyauth") ++ middlewares
+      );
       serverHost = if host == null then "localhost" else host;
     in
     {

@@ -85,7 +85,10 @@ _: {
             routers.traefik = {
               entryPoints = [ "websecure" ];
               rule = "Host(`traefik.${config.nixicle.domains.homelab}`)";
-              middlewares = [ "tinyauth" ];
+              middlewares = [
+                "tailnet-only"
+                "tinyauth"
+              ];
               service = "api@internal";
               tls.certResolver = "letsencrypt";
             };
