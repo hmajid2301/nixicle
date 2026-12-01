@@ -47,4 +47,8 @@ _: [
     rel = "session-name.ts";
     src = extensions/session-name.ts;
   }
+  {
+    rel = "terminal-title.ts";
+    src = extensions/terminal-title.ts;
+  }
 ]
