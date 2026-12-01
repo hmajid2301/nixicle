@@ -52,6 +52,17 @@
 
         sops.defaultSopsFile = ./secrets.yaml;
 
+        nix.settings = {
+          trusted-users = [
+            "root"
+            "@wheel"
+          ];
+          experimental-features = [
+            "nix-command"
+            "flakes"
+          ];
+        };
+
         nixicle.serverAdmin = {
           enable = true;
           extraGroups = [
