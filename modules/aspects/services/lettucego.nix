@@ -16,6 +16,7 @@
         group = "lettucego";
         mode = "0750";
       }
+      "/var/backup/lettucego"
     ];
     nixos =
       {
@@ -26,6 +27,30 @@
       }:
       {
         imports = [ inputs.lettucego.nixosModules.default ];
+
+        nixicle.garage.buckets.lettucego = {
+          keyName = "lettucego-key";
+          envFile = config.sops.secrets.lettucego.path;
+          accessKeyVar = "LETTUCEGO_S3_ACCESS_KEY";
+          secretKeyVar = "LETTUCEGO_S3_SECRET_KEY";
+          website = true;
+        };
+
+        system.backup.objects.lettucego = {
+          paths = [ "/var/backup/lettucego" ];
+          backupPrepareCommand = ''
+            set -a
+            . ${config.sops.secrets.lettucego.path}
+            set +a
+            export RCLONE_CONFIG_GARAGE_TYPE=s3 \
+              RCLONE_CONFIG_GARAGE_PROVIDER=Other \
+              RCLONE_CONFIG_GARAGE_ENDPOINT=http://127.0.0.1:3900 \
+              RCLONE_CONFIG_GARAGE_REGION=garage \
+              RCLONE_CONFIG_GARAGE_ACCESS_KEY_ID="$LETTUCEGO_S3_ACCESS_KEY" \
+              RCLONE_CONFIG_GARAGE_SECRET_ACCESS_KEY="$LETTUCEGO_S3_SECRET_KEY"
+            ${lib.getExe pkgs.rclone} sync --checksum garage:lettucego /var/backup/lettucego
+          '';
+        };
 
         sops.secrets.lettucego = {
           key = "lettucego";

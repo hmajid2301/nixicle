@@ -32,6 +32,13 @@ _: {
           mode = "0400";
         };
 
+        nixicle.garage.buckets.attic = {
+          keyName = "attic-key";
+          envFile = config.sops.secrets.attic.path;
+          accessKeyVar = "AWS_ACCESS_KEY_ID";
+          secretKeyVar = "AWS_SECRET_ACCESS_KEY";
+        };
+
         services = {
           postgresql = {
             ensureDatabases = [ "atticd" ];
