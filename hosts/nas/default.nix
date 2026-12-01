@@ -21,7 +21,6 @@
       den.aspects.otel-collector-forwarder
     ];
 
-    # NAS service state that must survive the impermanence rollback.
     persist.directories = [
       "/var/lib/samba"
       "/var/lib/nfs"
@@ -145,10 +144,28 @@
           };
         };
 
-        systemd.tmpfiles.rules = [
-          "d /mnt/main/main-encrypted 0770 root media - -"
-          "d /mnt/main/main-encrypted/homelab 0770 root media - -"
-        ];
+        systemd = {
+          sockets.prowlarr-tailnet = {
+            wantedBy = [ "sockets.target" ];
+            socketConfig = {
+              ListenStream = "100.67.1.66:19696";
+              BindToDevice = "tailscale0";
+              FreeBind = true;
+              IPAddressDeny = "any";
+              IPAddressAllow = "100.96.71.17/32";
+            };
+          };
+
+          services.prowlarr-tailnet.serviceConfig = {
+            ExecStart = "${pkgs.systemd}/lib/systemd/systemd-socket-proxyd 127.0.0.1:9696";
+            DynamicUser = true;
+          };
+
+          tmpfiles.rules = [
+            "d /mnt/main/main-encrypted 0770 root media - -"
+            "d /mnt/main/main-encrypted/homelab 0770 root media - -"
+          ];
+        };
 
         environment.systemPackages = with pkgs; [
           docker-compose
