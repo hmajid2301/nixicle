@@ -23,6 +23,36 @@
       "packageNameTemplate": "Gaurav-Gosain/tuios",
       "datasourceTemplate": "github-releases",
       "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "description": "Track pi-vim releases",
+      "managerFilePatterns": [
+        "/^flake\\.nix$/",
+        "/^modules/aspects/ai/pi-coding-agent/default\\.nix$/"
+      ],
+      "matchStrings": [
+        "url = \"github:lajarre/pi-vim/(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)\";"
+      ],
+      "depNameTemplate": "pi-vim",
+      "packageNameTemplate": "lajarre/pi-vim",
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "description": "Track pi-claude-code commits",
+      "managerFilePatterns": [
+        "/^flake\\.nix$/",
+        "/^modules/aspects/ai/pi-coding-agent/default\\.nix$/"
+      ],
+      "matchStrings": [
+        "url = \"github:earendil-works/pi-claude-code/(?<currentDigest>[0-9a-f]{40})\";"
+      ],
+      "currentValueTemplate": "main",
+      "depNameTemplate": "pi-claude-code",
+      "packageNameTemplate": "https://github.com/earendil-works/pi-claude-code",
+      "datasourceTemplate": "git-refs"
     }
   ],
   "dependencyDashboard": true,
@@ -45,6 +75,20 @@
   "separateMultipleMajor": true,
   "separateMinorPatch": false,
   "packageRules": [
+    {
+      "description": "Review third-party pi extensions by hand and refresh their lock entries",
+      "matchManagers": ["custom.regex"],
+      "matchDepNames": ["pi-vim", "pi-claude-code"],
+      "automerge": false,
+      "postUpgradeTasks": {
+        "commands": [
+          "nix --extra-experimental-features 'nix-command flakes' flake update {{{depName}}}"
+        ],
+        "installTools": { "nix": {} },
+        "fileFilters": ["flake.lock"],
+        "executionMode": "update"
+      }
+    },
     {
       "description": "Update both TUIOS declarations and refresh their lock entry together",
       "matchManagers": ["custom.regex"],
