@@ -22,7 +22,6 @@
       den.aspects.openbao
       den.aspects.pocketid
       den.aspects.garage
-      den.aspects.gitlab-runner
       den.aspects.forgejo
 
       den.aspects.atuin
@@ -65,8 +64,6 @@
 
         sops.defaultSopsFile = ./secrets.yaml;
         sops.secrets = {
-          gitlab_runner_env = { };
-          gitlab_runner_docker_env = { };
           nixos_hashed_password.neededForUsers = true;
           dynacat_env = {
             owner = "dynacat";

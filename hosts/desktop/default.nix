@@ -100,7 +100,6 @@
       den.aspects.tailscale
       den.aspects.kvm
       den.aspects.searx
-      den.aspects.gitlab-runner
       den.aspects.forgejo-runner
       den.aspects.backup-restic
     ];
@@ -124,7 +123,6 @@
         sops.secrets = {
           user_password.neededForUsers = true;
           searx_secret_key = { };
-          gitlab_runner_env = { };
         };
 
         system.backup.objects = {
