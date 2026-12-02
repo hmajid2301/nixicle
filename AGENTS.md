@@ -51,6 +51,10 @@ Review `task tofu:plan` before applying. Apply and import change infrastructure
 or state and require explicit approval; never add `-auto-approve` by default.
 The apply task generates a new plan rather than applying a saved plan file.
 
+In CI (`.forgejo/workflows/tofu.yml`), pull requests touching `infra/opentofu/`
+validate and plan; apply runs only from a manual dispatch on `main` with `apply`
+checked.
+
 ## deploy-rs deployment
 
 ```sh
@@ -67,14 +71,17 @@ deploy-rs directly instead:
 nix develop -c deploy .#vps --hostname vps --ssh-user nixos --remote-build --skip-checks
 ```
 
-`--skip-checks` is needed because `nix flake check` builds the aarch64 `rpi`
-host, which fails on x86_64; build the target host first (`task build HOST=vps`
-or CI) instead. Tailscale SSH may print a login URL for the human to approve
+`--skip-checks` skips `nix flake check`; build the target host first
+(`task build HOST=vps`) instead. Tailscale SSH may print a login URL for the human to approve
 before the first connection. Confirm the target and SSH user before proceeding.
 The flake configures VPS SSH access as `nixos` with system
 activation as `root`; the task's SSH-user prompt defaults to `root`, so choose
 `nixos` for VPS deployments. Deployment activates the system, not just a build.
 Only deploy when explicitly requested, and verify the affected services afterward.
+
+CI alternative: the manually dispatched `Deploy` workflow
+(`.forgejo/workflows/deploy.yml`) deploys `vps` or `nas` from `main` over the
+tailnet. Merging to `main` does not deploy.
 
 ## Nix checks
 
@@ -115,10 +122,13 @@ failure, so fixing first avoids a re-stage loop.
 
 ## Module guides
 
-Read these before changing the matching module:
+Before changing these areas, read their `AGENTS.md`:
 
-- `modules/aspects/ai/pi-coding-agent/AGENTS.md`: adding local and third-party pi extensions.
-- `modules/aspects/cli/editors/neovim/AGENTS.md`: adding neovim plugins.
+- `modules/aspects/`: aspect layout, inputs, `_` files.
+- `modules/aspects/services/`: adding a service.
+- `modules/aspects/ai/pi-coding-agent/`: pi extensions.
+- `modules/aspects/cli/editors/neovim/`: neovim plugins.
+- `modules/aspects/cli/multiplexers/tuios/`: tuios patches and plugins.
 
 ## Comments
 
