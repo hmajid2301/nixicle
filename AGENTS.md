@@ -113,6 +113,13 @@ failure, so fixing first avoids a re-stage loop.
   `refactor(scope): ...`, `style(nix): ...`, `chore(...)`).
 - Keep each commit atomic: one logical change, repo still evals.
 
+## Module guides
+
+Read these before changing the matching module:
+
+- `modules/aspects/ai/pi-coding-agent/AGENTS.md`: adding local and third-party pi extensions.
+- `modules/aspects/cli/editors/neovim/AGENTS.md`: adding neovim plugins.
+
 ## Comments
 
 Strongly prefer no comments. Only add one when it is absolutely necessary to
