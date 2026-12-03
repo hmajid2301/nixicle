@@ -1,6 +1,6 @@
 <div align="center">
 <h1>
-<img width="96" src="./docs/images/logo.png"></img> <br>
+<img width="128" src="./docs/images/nixicle-icon.png"></img> <br>
   Nixicle
 </h1>
 <img src="https://raw.githubusercontent.com/catppuccin/catppuccin/main/assets/palette/macchiato.png" width="500" />
