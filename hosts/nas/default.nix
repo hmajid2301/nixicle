@@ -156,6 +156,22 @@
         };
 
         systemd = {
+          sockets.jellyfin-tailnet = {
+            wantedBy = [ "sockets.target" ];
+            socketConfig = {
+              ListenStream = "100.67.1.66:8096";
+              BindToDevice = "tailscale0";
+              FreeBind = true;
+              IPAddressDeny = "any";
+              IPAddressAllow = "100.96.71.17/32";
+            };
+          };
+
+          services.jellyfin-tailnet.serviceConfig = {
+            ExecStart = "${pkgs.systemd}/lib/systemd/systemd-socket-proxyd 127.0.0.1:8096";
+            DynamicUser = true;
+          };
+
           sockets.prowlarr-tailnet = {
             wantedBy = [ "sockets.target" ];
             socketConfig = {
