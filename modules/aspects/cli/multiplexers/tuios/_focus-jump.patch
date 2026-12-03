@@ -1,73 +1,182 @@
 diff --git a/internal/app/agent_alert.go b/internal/app/agent_alert.go
-index 067810c..65b755d 100644
+index 067810c..0a9876d 100644
 --- a/internal/app/agent_alert.go
 +++ b/internal/app/agent_alert.go
-@@ -241,6 +241,9 @@ func (m *OS) fireAgentAlertOutside(w *terminal.Window, from, to, name, text stri
+@@ -240,7 +240,7 @@ func (m *OS) fireAgentAlertOutside(w *terminal.Window, from, to, name, text stri
+ 	// A browser terminal parses OSC 9 and drops it, so writing it there buys
  	// nothing and the warning at startup already said so (browser_client.go).
  	if policy.Notify && !m.BrowserClient {
- 		seq = hostNotifySequence(text, m.detectOuterMultiplexer())
-+		if m.hostFocus == hostFocusOut {
-+			m.focusJump = &NotifTarget{SessionID: m.sidebarCurrentSessionID(), WindowID: w.ID}
-+		}
+-		seq = hostNotifySequence(text, m.detectOuterMultiplexer())
++		seq = m.agentDesktopSequence(text, NotifTarget{SessionID: m.sidebarCurrentSessionID(), WindowID: w.ID})
  	}
  	if policy.PlaysBell() {
  		seq = append(seq, 0x07)
-diff --git a/internal/app/focus_jump_test.go b/internal/app/focus_jump_test.go
+diff --git a/internal/app/desktop_action.go b/internal/app/desktop_action.go
 new file mode 100644
-index 0000000..573b57c
+index 0000000..e868029
 --- /dev/null
-+++ b/internal/app/focus_jump_test.go
-@@ -0,0 +1,48 @@
++++ b/internal/app/desktop_action.go
+@@ -0,0 +1,113 @@
 +package app
 +
-+import "testing"
++import (
++	"context"
++	"encoding/json"
++	"html"
++	"os"
++	"os/exec"
++	"runtime"
++	"strings"
++	"time"
++)
 +
-+func TestFocusInJumpsToAlertSentWhileUnfocused(t *testing.T) {
-+	m := alertOS(t, zeroSettle())
-+	m.WorkspaceFocus = map[int]int{}
-+	captureHost(t, m)
-+	m.FocusedWindow = 0
-+	m.noteHostFocus(false)
++type desktopActionHost struct {
++	compositor string
++	windowID   string
++	ctx        context.Context
++	cancel     context.CancelFunc
++}
 +
-+	m.Windows[1].AgentState = "working"
-+	m.noteAgentState(m.Windows[1], "needs_input")
-+	if len(m.Notifications) != 1 {
-+		t.Fatalf("alert raised %d dock messages, want 1", len(m.Notifications))
++type desktopActionClick NotifTarget
++type desktopActionFallback []byte
++
++func (m *OS) EnableDesktopActions() {
++	if runtime.GOOS != "linux" || os.Getenv("GHOSTTY_SURFACE_ID") == "" {
++		return
 +	}
-+
-+	m.noteHostFocus(true)
-+	if w := m.GetFocusedWindow(); w == nil || w.ID != "w-2" {
-+		t.Fatalf("focus-in landed on %v, want w-2", w)
++	switch {
++	case os.Getenv("UMBRIEL_SOCKET") != "":
++		m.desktopAction.compositor = "umbriel"
++	case os.Getenv("NIRI_SOCKET") != "":
++		m.desktopAction.compositor = "niri"
++	default:
++		return
 +	}
-+	if len(m.Notifications) != 0 {
-+		t.Errorf("the jumped-to alert stayed on the dock: %v", m.Notifications)
-+	}
++	m.desktopAction.ctx, m.desktopAction.cancel = context.WithCancel(context.Background())
++}
 +
-+	m.FocusWindow(0)
-+	m.noteHostFocus(false)
-+	m.noteHostFocus(true)
-+	if w := m.GetFocusedWindow(); w == nil || w.ID != "w-1" {
-+		t.Errorf("a second focus-in jumped again to %v", w)
++func desktopActionWindowID(compositor string, data []byte) string {
++	type window struct {
++		ID    json.RawMessage `json:"id"`
++		AppID string          `json:"app_id"`
++	}
++	var w window
++	if json.Unmarshal(data, &w) != nil || w.AppID != "com.mitchellh.ghostty" {
++		return ""
++	}
++	if compositor == "umbriel" {
++		var id string
++		if json.Unmarshal(w.ID, &id) == nil && !strings.HasPrefix(id, "-") {
++			return id
++		}
++	} else {
++		var id uint64
++		if json.Unmarshal(w.ID, &id) == nil && id != 0 {
++			return string(w.ID)
++		}
++	}
++	return ""
++}
++
++func (h *desktopActionHost) rememberWindow() {
++	if h.compositor == "" || h.windowID != "" {
++		return
++	}
++	args := []string{"msg", "--json", "focused-window"}
++	if h.compositor == "umbriel" {
++		args = []string{"focused-window", "--json"}
++	}
++	ctx, cancel := context.WithTimeout(h.ctx, 100*time.Millisecond)
++	defer cancel()
++	if out, err := exec.CommandContext(ctx, h.compositor, args...).Output(); err == nil {
++		h.windowID = desktopActionWindowID(h.compositor, out)
 +	}
 +}
 +
-+func TestFocusInDoesNotJumpForAlertSentWhileFocused(t *testing.T) {
++func (h desktopActionHost) focusWindow() bool {
++	args := []string{"msg", "action", "focus-window", "--id", h.windowID}
++	if h.compositor == "umbriel" {
++		args = []string{"msg", "window-focus", h.windowID}
++	}
++	ctx, cancel := context.WithTimeout(h.ctx, time.Second)
++	defer cancel()
++	return exec.CommandContext(ctx, h.compositor, args...).Run() == nil
++}
++
++func (m *OS) agentDesktopSequence(text string, target NotifTarget) []byte {
++	fallback := hostNotifySequence(text, m.detectOuterMultiplexer())
++	host, program := m.desktopAction, m.frameRate.program
++	if host.windowID == "" || target.WindowID == "" || program == nil {
++		return fallback
++	}
++	if _, err := exec.LookPath("notify-send"); err != nil {
++		return fallback
++	}
++	go func() {
++		ctx, cancel := context.WithTimeout(host.ctx, 10*time.Minute)
++		defer cancel()
++		out, err := exec.CommandContext(ctx, "notify-send", "--app-name=TUIOS", "--expire-time=120000",
++			"--action=default=Open pane", "--action=open=Open pane", "--", "TUIOS", html.EscapeString(text)).Output()
++		if err != nil && ctx.Err() == nil {
++			program.Send(desktopActionFallback(fallback))
++			return
++		}
++		switch strings.TrimSpace(string(out)) {
++		case "default", "open":
++			if err == nil && host.focusWindow() {
++				program.Send(desktopActionClick(target))
++			}
++		}
++	}()
++	return nil
++}
+diff --git a/internal/app/desktop_action_test.go b/internal/app/desktop_action_test.go
+new file mode 100644
+index 0000000..5a68c53
+--- /dev/null
++++ b/internal/app/desktop_action_test.go
+@@ -0,0 +1,39 @@
++package app
++
++import (
++	"testing"
++
++	tea "charm.land/bubbletea/v2"
++)
++
++func TestDesktopActionWindowID(t *testing.T) {
++	for _, tc := range []struct{ compositor, json, want string }{
++		{"niri", `{"id":42,"app_id":"com.mitchellh.ghostty"}`, "42"},
++		{"niri", `{"id":42,"app_id":"firefox"}`, ""},
++		{"niri", `null`, ""},
++		{"umbriel", `{"id":"wm-window-7","app_id":"com.mitchellh.ghostty"}`, "wm-window-7"},
++		{"umbriel", `{"err":"no focused window"}`, ""},
++	} {
++		if got := desktopActionWindowID(tc.compositor, []byte(tc.json)); got != tc.want {
++			t.Errorf("%s %s: got %q, want %q", tc.compositor, tc.json, got, tc.want)
++		}
++	}
++}
++
++func TestDesktopActionJumpsOnlyOnClick(t *testing.T) {
 +	m := alertOS(t, zeroSettle())
 +	m.WorkspaceFocus = map[int]int{}
 +	captureHost(t, m)
 +	m.FocusedWindow = 0
-+	m.noteHostFocus(true)
-+
++	m.noteHostFocus(false)
 +	m.Windows[1].AgentState = "working"
 +	m.noteAgentState(m.Windows[1], "needs_input")
-+	m.noteHostFocus(false)
-+	m.noteHostFocus(true)
++	m.Update(tea.FocusMsg{})
 +	if w := m.GetFocusedWindow(); w == nil || w.ID != "w-1" {
-+		t.Errorf("focus-in jumped to %v for an alert seen while focused", w)
++		t.Fatalf("ordinary focus landed on %v, want w-1", w)
++	}
++	m.Update(desktopActionClick(NotifTarget{WindowID: "w-2"}))
++	if w := m.GetFocusedWindow(); w == nil || w.ID != "w-2" {
++		t.Fatalf("notification action landed on %v, want w-2", w)
 +	}
 +}
 diff --git a/internal/app/host_focus.go b/internal/app/host_focus.go
-index 37ea76f..af00df7 100644
+index 37ea76f..2122726 100644
 --- a/internal/app/host_focus.go
 +++ b/internal/app/host_focus.go
 @@ -45,6 +45,9 @@ func (m *OS) noteHostFocus(focused bool) tea.Cmd {
@@ -75,59 +184,74 @@ index 37ea76f..af00df7 100644
  	was := m.HostLooking()
  	m.hostFocus = next
 +	if focused {
-+		m.takeFocusJump()
++		m.desktopAction.rememberWindow()
 +	}
  	// A local pane hears the change from here, unless it is the first report
  	// of focus: unknown already counted as looking. A daemon pane hears it
  	// from the daemon, which knows whether another client still shows the
-diff --git a/internal/app/notification_jump.go b/internal/app/notification_jump.go
-index fafdfed..3a3761a 100644
---- a/internal/app/notification_jump.go
-+++ b/internal/app/notification_jump.go
-@@ -268,3 +268,19 @@ func (m *OS) drawnCopy(n Notification) Notification {
+diff --git a/internal/app/inbox.go b/internal/app/inbox.go
+index 3d79b0e..f203bea 100644
+--- a/internal/app/inbox.go
++++ b/internal/app/inbox.go
+@@ -971,7 +971,7 @@ func (m *OS) fireInboxAlerts(ids []string) {
  	}
- 	return n
- }
-+
-+// takeFocusJump lands on the pane of the alert that was sent to the desktop
-+// while the host terminal was unfocused, and takes its message off the dock.
-+// Clicking the desktop notification focuses the terminal, so this is what makes
-+// the click go to the pane.
-+func (m *OS) takeFocusJump() {
-+	t := m.focusJump
-+	m.focusJump = nil
-+	if t == nil {
-+		return
-+	}
-+	m.Notifications = slices.DeleteFunc(m.Notifications, func(n Notification) bool {
-+		return n.Target != nil && n.Target.WindowID == t.WindowID
-+	})
-+	m.jumpToNotifTarget(*t)
-+}
+ 	var seq []byte
+ 	if policy.Notify && !m.BrowserClient {
+-		seq = hostNotifySequence(text, m.detectOuterMultiplexer())
++		seq = m.agentDesktopSequence(text, NotifTarget{Host: inboxItemMachine(first), SessionID: first.Session, WindowID: first.Window})
+ 	}
+ 	if policy.PlaysBell() {
+ 		seq = append(seq, 0x07)
 diff --git a/internal/app/os.go b/internal/app/os.go
-index afb00bf..c454140 100644
+index afb00bf..d7e1e17 100644
 --- a/internal/app/os.go
 +++ b/internal/app/os.go
-@@ -1398,6 +1398,9 @@ type OS struct {
+@@ -1397,7 +1397,8 @@ type OS struct {
+ 	OverlayLeader *tea.KeyPressMsg
  	// hostFocus is whether the host terminal has focus, from its focus
  	// events. See host_focus.go.
- 	hostFocus hostFocusState
-+	// focusJump is the pane of the newest alert sent to the desktop while the
-+	// host terminal was unfocused. The next focus-in jumps to it.
-+	focusJump *NotifTarget
+-	hostFocus hostFocusState
++	hostFocus     hostFocusState
++	desktopAction desktopActionHost
  	// Scrollback browser overlay
  	ShowScrollbackBrowser bool
  	ScrollbackBrowser     *scrollback.Browser
+@@ -2563,6 +2564,9 @@ func (m *OS) signalStop() {
+ // TUIClient.Close is idempotent, so calling Cleanup more than once is safe.
+ // State should be synced to the daemon before Cleanup, on the UI goroutine.
+ func (m *OS) Cleanup() {
++	if m.desktopAction.cancel != nil {
++		m.desktopAction.cancel()
++	}
+ 	// An SSH client whose connection closed and a browser tab that went away
+ 	// never pass through DetachClient, so the after-detach hook used to fire
+ 	// for a deliberate leader-d and for nothing else. Attach has held for every
 diff --git a/internal/app/update.go b/internal/app/update.go
-index 2a62e1f..6dfe703 100644
+index 2a62e1f..dbbb4fd 100644
 --- a/internal/app/update.go
 +++ b/internal/app/update.go
-@@ -2477,7 +2477,7 @@ func (m *OS) handleMsg(msg tea.Msg) (model tea.Model, cmd tea.Cmd) {
- 		// through a suspend shows the time now rather than after its next
- 		// dockWallCheck. Focus coming back is often the first sign of a wake.
- 		m.dockEngine.Replan()
--		return m, m.noteHostFocus(true)
-+		return m, tea.Batch(m.noteHostFocus(true), m.TakeSidebarCmd())
+@@ -1202,6 +1202,12 @@ func (m *OS) handleMsg(msg tea.Msg) (model tea.Model, cmd tea.Cmd) {
+ 	}
  
- 	case tea.BlurMsg:
- 		// The host terminal lost focus. A key held when the window went away
+ 	switch msg := msg.(type) {
++	case desktopActionClick:
++		m.jumpToNotifTarget(NotifTarget(msg))
++		return m, nil
++	case desktopActionFallback:
++		m.writeHostSequence(msg)
++		return m, nil
+ 	case sidebarSessionNotice:
+ 		cmd := m.handleSidebarSessionEvent(msg.sidebarSessionEvent)
+ 		return m, tea.Batch(cmd, m.listenSidebarSession())
+diff --git a/internal/localclient/localclient.go b/internal/localclient/localclient.go
+index 155e404..d4ab33b 100644
+--- a/internal/localclient/localclient.go
++++ b/internal/localclient/localclient.go
+@@ -205,6 +205,7 @@ func New(t Terminal, opts app.OSOptions, state *session.SessionState) *Client {
+ 	prw := app.NewPostRenderWriter(out)
+ 	opts.GraphicsOutput = prw
+ 	m := app.NewOS(opts)
++	m.EnableDesktopActions()
+ 	m.PostRenderWriter = prw
+ 	// Sixel images follow the frame they sit on, in the same write.
+ 	m.ConnectFrameWriter(prw)

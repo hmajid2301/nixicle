@@ -54,9 +54,17 @@
             ./_resurrect-completion.patch
           ];
           postCheck = (old.postCheck or "") + ''
-            go test ./internal/app ./internal/config -run 'TestSegmentedDock|TestDockMode|TestDockIcon|TestPalette|TestLook|TestFocusIn|TestOptionRegistry'
+            go test ./internal/app ./internal/config -run 'TestSegmentedDock|TestDockMode|TestDockIcon|TestPalette|TestLook|TestDesktopAction|TestOptionRegistry'
           '';
-          nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.installShellFiles ];
+          nativeBuildInputs =
+            (old.nativeBuildInputs or [ ])
+            ++ [ pkgs.installShellFiles ]
+            ++ lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.makeWrapper;
+          postFixup =
+            (old.postFixup or "")
+            + lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
+              wrapProgram "$out/bin/tuios" --suffix PATH : ${lib.makeBinPath [ pkgs.libnotify ]}
+            '';
           postInstall =
             (old.postInstall or "")
             + lib.optionalString (pkgs.stdenv.buildPlatform.canExecute pkgs.stdenv.hostPlatform) ''
