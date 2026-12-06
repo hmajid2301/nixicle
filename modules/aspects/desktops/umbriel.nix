@@ -60,6 +60,147 @@
               };
             };
             output.eDP-1.scale = config.nixicle.desktop.niri.internalDisplayScale or 1.0;
+            keybinds =
+              let
+                spawn = args: "spawn ${lib.escapeShellArgs args}";
+                noctalia =
+                  args:
+                  spawn (
+                    [
+                      "noctalia"
+                      "msg"
+                    ]
+                    ++ args
+                  );
+                locked = action: {
+                  inherit action;
+                  allow_when_locked = true;
+                };
+                once = action: {
+                  inherit action;
+                  repeat = false;
+                };
+                cooldown = action: {
+                  inherit action;
+                  cooldown_ms = 150;
+                };
+                workspaceBinds = lib.listToAttrs (
+                  lib.concatMap (
+                    n:
+                    let
+                      key = toString (lib.mod n 10);
+                      ws = toString n;
+                    in
+                    [
+                      (lib.nameValuePair "Mod+${key}" "workspace-switch ${ws}")
+                      (lib.nameValuePair "Mod+Shift+${key}" "window-move-to-workspace-silent ${ws}")
+                      (lib.nameValuePair "Mod+Ctrl+Shift+${key}" "column-move-to-workspace ${ws}")
+                    ]
+                  ) (lib.range 1 10)
+                );
+              in
+              workspaceBinds
+              // {
+                "Mod+Return" = once (spawn [
+                  "ghostty"
+                  "+new-window"
+                ]);
+                "Mod+B" = once (spawn [
+                  "rofi"
+                  "-show"
+                  "drun"
+                ]);
+                "Mod+E" = once (spawn [ "nautilus" ]);
+                "Mod+Space" = once (noctalia [
+                  "panel-toggle"
+                  "launcher"
+                ]);
+                "Mod+S" = once (noctalia [
+                  "panel-toggle"
+                  "control-center"
+                ]);
+                "Mod+V" = once (noctalia [
+                  "panel-toggle"
+                  "clipboard"
+                ]);
+                "Mod+Comma" = once (noctalia [ "settings-toggle" ]);
+                "Mod+Escape" = once (noctalia [
+                  "session"
+                  "lock"
+                ]);
+                "Mod+Shift+Escape" = once (noctalia [
+                  "panel-toggle"
+                  "session"
+                ]);
+                "Mod+Shift+E" = "session-quit";
+
+                "Print" = once (noctalia [ "screenshot-region" ]);
+                "Shift+Print" = once (noctalia [ "screenshot-fullscreen" ]);
+                "Mod+Print" = once (noctalia [ "screenshot-window" ]);
+
+                "XF86AudioRaiseVolume" = locked (noctalia [ "volume-up" ]);
+                "XF86AudioLowerVolume" = locked (noctalia [ "volume-down" ]);
+                "XF86AudioMute" = locked (noctalia [ "volume-mute" ]) // {
+                  repeat = false;
+                };
+                "XF86MonBrightnessUp" = locked (noctalia [ "brightness-up" ]);
+                "XF86MonBrightnessDown" = locked (noctalia [ "brightness-down" ]);
+
+                "Mod+Q" = once "window-close";
+                "Mod+F" = once "window-toggle-fullscreen";
+                "Mod+M" = once "window-toggle-maximize";
+                "Mod+T" = once "window-toggle-floating";
+                "Mod+W" = once "column-toggle-tabbed";
+                "Mod+C" = "column-center";
+                "Mod+O" = once "overview-toggle";
+                "Mod+MouseMiddle" = "overview-toggle";
+
+                "Mod+R" = "window-cycle-primary-extent";
+                "Mod+Shift+R" = "window-cycle-primary-extent-back";
+                "Mod+Minus" = "window-modify-primary-extent -0.1";
+                "Mod+Equal" = "window-modify-primary-extent +0.1";
+                "Mod+Shift+Minus" = "window-modify-secondary-extent -0.1";
+                "Mod+Shift+Equal" = "window-modify-secondary-extent +0.1";
+
+                "Mod+H" = "window-focus-or-output-left";
+                "Mod+J" = "window-focus-or-workspace-down";
+                "Mod+K" = "window-focus-or-workspace-up";
+                "Mod+L" = "window-focus-or-output-right";
+
+                "Mod+Alt+H" = "column-move-left";
+                "Mod+Alt+J" = "window-move-down";
+                "Mod+Alt+K" = "window-move-up";
+                "Mod+Alt+L" = "column-move-right";
+
+                "Mod+Ctrl+H" = "window-consume-or-expel-left";
+                "Mod+Ctrl+J" = "workspace-next";
+                "Mod+Ctrl+K" = "workspace-previous";
+                "Mod+Ctrl+L" = "window-consume-or-expel-right";
+
+                "Mod+Shift+H" = "column-move-to-output-left";
+                "Mod+Shift+J" = "window-move-to-output-down";
+                "Mod+Shift+K" = "window-move-to-output-up";
+                "Mod+Shift+L" = "column-move-to-output-right";
+
+                "Mod+Ctrl+Shift+H" = "output-focus-left";
+                "Mod+Ctrl+Shift+J" = "output-focus-down";
+                "Mod+Ctrl+Shift+K" = "output-focus-up";
+                "Mod+Ctrl+Shift+L" = "output-focus-right";
+
+                "Mod+Alt+Shift+H" = "window-move-to-output-left";
+                "Mod+Alt+Shift+J" = "window-move-to-output-down";
+                "Mod+Alt+Shift+K" = "window-move-to-output-up";
+                "Mod+Alt+Shift+L" = "window-move-to-output-right";
+
+                "Mod+WheelUp" = cooldown "window-focus-left";
+                "Mod+WheelDown" = cooldown "window-focus-right";
+                "Mod+Shift+WheelUp" = cooldown "column-move-left";
+                "Mod+Shift+WheelDown" = cooldown "column-move-right";
+                "Mod+Ctrl+WheelUp" = cooldown "workspace-previous";
+                "Mod+Ctrl+WheelDown" = cooldown "workspace-next";
+                "Mod+Ctrl+Shift+WheelUp" = cooldown "column-move-to-workspace-previous";
+                "Mod+Ctrl+Shift+WheelDown" = cooldown "column-move-to-workspace-next";
+              };
           };
         };
       };
