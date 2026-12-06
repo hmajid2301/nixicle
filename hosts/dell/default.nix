@@ -124,8 +124,7 @@
                   ${pkgs.pulseaudio}/bin/pactl set-default-sink "$SOURCE1"
               fi
             '')
-            # TODO(nixpkgs): pr=569851 input=nixpkgs package=semgrep target=homeConfigurations."haseebmajid@dell".activationPackage
-            # semgrep
+            semgrep
             pre-commit
             bun
             awscli2
