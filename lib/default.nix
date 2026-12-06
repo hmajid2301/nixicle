@@ -40,6 +40,16 @@ rec {
       zjstatus = inputs.zjstatus.packages.${prev.stdenv.hostPlatform.system}.default;
     };
     nixicle = nixicleOverlay;
+    haskell-fixes = _final: prev: {
+      haskellPackages = prev.haskellPackages.override (old: {
+        overrides = lib.composeExtensions (old.overrides or (_: _: { })) (
+          _: hsuper: {
+            spdx = prev.haskell.lib.compose.doJailbreak hsuper.spdx;
+            language-docker = prev.haskell.lib.compose.doJailbreak hsuper.language-docker;
+          }
+        );
+      });
+    };
   };
 
   allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) (import ./unfree-packages.nix);

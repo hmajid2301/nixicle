@@ -12,6 +12,7 @@ let
     extendedLib.nixicle.overlays.niri
     extendedLib.nixicle.overlays.zjstatus
     extendedLib.nixicle.overlays.nixicle
+    extendedLib.nixicle.overlays.haskell-fixes
   ];
 
   mkInstantiate =
