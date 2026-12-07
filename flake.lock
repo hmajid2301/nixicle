@@ -136,11 +136,11 @@
         "tuios": "tuios"
       },
       "locked": {
-        "lastModified": 1796586553,
-        "narHash": "sha256-2sNeStkULGbTRL8uxMYukNwtGqPSaBBLHaGbi0Icg2o=",
+        "lastModified": 1796630448,
+        "narHash": "sha256-4K+bVD/o+n2zvGJPX+CMFWqyFt6xy+9HIkgD4uhrSmQ=",
         "ref": "real-desktop-poc",
-        "rev": "004ff51d9fcc96c9df7f2ef6f3458f3ee61b2ff7",
-        "revCount": 22,
+        "rev": "246e7a7033b7b806bea7166fc69bf4efa270b26c",
+        "revCount": 23,
         "type": "git",
         "url": "https://forgejo.haseebmajid.dev/hmajid2301/casper"
       },
