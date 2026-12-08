@@ -120,6 +120,11 @@ _: {
               subdir = "plugins";
             };
 
+            mochi = {
+              path = inputs.mochi-nvim;
+              subdir = "skills";
+            };
+
             slidev = {
               path = inputs.slidev-skills;
               subdir = "skills";
@@ -258,6 +263,14 @@ _: {
               "i-have-adhd" = {
                 from = "adhd";
                 path = "i-have-adhd";
+              };
+
+              mochi = {
+                from = "mochi";
+                path = "mochi";
+                transform =
+                  { original, ... }:
+                  builtins.replaceStrings [ "user-invocable: false" ] [ "disable-model-invocation: true" ] original;
               };
 
               ponytail = {
