@@ -45,6 +45,15 @@ function M.setup()
 		require("ui.review").open()
 	end, { desc = "Review the working tree changes hunk by hunk" })
 
+	for name, spec in pairs({
+		CI = { "ui.ci", "Open CI runs (Forgejo / GitHub)", "<leader>oc" },
+	}) do
+		cmd(name, function()
+			require(spec[1]).open()
+		end, { desc = spec[2] })
+		vim.keymap.set("n", spec[3], "<cmd>" .. name .. "<CR>", { desc = spec[2] })
+	end
+
 	local map = vim.keymap.set
 	map("n", "<leader>oh", "<cmd>Dashboard<CR>", { desc = "Open dashboard" })
 	map("n", "<leader>od", "<cmd>Docker<CR>", { desc = "Open docker manager" })
