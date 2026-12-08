@@ -76,7 +76,7 @@ in
             dialect = "uk";
             enter_accept = false;
             records = true;
-            search_mode = "daemon-fuzzy";
+            search_mode = "fuzzy";
             ai.enabled = true;
             threads = {
               capture = true;
