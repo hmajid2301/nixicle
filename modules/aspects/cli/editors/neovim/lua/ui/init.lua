@@ -52,6 +52,7 @@ function M.setup()
 		Notes = { "ui.notes", "Open the notes start page", "<leader>on" },
 		Tests = { "ui.tests", "Open the neotest board", "<leader>ot" },
 		Worktrees = { "ui.worktrees", "Open the worktree manager", "<leader>ow" },
+		Tuios = { "ui.tuios", "Open the tuios session board", "<leader>os" },
 		TofuPlan = { "ui.tofu", "Open the OpenTofu plan viewer", "<leader>oi" },
 	}) do
 		cmd(name, function()
