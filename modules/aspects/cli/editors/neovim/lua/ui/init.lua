@@ -55,6 +55,7 @@ function M.setup()
 		Tuios = { "ui.tuios", "Open the tuios session board", "<leader>os" },
 		TofuPlan = { "ui.tofu", "Open the OpenTofu plan viewer", "<leader>oi" },
 		Inbox = { "ui.inbox", "Open the tuios inbox", "<leader>ob" },
+		Tasks = { "ui.tasks", "Open the tuios task board", "<leader>ok" },
 	}) do
 		cmd(name, function()
 			require(spec[1]).open()
