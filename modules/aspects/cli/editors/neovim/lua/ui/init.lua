@@ -38,9 +38,13 @@ function M.setup()
 	cmd("Dashboard", function()
 		require("ui.dashboard").open()
 	end, { desc = "Open the welcome dashboard" })
+	cmd("Docker", function()
+		require("ui.docker").open()
+	end, { desc = "Open the docker manager" })
 
 	local map = vim.keymap.set
 	map("n", "<leader>oh", "<cmd>Dashboard<CR>", { desc = "Open dashboard" })
+	map("n", "<leader>od", "<cmd>Docker<CR>", { desc = "Open docker manager" })
 end
 
 return M
