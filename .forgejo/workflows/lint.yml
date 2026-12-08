@@ -13,11 +13,15 @@ jobs:
     runs-on: nix
     steps:
       - uses: https://data.forgejo.org/actions/checkout@v7
-      - run: git config --global url."https://x:${{ forgejo.token }}@forgejo.haseebmajid.dev/".insteadOf "ssh://git@git.haseebmajid.dev:2222/"
+      - run: |
+          git config --global --add url."https://renovate-bot:${{ secrets.NIXICLE_ASSETS_TOKEN }}@forgejo.haseebmajid.dev/".insteadOf "ssh://git@git.haseebmajid.dev:2222/"
+          git config --global --add url."https://renovate-bot:${{ secrets.NIXICLE_ASSETS_TOKEN }}@forgejo.haseebmajid.dev/hmajid2301/nixicle-assets".insteadOf "ssh://git@gitlab.com/hmajid2301/nixicle-assets"
       - run: nix fmt -- --fail-on-change
   lint:
     runs-on: nix
     steps:
       - uses: https://data.forgejo.org/actions/checkout@v7
-      - run: git config --global url."https://x:${{ forgejo.token }}@forgejo.haseebmajid.dev/".insteadOf "ssh://git@git.haseebmajid.dev:2222/"
+      - run: |
+          git config --global --add url."https://renovate-bot:${{ secrets.NIXICLE_ASSETS_TOKEN }}@forgejo.haseebmajid.dev/".insteadOf "ssh://git@git.haseebmajid.dev:2222/"
+          git config --global --add url."https://renovate-bot:${{ secrets.NIXICLE_ASSETS_TOKEN }}@forgejo.haseebmajid.dev/hmajid2301/nixicle-assets".insteadOf "ssh://git@gitlab.com/hmajid2301/nixicle-assets"
       - run: nix develop -c bash -c 'files=$(git ls-files "*.nix"); deadnix --fail $files; statix check .'
