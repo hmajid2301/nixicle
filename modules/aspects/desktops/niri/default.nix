@@ -11,7 +11,10 @@
   };
 
   den.aspects.niri = {
-    includes = [ den.aspects.rofi ];
+    includes = [
+      den.aspects.rofi
+      den.aspects.casper
+    ];
 
     nixos =
       {

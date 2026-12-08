@@ -9,6 +9,10 @@
       url = "git+https://forgejo.haseebmajid.dev/hmajid2301/banterbus";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    casper = {
+      url = "git+https://forgejo.haseebmajid.dev/hmajid2301/casper?ref=real-desktop-poc";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     catppuccin.url = "github:catppuccin/nix";
     caveman = {
       url = "github:JuliusBrussee/caveman";

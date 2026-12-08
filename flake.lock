@@ -127,6 +127,29 @@
         "url": "https://gitlab.com/hmajid2301/blog.git"
       }
     },
+    "casper": {
+      "inputs": {
+        "herdr": "herdr",
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "tuios": "tuios"
+      },
+      "locked": {
+        "lastModified": 1796586553,
+        "narHash": "sha256-2sNeStkULGbTRL8uxMYukNwtGqPSaBBLHaGbi0Icg2o=",
+        "ref": "real-desktop-poc",
+        "rev": "004ff51d9fcc96c9df7f2ef6f3458f3ee61b2ff7",
+        "revCount": 22,
+        "type": "git",
+        "url": "https://forgejo.haseebmajid.dev/hmajid2301/casper"
+      },
+      "original": {
+        "ref": "real-desktop-poc",
+        "type": "git",
+        "url": "https://forgejo.haseebmajid.dev/hmajid2301/casper"
+      }
+    },
     "catppuccin": {
       "inputs": {
         "nixpkgs": "nixpkgs_4"
@@ -1213,6 +1236,23 @@
       "original": {
         "type": "git",
         "url": "https://forgejo.haseebmajid.dev/hmajid2301/gsesh"
+      }
+    },
+    "herdr": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1791994266,
+        "narHash": "sha256-o4QvYScvUHcOtYw3kFX5Tc+BG51kmyvHahIKZDERNG0=",
+        "owner": "herdrdev",
+        "repo": "herdr-nix",
+        "rev": "602c88543e53f33273ea913b774dfea0a812ac12",
+        "type": "github"
+      },
+      "original": {
+        "owner": "herdrdev",
+        "repo": "herdr-nix",
+        "rev": "602c88543e53f33273ea913b774dfea0a812ac12",
+        "type": "github"
       }
     },
     "herdr-nix": {
@@ -2947,6 +2987,7 @@
       "inputs": {
         "agent-skills": "agent-skills",
         "banterbus": "banterbus",
+        "casper": "casper",
         "catppuccin": "catppuccin",
         "caveman": "caveman",
         "den": "den",
@@ -3027,7 +3068,7 @@
         "superpowers": "superpowers",
         "sure-nix": "sure-nix",
         "treefmt-nix": "treefmt-nix_3",
-        "tuios": "tuios",
+        "tuios": "tuios_2",
         "umbriel": "umbriel",
         "visual-explainer": "visual-explainer",
         "zjstatus": "zjstatus"
@@ -3593,6 +3634,23 @@
       }
     },
     "tuios": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1793446952,
+        "narHash": "sha256-MNjEA96Oo9Com09wltA/SnrJaXevC2zrq+QwhlVcd38=",
+        "owner": "Gaurav-Gosain",
+        "repo": "tuios",
+        "rev": "850335c0c08bb8b802406fcc7f254355c89af04a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Gaurav-Gosain",
+        "repo": "tuios",
+        "rev": "850335c0c08bb8b802406fcc7f254355c89af04a",
+        "type": "github"
+      }
+    },
+    "tuios_2": {
       "inputs": {
         "devshell": "devshell",
         "flake-compat": "flake-compat_7",
