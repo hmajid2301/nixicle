@@ -213,31 +213,38 @@ function M.forgejo_token()
 	return host and host.token
 end
 
-function M.forgejo(path, done, retry)
+function M.forgejo(path, done, retry, req)
 	local token = M.forgejo_token()
 	if not token then
 		return done(nil, "run `fj auth login`")
 	end
-	return M.job({
+	local cmd = {
 		"curl",
 		"-fsS",
 		"--max-time",
 		"15",
 		"-H",
 		"Authorization: token " .. token,
-		("https://%s%s"):format(M.FORGEJO, path),
-	}, function(stdout, res)
+	}
+	if req then
+		vim.list_extend(cmd, { "-X", req.method or "POST", "-H", "Content-Type: application/json" })
+		if req.body then
+			vim.list_extend(cmd, { "--data-binary", "@-" })
+		end
+	end
+	cmd[#cmd + 1] = ("https://%s%s"):format(M.FORGEJO, path)
+	return M.job(cmd, function(stdout, res)
 		local denied = (res.stderr or ""):match("40[13]")
 		if not stdout and denied and retry ~= false then
 			return M.job({ "fj", "-H", M.FORGEJO, "whoami" }, function()
-				M.forgejo(path, done, false)
+				M.forgejo(path, done, false, req)
 			end)
 		end
 		if not stdout then
 			return done(nil, denied and "run `fj auth login`" or vim.trim(res.stderr or "forgejo unreachable"))
 		end
 		done(stdout)
-	end)
+	end, req and req.body and { stdin = vim.json.encode(req.body) } or nil)
 end
 
 function M.Row(m, props)
