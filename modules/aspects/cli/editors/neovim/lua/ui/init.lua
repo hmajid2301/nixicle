@@ -51,6 +51,7 @@ function M.setup()
 		Deploy = { "ui.deploy", "Open the deploy screen", "<leader>ol" },
 		Notes = { "ui.notes", "Open the notes start page", "<leader>on" },
 		Tests = { "ui.tests", "Open the neotest board", "<leader>ot" },
+		Worktrees = { "ui.worktrees", "Open the worktree manager", "<leader>ow" },
 	}) do
 		cmd(name, function()
 			require(spec[1]).open()
