@@ -1,4 +1,5 @@
 require("config.opts_and_keys")
+require("ui").setup()
 
 -- Register the for_cat lze handler so specs can use for_cat = "specname"
 require("lze").register_handlers(require("nix_utils").for_cat_handler)

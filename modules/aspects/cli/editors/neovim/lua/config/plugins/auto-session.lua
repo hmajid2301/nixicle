@@ -10,6 +10,13 @@ return {
 				session_lens = { load_on_setup = true },
 				log_level = "error",
 				show_auto_restore_notif = false,
+				no_restore_cmds = {
+					function(is_startup)
+						if is_startup then
+							require("ui").open_dashboard_if_empty()
+						end
+					end,
+				},
 				pre_save_cmds = {
 					function()
 						vim.cmd([[
