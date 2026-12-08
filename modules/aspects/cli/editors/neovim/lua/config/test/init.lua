@@ -37,6 +37,7 @@ require("lze").load({
 					}),
 				},
 				output = { open_on_run = true },
+				consumers = { nixtests = require("ui.tests_consumer").consumer },
 				discovery = {
 					enabled = true,
 					concurrent = 10,

@@ -50,6 +50,7 @@ function M.setup()
 		Agents = { "ui.agents", "Open the herdr agent board", "<leader>oa" },
 		Deploy = { "ui.deploy", "Open the deploy screen", "<leader>ol" },
 		Notes = { "ui.notes", "Open the notes start page", "<leader>on" },
+		Tests = { "ui.tests", "Open the neotest board", "<leader>ot" },
 	}) do
 		cmd(name, function()
 			require(spec[1]).open()
