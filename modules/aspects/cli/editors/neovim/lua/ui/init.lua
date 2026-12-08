@@ -47,6 +47,7 @@ function M.setup()
 
 	for name, spec in pairs({
 		CI = { "ui.ci", "Open CI runs (Forgejo / GitHub)", "<leader>oc" },
+		Agents = { "ui.agents", "Open the herdr agent board", "<leader>oa" },
 	}) do
 		cmd(name, function()
 			require(spec[1]).open()
