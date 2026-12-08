@@ -99,8 +99,18 @@ function M.card(m, title, icon, icon_hl, children, props)
 		overflow_x = "hidden",
 		m.flex({
 			justify = "between",
-			m.inline({ m.inline(icon .. " ", M.hl(icon_hl or "blue")), m.inline(title, M.hl("CardTitle")) }),
-			props.badge or m.inline(""),
+			gap = 1,
+			m.block({
+				grow = 1,
+				basis = 0,
+				min_width = 0,
+				white_space = "nowrap",
+				overflow_x = "hidden",
+				text_overflow = "…",
+				m.inline(icon .. " ", M.hl(icon_hl or "blue")),
+				m.inline(title, M.hl("CardTitle")),
+			}),
+			m.inline({ white_space = "nowrap", props.badge or m.inline("") }),
 		}),
 	}
 	p[#p + 1] = children
@@ -188,6 +198,151 @@ function M.ago(iso)
 		return math.floor(diff / 3600) .. "h"
 	end
 	return math.floor(diff / 86400) .. "d"
+end
+
+M.FORGEJO = "forgejo.haseebmajid.dev"
+
+function M.forgejo_token()
+	local fd = io.open(vim.uv.os_homedir() .. "/.local/share/forgejo-cli/keys.json")
+	if not fd then
+		return nil
+	end
+	local ok, data = pcall(vim.json.decode, fd:read("*a"))
+	fd:close()
+	local host = ok and data.hosts and data.hosts[M.FORGEJO]
+	return host and host.token
+end
+
+function M.forgejo(path, done, retry)
+	local token = M.forgejo_token()
+	if not token then
+		return done(nil, "run `fj auth login`")
+	end
+	return M.job({
+		"curl",
+		"-fsS",
+		"--max-time",
+		"15",
+		"-H",
+		"Authorization: token " .. token,
+		("https://%s%s"):format(M.FORGEJO, path),
+	}, function(stdout, res)
+		local denied = (res.stderr or ""):match("40[13]")
+		if not stdout and denied and retry ~= false then
+			return M.job({ "fj", "-H", M.FORGEJO, "whoami" }, function()
+				M.forgejo(path, done, false)
+			end)
+		end
+		if not stdout then
+			return done(nil, denied and "run `fj auth login`" or vim.trim(res.stderr or "forgejo unreachable"))
+		end
+		done(stdout)
+	end)
+end
+
+function M.Row(m, props)
+	local hovered = m.signal(false)
+	return m.button({
+		width = "full",
+		on_press = props.on_press,
+		on_hover = function(h)
+			hovered(h)
+			if h and props.on_select then
+				props.on_select()
+			end
+		end,
+		style = function()
+			return (hovered() or (props.selected and props.selected())) and M.hl("Sel") or nil
+		end,
+		m.flex({
+			gap = 1,
+			m.inline(function()
+				return (hovered() or (props.selected and props.selected())) and "▎" or " "
+			end, function()
+				return (hovered() or (props.selected and props.selected())) and M.hl("SelBar") or nil
+			end),
+			props.children,
+			props.hint ~= false and m.inline(function()
+				return hovered() and (props.hint or "↵") or " "
+			end, M.hl("Muted")) or nil,
+		}),
+	})
+end
+
+function M.toast(m)
+	local msg = m.signal(nil)
+	local timer
+	local api = {}
+	function api.show(text, kind)
+		msg({ text, kind or "green" })
+		timer = timer or assert(vim.uv.new_timer())
+		timer:stop()
+		timer:start(
+			2500,
+			0,
+			vim.schedule_wrap(function()
+				msg(nil)
+			end)
+		)
+	end
+	function api.close()
+		if timer and not timer:is_closing() then
+			timer:stop()
+			timer:close()
+		end
+	end
+	function api.view()
+		return m.show(function()
+			return msg() ~= nil
+		end, function()
+			return m.block({
+				position = "absolute",
+				top = 1,
+				right = 2,
+				z = 20,
+				border = "rounded",
+				border_style = M.hl(msg()[2]),
+				style = M.hl("Card"),
+				padding = { 0, 1 },
+				m.inline(msg()[1], M.hl("b" .. msg()[2])),
+			})
+		end)
+	end
+	return api
+end
+
+function M.TopBar(m, icon, title, color, left, right)
+	return m.flex({
+		justify = "between",
+		style = M.hl("Card"),
+		padding = { 0, 1 },
+		white_space = "nowrap",
+		m.block({
+			grow = 1,
+			basis = 0,
+			min_width = 0,
+			white_space = "nowrap",
+			overflow_x = "hidden",
+			text_overflow = "…",
+			m.inline(" " .. icon .. " " .. title .. " ", M.hl("bg" .. color)),
+			left or m.inline(""),
+		}),
+		right or m.inline(""),
+	})
+end
+
+function M.Hints(m, keys)
+	local out = {}
+	for _, k in ipairs(keys) do
+		out[#out + 1] = m.inline(" " .. k[1] .. " ", M.hl("KeyDim"))
+		out[#out + 1] = m.inline(" " .. k[2] .. "  ", M.hl("Muted"))
+	end
+	return m.flex({ justify = "center", white_space = "nowrap", overflow_x = "hidden", m.inline(out) })
+end
+
+function M.decode(stdout)
+	local ok, v = pcall(vim.json.decode, stdout or "")
+	return ok and v or nil
 end
 
 return M
