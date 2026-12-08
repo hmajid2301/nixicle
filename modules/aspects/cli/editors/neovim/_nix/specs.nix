@@ -143,6 +143,11 @@
         data = with pkgs.vimPlugins; [ conform-nvim ];
       };
 
+      mochi = {
+        data = import ./mochi.nix { inherit pkgs inputs; };
+        postpkgs = [ pkgs.jira-cli-go ];
+      };
+
       pi-nvim = {
         lazy = true;
         data = config.nvim-lib.neovimPlugins.pi-nvim;

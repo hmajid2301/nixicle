@@ -67,6 +67,10 @@
       url = "github:emeren/wt.nvim";
       flake = false;
     };
+    mochi-nvim = {
+      url = "github:kawre/mochi.nvim/v0.13.0";
+      flake = false;
+    };
     plugins-pi-nvim = {
       url = "github:carderne/pi-nvim";
       flake = false;

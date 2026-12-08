@@ -91,6 +91,10 @@
       url = "github:mattpocock/skills";
       flake = false;
     };
+    mochi-nvim = {
+      url = "github:kawre/mochi.nvim/v0.13.0";
+      flake = false;
+    };
     nfsm = {
       url = "github:gvolpe/nfsm";
       inputs.nixpkgs.follows = "nixpkgs";

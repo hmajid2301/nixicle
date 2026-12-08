@@ -1498,6 +1498,23 @@
         "type": "github"
       }
     },
+    "mochi-nvim": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796580104,
+        "narHash": "sha256-YWkLktSITGY+P8prXORXHqkYHrtngNSp4EKB5JPzNac=",
+        "owner": "kawre",
+        "repo": "mochi.nvim",
+        "rev": "6657cf7c732af6972187f3f89df01f08038f019a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "kawre",
+        "ref": "v0.13.0",
+        "repo": "mochi.nvim",
+        "type": "github"
+      }
+    },
     "nfsm": {
       "inputs": {
         "flake-utils": "flake-utils_11",
@@ -2995,6 +3012,7 @@
         "lettucego": "lettucego",
         "luciole": "luciole",
         "matt-skills": "matt-skills",
+        "mochi-nvim": "mochi-nvim",
         "nfsm": "nfsm",
         "niri": "niri",
         "nix-index-database": "nix-index-database",
