@@ -32,6 +32,17 @@ tasks:
       - task: init
       - tofu plan -var-file={{.VAR_FILE}}
 
+  plan-json:
+    desc: Plan as a JSON stream and write the rendered plan to OUT.json (read-only, used by the Neovim plan viewer)
+    dir: '{{.TF_DIR}}'
+    requires:
+      vars: [OUT]
+    cmds:
+      - task: init
+      - defer: rm -f '{{.OUT}}'
+      - tofu plan -json -input=false -var-file={{.VAR_FILE}} -out='{{.OUT}}' || true
+      - tofu show -json '{{.OUT}}' > '{{.OUT}}.json'
+
   apply:
     desc: Apply Pocket ID OpenTofu resources (manual, requires Pocket ID + backend env)
     dir: '{{.TF_DIR}}'
