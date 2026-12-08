@@ -41,10 +41,14 @@ function M.setup()
 	cmd("Docker", function()
 		require("ui.docker").open()
 	end, { desc = "Open the docker manager" })
+	cmd("AgentReview", function()
+		require("ui.review").open()
+	end, { desc = "Review the working tree changes hunk by hunk" })
 
 	local map = vim.keymap.set
 	map("n", "<leader>oh", "<cmd>Dashboard<CR>", { desc = "Open dashboard" })
 	map("n", "<leader>od", "<cmd>Docker<CR>", { desc = "Open docker manager" })
+	map("n", "<leader>or", "<cmd>AgentReview<CR>", { desc = "Open agent review" })
 end
 
 return M
