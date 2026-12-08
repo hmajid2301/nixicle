@@ -54,6 +54,7 @@ function M.setup()
 		Worktrees = { "ui.worktrees", "Open the worktree manager", "<leader>ow" },
 		Tuios = { "ui.tuios", "Open the tuios session board", "<leader>os" },
 		TofuPlan = { "ui.tofu", "Open the OpenTofu plan viewer", "<leader>oi" },
+		Inbox = { "ui.inbox", "Open the tuios inbox", "<leader>ob" },
 	}) do
 		cmd(name, function()
 			require(spec[1]).open()
