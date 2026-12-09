@@ -131,6 +131,18 @@ lib.flatten [
       })
 
       (mkHomepageService {
+        name = "GoThreads";
+        icon = serviceIcons.GoThreads;
+        description = "wardrobe";
+        enable = serviceEnabled [
+          "services"
+          "gothreads"
+          "enable"
+        ];
+        href = publicUrl "gothreads";
+      })
+
+      (mkHomepageService {
         name = "Immich";
         icon = serviceIcons.Immich;
         description = "photo library";

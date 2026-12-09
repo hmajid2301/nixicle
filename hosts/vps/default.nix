@@ -28,6 +28,7 @@
       den.aspects.banterbus
       den.aspects.goroutinely
       den.aspects.lettucego
+      den.aspects.gothreads
       den.aspects.ssh-site
       den.aspects.karakeep
       den.aspects.papra
@@ -328,6 +329,11 @@
             };
           };
         };
+
+        services.ollama.loadModels = [
+          "llava:13b"
+          "llama3.2:3b"
+        ];
 
         security.sudo.wheelNeedsPassword = lib.mkForce false;
 

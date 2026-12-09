@@ -16,18 +16,40 @@
         group = "gothreads";
         mode = "0750";
       }
+      "/var/backup/gothreads"
     ];
     nixos =
       {
         config,
-        lib,
         pkgs,
+        lib,
         ...
       }:
       {
         imports = [ inputs.gothreads.nixosModules.default ];
 
-        sops.defaultSopsFile = lib.mkDefault lib.nixicle.secretsFile;
+        nixicle.garage.buckets.gothreads = {
+          keyName = "gothreads-key";
+          envFile = config.sops.secrets.gothreads.path;
+          accessKeyVar = "GOTHREADS_S3_ACCESS_KEY";
+          secretKeyVar = "GOTHREADS_S3_SECRET_KEY";
+        };
+
+        system.backup.objects.gothreads = {
+          paths = [ "/var/backup/gothreads" ];
+          backupPrepareCommand = ''
+            set -a
+            . ${config.sops.secrets.gothreads.path}
+            set +a
+            export RCLONE_CONFIG_GARAGE_TYPE=s3 \
+              RCLONE_CONFIG_GARAGE_PROVIDER=Other \
+              RCLONE_CONFIG_GARAGE_ENDPOINT=http://127.0.0.1:3900 \
+              RCLONE_CONFIG_GARAGE_REGION=garage \
+              RCLONE_CONFIG_GARAGE_ACCESS_KEY_ID="$GOTHREADS_S3_ACCESS_KEY" \
+              RCLONE_CONFIG_GARAGE_SECRET_ACCESS_KEY="$GOTHREADS_S3_SECRET_KEY"
+            ${lib.getExe pkgs.rclone} sync --checksum garage:gothreads /var/backup/gothreads
+          '';
+        };
 
         sops.secrets.gothreads = {
           key = "gothreads";
@@ -38,24 +60,36 @@
 
         systemd.services.gothreads = {
           after = [
-            "garage.service"
-            "postgresql.service"
+            "garage-bootstrap.service"
+            "network-online.target"
+            "ollama.service"
+            "pocket-id.service"
+            "traefik.service"
           ];
-          requires = [ "garage.service" ];
-          environment.GOTHREADS_OLLAMA_TEXT_MODEL = lib.mkForce "llama3.2";
+          wants = [
+            "network-online.target"
+            "ollama.service"
+            "pocket-id.service"
+            "traefik.service"
+          ];
+          requires = [
+            "garage.service"
+            "pocket-id.service"
+          ];
         };
 
         services = {
           gothreads = {
             enable = true;
             package = inputs.gothreads.packages.${pkgs.stdenv.hostPlatform.system}.default;
-            address = "0.0.0.0";
+            address = "127.0.0.1";
             port = 8556;
             database.createLocally = true;
             secretsFile = config.sops.secrets.gothreads.path;
             oauth = {
               issuerUrl = "https://${config.nixicle.domains.sso}";
-              clientId = "UMLLRCgGhl1ljj48lbhTVMCyulz77hMl6ELEKHUI";
+              clientId = "gothreads";
+              provider = "pocketid";
             };
             s3 = {
               endpoint = "http://127.0.0.1:3900";
@@ -63,6 +97,12 @@
             };
           };
 
+          traefik.dynamicConfigOptions.http = lib.nixicle.mkTraefikService {
+            name = "gothreads";
+            port = 8556;
+            subdomain = "gothreads";
+            domain = config.nixicle.domains.root;
+          };
         };
       };
   };

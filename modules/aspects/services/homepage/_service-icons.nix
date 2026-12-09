@@ -12,6 +12,7 @@ rec {
     BanterBus = "banterbus";
     Goroutinely = "goroutinely";
     LettuceGo = "lettucego";
+    GoThreads = "gothreads";
     Immich = "immich";
     Jellyfin = "jellyfin";
     Sonarr = "sonarr";
@@ -78,6 +79,15 @@ rec {
       <rect x='9' y='17' width='6' height='4' fill='rgb(166,227,161)'/>
       <rect x='17' y='11' width='6' height='4' fill='rgb(166,227,161)'/>
       <rect x='17' y='15' width='6' height='4' fill='rgb(166,227,161)'/>
+    '';
+    GoThreads = renderIcon ''
+      <rect x='15' y='6' width='2' height='4' fill='rgb(205,214,244)'/>
+      <rect x='9' y='10' width='14' height='2' fill='rgb(205,214,244)'/>
+      <rect x='5' y='12' width='22' height='2' fill='rgb(205,214,244)'/>
+      <rect x='9' y='14' width='14' height='12' fill='rgb(203,166,247)'/>
+      <rect x='5' y='14' width='4' height='6' fill='rgb(203,166,247)'/>
+      <rect x='23' y='14' width='4' height='6' fill='rgb(203,166,247)'/>
+      <rect x='15' y='16' width='2' height='8' fill='rgb(24,24,37)'/>
     '';
     Immich = renderIcon ''
       <rect x='6' y='9' width='20' height='14' fill='rgb(147,153,178)'/>
