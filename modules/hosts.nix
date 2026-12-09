@@ -146,7 +146,10 @@ in
                   nix-direnv.enable = true;
                 };
                 eza.enable = true;
-                fzf.enable = true;
+                fzf = {
+                  enable = true;
+                  enableFishIntegration = false;
+                };
                 htop.enable = true;
                 yazi = {
                   enable = true;
