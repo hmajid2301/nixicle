@@ -97,6 +97,7 @@ in
 
               stylix = {
                 enable = true;
+                enableReleaseChecks = false;
                 autoEnable = false;
                 base16Scheme = "${pkgs.base16-schemes}/share/themes/catppuccin-mocha.yaml";
                 targets.starship.enable = true;
