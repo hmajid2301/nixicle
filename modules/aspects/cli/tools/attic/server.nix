@@ -65,7 +65,7 @@ _: {
                 max-size = 262144;
               };
               garbage-collection = {
-                interval = "1 day";
+                interval = "6 hours";
                 default-retention-period = "14 days";
               };
               storage = {
