@@ -23,7 +23,7 @@ _: {
           mode = "0600";
         };
 
-        home.packages = [ pkgs.hister ];
+        home.packages = [ pkgs.nogon ];
       };
   };
 }

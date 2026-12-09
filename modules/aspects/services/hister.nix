@@ -42,7 +42,7 @@ _: {
           mode = "0400";
         };
 
-        systemd.services.hister = {
+        systemd.services.nogon = {
           after = [
             "network-online.target"
             "pocket-id.service"
@@ -56,7 +56,7 @@ _: {
         };
 
         services = {
-          hister = {
+          nogon = {
             enable = true;
             user = "hister";
             group = "hister";
