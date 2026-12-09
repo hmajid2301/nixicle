@@ -252,6 +252,21 @@
                               url = "https://papra.${config.nixicle.domains.root}";
                               icon = "mdi:file-document-multiple";
                             }
+                            {
+                              title = "LettuceGo";
+                              url = "https://lettucego.${config.nixicle.domains.root}";
+                              icon = "mdi:leaf";
+                            }
+                            {
+                              title = "GoThreads";
+                              url = "https://gothreads.${config.nixicle.domains.root}";
+                              icon = "mdi:tshirt-crew";
+                            }
+                            {
+                              title = "Hister";
+                              url = "https://hister.${config.nixicle.domains.root}";
+                              icon = "mdi:history";
+                            }
                           ];
                         }
                       ];
