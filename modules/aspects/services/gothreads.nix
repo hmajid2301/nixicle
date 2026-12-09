@@ -17,6 +17,7 @@
         mode = "0750";
       }
       "/var/backup/gothreads"
+      "/var/lib/private/rembg"
     ];
     nixos =
       {
@@ -85,6 +86,7 @@
             address = "127.0.0.1";
             port = 8556;
             database.createLocally = true;
+            ai.rembg = true;
             secretsFile = config.sops.secrets.gothreads.path;
             oauth = {
               issuerUrl = "https://${config.nixicle.domains.sso}";
