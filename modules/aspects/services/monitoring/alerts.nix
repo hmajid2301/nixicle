@@ -264,6 +264,33 @@ in
             }
             {
               orgId = 1;
+              name = "certificates";
+              folder = "System";
+              interval = "24h";
+              rules = [
+                (mkThresholdRule {
+                  uid = "traefik-acme-failed";
+                  title = "Traefik ACME certificate request failed";
+                  expr = ''sum by (domain) (count_over_time({service_name="traefik"} | json MESSAGE="MESSAGE" | line_format "{{.MESSAGE}}" | json level="level", message="message", domain="domains[0]" | __error__="" | level="error" | message=~"(Unable to obtain|Error renewing) ACME certificate.*" | label_format domain=`{{ or .domain (regexReplaceAll "^Error renewing ACME certificate: \\{(\\S+).*" .message "$1") }}` [1d]))'';
+                  cmp = "gt";
+                  threshold = 0;
+                  noDataState = "OK";
+                  for = "0s";
+                  summary = "ACME certificate request failing for {{ $labels.domain }}";
+                  legendFormat = "{{domain}}";
+                  datasource = {
+                    type = "loki";
+                    uid = "loki";
+                  };
+                  description = ''
+                    Traefik failed to obtain or renew the certificate for {{ $labels.domain }} in the last day.
+                    Check the traefik journal and the Gandi token permissions.
+                  '';
+                })
+              ];
+            }
+            {
+              orgId = 1;
               name = "homelab-health";
               folder = "System";
               interval = "1m";
