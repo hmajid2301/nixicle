@@ -23,6 +23,7 @@ _: {
         services.traefik = {
           enable = true;
           staticConfigOptions = {
+            log.format = "json";
             metrics.prometheus = { };
             tracing = { };
             accessLog = { };
