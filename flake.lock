@@ -1203,11 +1203,11 @@
         "playwright": "playwright_3"
       },
       "locked": {
-        "lastModified": 1796858712,
-        "narHash": "sha256-OJVZf6ue3V9/LEAdZPzy4+lgu7UpA/FSIwy1JQbrWMc=",
+        "lastModified": 1796927771,
+        "narHash": "sha256-hJHXK+uxgC+NU2mgqrs5YIigahvIxtuLDOpGf/hr2uU=",
         "ref": "refs/heads/main",
-        "rev": "5ed899e417d63abbdc5f649979639f4e33e39480",
-        "revCount": 207,
+        "rev": "9fa70f572ef5966cb8ff307f4bc12d9b63578716",
+        "revCount": 225,
         "type": "git",
         "url": "https://forgejo.haseebmajid.dev/hmajid2301/gothreads"
       },
@@ -1433,11 +1433,11 @@
         "playwright": "playwright_4"
       },
       "locked": {
-        "lastModified": 1796858172,
-        "narHash": "sha256-83M6ExGJhuGLl0jyeDccNdvTgT/uMpsinPI+QQ4IQL0=",
+        "lastModified": 1796927449,
+        "narHash": "sha256-8Ihk2mpFPbsE85jjFPA/H9N1PFy0MTilnhjmTt0VK4w=",
         "ref": "refs/heads/main",
-        "rev": "3b331807296a6e7b7ecabfc2e078d19df62e7c4e",
-        "revCount": 254,
+        "rev": "6ee5576112287d2fdb412b4b40a71eedadcd892a",
+        "revCount": 287,
         "type": "git",
         "url": "https://forgejo.haseebmajid.dev/hmajid2301/lettucego"
       },
