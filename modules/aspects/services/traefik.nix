@@ -11,6 +11,7 @@ _: {
 
         sops.secrets.gandi_personal_access_token = {
           owner = "traefik";
+          restartUnits = [ "traefik.service" ];
         };
 
         systemd.services.traefik = {
