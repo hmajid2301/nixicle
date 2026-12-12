@@ -3,6 +3,7 @@
   den.aspects.haseebmajid = {
     includes = [
       den.aspects.desktopProfile
+      den.aspects.umbriel
       den.aspects.non-nixos
       den.aspects.claude-code
     ];
@@ -34,8 +35,6 @@
         };
 
         manual.manpages.enable = false;
-
-        programs.atuin.settings.threads.capture = lib.mkForce false;
 
         xdg = {
           configFile."nix/nix.conf".text =

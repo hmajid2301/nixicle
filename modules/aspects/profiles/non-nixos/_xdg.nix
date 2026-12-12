@@ -1,4 +1,14 @@
 { config, lib, ... }:
+let
+  portals = ''
+    [preferred]
+    default=gnome;gtk;
+    org.freedesktop.impl.portal.FileChooser=gtk;
+    org.freedesktop.impl.portal.Access=gtk;
+    org.freedesktop.impl.portal.Notification=gtk;
+    org.freedesktop.impl.portal.Secret=gnome-keyring;
+  '';
+in
 {
   wayland.windowManager.niri.settings.binds."Mod+Return".spawn = lib.mkForce [
     "ghostty"
@@ -7,14 +17,10 @@
 
   xdg = {
     configFile = {
-      "xdg-desktop-portal/niri-portals.conf".text = ''
-        [preferred]
-        default=gnome;gtk;
-        org.freedesktop.impl.portal.FileChooser=gtk;
-        org.freedesktop.impl.portal.Access=gtk;
-        org.freedesktop.impl.portal.Notification=gtk;
-        org.freedesktop.impl.portal.Secret=gnome-keyring;
-      '';
+      "xdg-desktop-portal/niri-portals.conf".text = portals;
+      "xdg-desktop-portal/umbriel-portals.conf" = lib.mkIf config.programs.umbriel.enable {
+        text = portals;
+      };
 
       "systemd/user/graphical-session.target.wants/app-com.mitchellh.ghostty.service".source =
         "${config.programs.ghostty.package}/share/systemd/user/app-com.mitchellh.ghostty.service";

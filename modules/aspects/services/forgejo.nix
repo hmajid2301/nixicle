@@ -76,6 +76,33 @@
                 hash = "sha256-rZHLORwLUfIFcB6K9yhrzr+UwdPNQVSadsw6rg8Q7gs=";
                 stripRoot = false;
               };
+              forgejoThemeSrc = pkgs.fetchFromGitHub {
+                owner = "cometship";
+                repo = "gitea";
+                # https://github.com/catppuccin/gitea/pull/92
+                rev = "2f78bfc860871b2194c9f7c242e9afef59b6090c";
+                hash = "sha256-nC4ijJsf1HW3vys3lq5akVT8+Wd9YDDI36vPtX6c5HY=";
+              };
+              palette = pkgs.fetchurl {
+                url = "https://registry.npmjs.org/@catppuccin/palette/-/palette-1.7.1.tgz";
+                hash = "sha256-P+v8jjt+Lww94n4n9zHVbn8XPpF+hXBFit0qBU7GScQ=";
+              };
+              forgejoTheme =
+                pkgs.runCommand "catppuccin-mocha-lavender-forgejo.css"
+                  {
+                    nativeBuildInputs = [ pkgs.dart-sass ];
+                  }
+                  ''
+                    mkdir -p node_modules/@catppuccin/palette
+                    tar -xzf ${palette} -C node_modules/@catppuccin/palette --strip-components=1
+                    cat > theme.scss <<'EOF'
+                    @import "@catppuccin/palette/scss/mocha";
+                    $accent: $lavender;
+                    $isDark: true;
+                    @import "${forgejoThemeSrc}/src/theme";
+                    EOF
+                    sass --no-source-map --quiet --load-path=node_modules theme.scss "$out"
+                  '';
               header = pkgs.writeText "forgejo-header.tmpl" ''
                 <style>
                   .ui.primary.button, .ui.primary.buttons .button {
@@ -99,8 +126,9 @@
             in
             lib.mkAfter ''
               rm -rf ${cfg.customDir}/public/assets
-              mkdir -p ${cfg.customDir}/public/assets ${cfg.customDir}/templates/custom
-              ln -sf ${theme} ${cfg.customDir}/public/assets/css
+              mkdir -p ${cfg.customDir}/public/assets/css ${cfg.customDir}/templates/custom
+              ln -s ${theme}/*.css ${cfg.customDir}/public/assets/css/
+              ln -s ${forgejoTheme} ${cfg.customDir}/public/assets/css/theme-catppuccin-mocha-lavender-forgejo.css
               ln -sf ${header} ${cfg.customDir}/templates/custom/header.tmpl
             '';
 
@@ -240,7 +268,7 @@
               "repository.pull-request".DEFAULT_MERGE_STYLE = "rebase";
               ui = {
                 DEFAULT_THEME = "catppuccin-mocha-lavender";
-                THEMES = "forgejo-auto,forgejo-light,forgejo-dark,catppuccin-latte-lavender,catppuccin-frappe-lavender,catppuccin-macchiato-lavender,catppuccin-mocha-lavender";
+                THEMES = "forgejo-auto,forgejo-light,forgejo-dark,catppuccin-latte-lavender,catppuccin-frappe-lavender,catppuccin-macchiato-lavender,catppuccin-mocha-lavender,catppuccin-mocha-lavender-forgejo";
               };
             };
           };
