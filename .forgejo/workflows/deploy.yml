@@ -15,7 +15,7 @@ env:
 jobs:
   deploy:
     if: forgejo.ref == 'refs/heads/main'
-    runs-on: deploy
+    runs-on: ${{ inputs.host == 'vps' && 'nix' || 'deploy' }}
     timeout-minutes: 60
     steps:
       - uses: https://data.forgejo.org/actions/checkout@v7
