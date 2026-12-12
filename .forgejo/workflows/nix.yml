@@ -2,6 +2,7 @@ name: Nix
 on:
   pull_request:
     paths:
+      - .forgejo/workflows/nix.yml
       - flake.nix
       - flake.lock
       - hosts/**
@@ -11,6 +12,7 @@ on:
   push:
     branches: [main]
     paths:
+      - .forgejo/workflows/nix.yml
       - flake.nix
       - flake.lock
       - hosts/**
@@ -19,7 +21,13 @@ on:
       - packages/**
   schedule:
     - cron: "0 3 * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Hosts to build (desktop requires the desktop runner)
+        type: choice
+        options: [servers, desktop]
+        default: servers
 concurrency:
   group: nix-builds
   cancel-in-progress: false
@@ -43,12 +51,12 @@ jobs:
           done
       - run: nix flake check --no-build --option eval-cache false
   build:
-    runs-on: nix
+    runs-on: ${{ matrix.host == 'desktop' && 'deploy' || 'nix' }}
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        host: [desktop, vps, nas]
+        host: ${{ fromJSON(inputs.target == 'desktop' && '["desktop"]' || '["vps","nas"]') }}
     steps:
       - uses: https://data.forgejo.org/actions/checkout@v7
       - run: |
