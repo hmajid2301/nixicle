@@ -19,7 +19,14 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: https://data.forgejo.org/actions/checkout@v7
-      - run: git config --global url."https://x:${{ forgejo.token }}@forgejo.haseebmajid.dev/".insteadOf "ssh://git@git.haseebmajid.dev:2222/"
+      - name: Configure Git access
+        env:
+          NIXICLE_ASSETS_TOKEN: ${{ secrets.NIXICLE_ASSETS_TOKEN }}
+        run: |
+          git config --global url."https://x:${{ forgejo.token }}@forgejo.haseebmajid.dev/".insteadOf "ssh://git@git.haseebmajid.dev:2222/"
+          assets=https://renovate-bot:${NIXICLE_ASSETS_TOKEN}@forgejo.haseebmajid.dev/hmajid2301/nixicle-assets
+          git config --global --add url."$assets".insteadOf "ssh://git@git.haseebmajid.dev:2222/hmajid2301/nixicle-assets"
+          git config --global --add url."$assets".insteadOf "ssh://git@gitlab.com/hmajid2301/nixicle-assets"
       - name: SSH setup
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
