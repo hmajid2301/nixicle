@@ -218,11 +218,10 @@ export async function waitForCompletion(signal: AbortSignal, o: WaitOpts): Promi
           delay(o.intervalMs, signal).then(() => ({ exited: false as const, code: null })),
         ]);
         if (exited.exited) {
-          // Child exited — prefer a late sidecar (pi writes it on clean exit),
-          // otherwise fall back to the exit code.
           const late = readExitFile(o.exitFile);
           if (late) return late;
-          return sentinelResult(exited.code ?? 0);
+          const code = exited.code ?? 0;
+          return code === 0 ? { reason: "done", exitCode: 0 } : { reason: "error", exitCode: code };
         }
       } else {
         await delay(o.intervalMs, signal);

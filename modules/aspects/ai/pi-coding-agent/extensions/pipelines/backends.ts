@@ -3,8 +3,9 @@
 import { spawn } from "node:child_process";
 import { chmodSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { agentDir } from "./agents.ts";
 import { DEFAULT_PANE_CONFIG, DEFAULT_STALL_GRACE_MS, subDir } from "./config.ts";
-import { readExitFile, waitForCompletion, type WaitOpts } from "./completion.ts";
+import { waitForCompletion, type WaitOpts } from "./completion.ts";
 import { log } from "./log.ts";
 import { buildLaunch, isHeadlessCapable, shellQuote, type LaunchOpts } from "./drivers.ts";
 import { isHerdrAvailable, paneClose, paneGet, paneReadAsync, paneRun, paneSendKeys } from "./herdr.ts";
@@ -143,6 +144,9 @@ export function buildOpts(req: ResolvedSpawn, backend: "pane" | "headless"): Lau
   const systemPromptAppend = [req.agent?.systemPrompt, req.systemPromptAppend]
     .filter((s): s is string => typeof s === "string" && s.length > 0)
     .join("\n\n") || undefined;
+  const extensions = req.harness === "pi" && req.model?.startsWith("claude-code/")
+    ? [...new Set([join(agentDir(), "extensions", "pi-claude-code"), ...(req.extensions ?? [])])]
+    : req.extensions;
   return {
     id: req.id,
     name: req.name,
@@ -154,7 +158,7 @@ export function buildOpts(req: ResolvedSpawn, backend: "pane" | "headless"): Lau
     thinking: req.thinking,
     tools: req.tools,
     skills: req.skills,
-    extensions: req.extensions,
+    extensions,
     systemPromptAppend,
     agentName: req.agentName,
     autoExit: req.autoExit,
@@ -320,11 +324,7 @@ function spawnHeadless(req: ResolvedSpawn, o: LaunchOpts): RunHandle {
     const info = o.sessionFile ? readSessionTail(o.sessionFile) : null;
     const output = clip(result.output ?? (req.harness === "pi" ? info?.lastText ?? stdout : stdout));
     if (result.reason === "error") {
-      // Prefer the sidecar message for pi; otherwise surface stderr.
-      const errorMessage =
-        req.harness === "pi" && result.errorMessage
-          ? result.errorMessage
-          : clip(stderr || result.errorMessage || `child exited with code ${result.exitCode}`);
+      const errorMessage = result.errorMessage ?? clip(stderr.trim() || `child exited with code ${result.exitCode}`);
       return { ...result, output, errorMessage };
     }
     return { ...result, output };

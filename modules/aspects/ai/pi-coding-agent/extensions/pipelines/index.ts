@@ -854,8 +854,8 @@ export default function pipelinesExtension(pi: ExtensionAPI): void {
     },
   });
 
-  const sub = async (agentName: string, task: string): Promise<string> => {
-    const handle = launch(newId("run"), { name: agentName, agentName, task });
+  const sub = async (agentName: string, task: string, model?: string): Promise<string> => {
+    const handle = launch(newId("run"), { name: agentName, agentName, task, model });
     if (handle.backend === "headless") {
       const result = await handle.completion;
       if (result.reason === "ping") {

@@ -1,10 +1,15 @@
 import { describe, expect, test, mock } from "bun:test";
-import { buildOpts, buildResumedSpawn, register } from "./backends.ts";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { agentDir } from "./agents.ts";
+import { buildOpts, buildResumedSpawn, register, spawnRun } from "./backends.ts";
 import { PipelineEngine, type PipelineHooks } from "./pipeline.ts";
 import type { CompletionResult, RunHandle } from "./types.ts";
 
 const paneCloseMock = mock(() => {});
 mock.module("./herdr.ts", () => ({
+  isHerdrAvailable: () => false,
   paneClose: paneCloseMock,
 }));
 
@@ -28,6 +33,39 @@ describe("buildOpts", () => {
     const o = buildOpts(req, "headless");
     expect(o.timeoutMs).toBe(30_000);
     expect(o.onTimeout).toBe(onTimeout);
+  });
+
+  test.each(["headless", "pane"] as const)("loads the Claude Code provider in %s mode only when selected", (backend) => {
+    const req = {
+      id: "claude-provider-test", name: "n", task: "t", cwd: process.cwd(),
+      harness: "pi" as const, autoExit: true, extensions: ["/custom.ts"],
+    };
+    const provider = join(agentDir(), "extensions", "pi-claude-code");
+    expect(buildOpts({ ...req, model: "claude-code/default" }, backend).extensions).toEqual([provider, "/custom.ts"]);
+    expect(buildOpts({ ...req, model: "openai-codex/gpt-6.2-sol" }, backend).extensions).toEqual(["/custom.ts"]);
+  });
+});
+
+describe("headless Pi errors", () => {
+  test.each([
+    ["without a sidecar", "", "Model not found"],
+    ["with a sidecar", `printf '%s' '{"type":"error","errorMessage":"provider rejected request"}' > "$PI_SUBAGENT_EXIT_FILE"`, "provider rejected request"],
+  ])("reports the best available error %s", async (_label, sidecar, expected) => {
+    const dir = mkdtempSync(join(tmpdir(), "pipelines-stderr-"));
+    const previous = process.env.PIPELINES_DIR;
+    process.env.PIPELINES_DIR = dir;
+    try {
+      writeFileSync(join(dir, "pi"), `#!/usr/bin/env bash\nprintf 'Model not found\\n' >&2\n${sidecar}\nexit 1\n`, { mode: 0o700 });
+      const handle = spawnRun({
+        id: "stderr-test", name: "n", task: "t", cwd: dir, harness: "pi", autoExit: true,
+        env: { PATH: `${dir}:${process.env.PATH}` },
+      });
+      expect(await handle.completion).toMatchObject({ reason: "error", exitCode: 1, errorMessage: expected });
+    } finally {
+      if (previous === undefined) delete process.env.PIPELINES_DIR;
+      else process.env.PIPELINES_DIR = previous;
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

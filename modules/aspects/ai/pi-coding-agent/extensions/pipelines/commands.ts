@@ -1,6 +1,7 @@
 // extensions/pipelines/commands.ts
 import type { ExtensionAPI } from "@mariozechner/pi-coding-agent";
 import type { PipelineState } from "./pipeline.ts";
+import { modelString, type ModelLike } from "./session-model.ts";
 import type { AgentConfig } from "./types.ts";
 
 export interface CommandDeps {
@@ -9,7 +10,7 @@ export interface CommandDeps {
 	cancelPipeline: (id: string) => boolean;
 	startPlanPreset: (goal: string) => string;
 	startIteratePreset: (instruction: string) => string;
-	sub: (agent: string, task: string) => Promise<string>;
+	sub: (agent: string, task: string, model?: string) => Promise<string>;
 	startBtw: (question: string, sessionFile?: string) => string;
 	closeBtw: () => boolean;
 }
@@ -53,15 +54,39 @@ export function registerCommands(pi: ExtensionAPI, deps: CommandDeps): void {
 	});
 
 	pi.registerCommand("sub", {
-		description: "Spawn a subagent: /sub <agent> <task>",
-		handler: async (args: string, ctx: any) => {
-			const [agent, ...rest] = args.trim().split(/\s+/);
-			const task = rest.join(" ").trim();
+		description: "Spawn a subagent: /sub [--choose-model] <agent> <task>",
+		handler: async (args, ctx) => {
+			const tokens = args.trim().split(/\s+/);
+			const chooseModel = tokens[0] === "--choose-model";
+			if (chooseModel) tokens.shift();
+			const [agent, ...rest] = tokens;
+			const task = rest.join(" ");
 			if (!agent || !task) {
-				ctx.ui.notify("Usage: /sub <agent> <task>", "warning");
+				ctx.ui.notify("Usage: /sub [--choose-model] <agent> <task>", "warning");
 				return;
 			}
-			ctx.ui.notify(await deps.sub(agent, task), "info");
+			if (!chooseModel) {
+				ctx.ui.notify(await deps.sub(agent, task), "info");
+				return;
+			}
+			const definition = deps.agents.find((entry) => entry.name === agent);
+			if (!definition) {
+				ctx.ui.notify(`Unknown agent "${agent}". See /agents.`, "warning");
+				return;
+			}
+			if (definition.cli && definition.cli !== "pi") {
+				ctx.ui.notify("Model selection is only available for Pi subagents.", "warning");
+				return;
+			}
+			const { scopedModels } = ctx as typeof ctx & { scopedModels?: readonly { model: ModelLike }[] };
+			const models = scopedModels?.length ? scopedModels.map(({ model }) => model) : await ctx.modelRegistry.getAvailable();
+			const options = [...new Set(models.map(modelString).filter((model): model is string => !!model))];
+			if (!options.length) {
+				ctx.ui.notify("No Pi models are available.", "warning");
+				return;
+			}
+			const model = await ctx.ui.select(`Choose a model for ${agent}`, options);
+			if (model) ctx.ui.notify(await deps.sub(agent, task, model), "info");
 		},
 	});
 
