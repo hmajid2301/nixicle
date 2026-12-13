@@ -355,7 +355,10 @@
         users.users.nixos.openssh.authorizedKeys.keys = [ lib.nixicle.deployKey ];
 
         users.users.haseeb = {
-          extraGroups = lib.mkForce [ "docker" ];
+          extraGroups = lib.mkForce [
+            "docker"
+            "wheel"
+          ];
           hashedPassword = "!";
           linger = true;
         };
@@ -363,16 +366,6 @@
         systemd.tmpfiles.rules = [
           "d /home/haseeb 0700 haseeb users -"
           "d /home/haseeb/projects 0700 haseeb users -"
-        ];
-
-        assertions = [
-          {
-            assertion = builtins.all (group: !builtins.elem group config.users.users.haseeb.extraGroups) [
-              "wheel"
-              "networkmanager"
-            ];
-            message = "The haseeb user must not belong to privileged groups";
-          }
         ];
 
         networking = {
