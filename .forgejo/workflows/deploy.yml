@@ -7,6 +7,10 @@ on:
         type: choice
         options: [vps, nas]
         required: true
+      restart_forgejo:
+        description: Restart Forgejo and its runners on the VPS after deploying
+        type: boolean
+        default: false
 concurrency:
   group: deploy-${{ inputs.host }}
   cancel-in-progress: false
@@ -50,3 +54,11 @@ jobs:
             nas) addr=100.67.1.66 ;;
           esac
           nix develop -c deploy ".#$HOST" --hostname "$addr" --skip-checks
+      - name: Schedule Forgejo restart
+        if: inputs.host == 'vps' && inputs.restart_forgejo
+        run: |
+          ssh -o BatchMode=yes nixos@forgejo.haseebmajid.dev \
+            sudo systemd-run --on-active=60 --unit=forgejo-deferred-restart \
+            systemctl restart docker.service forgejo.service forgejo-runner-images.service \
+            forgejo-runner-register.service forgejo-runner-nix.service \
+            forgejo-runner-dind.service forgejo-runner-docker.service

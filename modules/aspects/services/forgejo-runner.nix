@@ -112,8 +112,10 @@
         ) runners;
 
         systemd.services = {
+          docker.restartIfChanged = !isVps;
           forgejo-runner-images = {
             description = "Load the Forgejo Actions job images";
+            restartIfChanged = !isVps;
             after = [ "docker.service" ];
             requires = [ "docker.service" ];
             path = [ config.virtualisation.docker.package ];
@@ -136,6 +138,7 @@
             ++ lib.optional isVps "forgejo-runner-register.service";
           in
           lib.nameValuePair "forgejo-runner-${name}" {
+            restartIfChanged = !isVps;
             after = deps;
             requires = deps;
           }

@@ -69,6 +69,7 @@
         };
 
         systemd.services = {
+          forgejo.restartIfChanged = false;
           forgejo.preStart =
             let
               theme = pkgs.fetchzip {
@@ -195,6 +196,7 @@
 
           forgejo-runner-register = {
             description = "Register the Forgejo Actions runner";
+            restartIfChanged = false;
             after = [ "forgejo.service" ];
             requires = [ "forgejo.service" ];
             environment = forgejoEnv;
