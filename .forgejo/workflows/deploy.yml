@@ -35,7 +35,7 @@ jobs:
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           cat > ~/.ssh/known_hosts <<'KNOWN'
-          100.96.71.17 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICneyxM2aFY9uBsb8t7+Xw2oFBq6crLRbSvphVf62zbB
+          forgejo.haseebmajid.dev ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICneyxM2aFY9uBsb8t7+Xw2oFBq6crLRbSvphVf62zbB
           100.67.1.66 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOBSjivcA9h1A0rl78PAgJwkYmhMCJqoG3kc/brEsA8/
           KNOWN
       - name: Deploy
@@ -43,7 +43,10 @@ jobs:
           HOST: ${{ inputs.host }}
         run: |
           case "$HOST" in
-            vps) addr=100.96.71.17 ;;
+            vps)
+              addr=forgejo.haseebmajid.dev
+              ssh -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=yes "nixos@$addr" true
+              ;;
             nas) addr=100.67.1.66 ;;
           esac
           nix develop -c deploy ".#$HOST" --hostname "$addr" --skip-checks
