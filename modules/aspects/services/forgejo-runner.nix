@@ -16,6 +16,12 @@
         group = "forgejo-ci";
         mode = "0755";
       }
+      {
+        directory = "/var/lib/forgejo-runner/go-cache-dind";
+        user = "root";
+        group = "root";
+        mode = "0755";
+      }
     ];
 
     nixos =
@@ -51,7 +57,7 @@
           "-v /nix/store:/nix/store:ro"
           "-v /nix/var/nix/daemon-socket:/nix/var/nix/daemon-socket:ro"
         ];
-        goCacheMount = "-v /var/lib/forgejo-runner/go-cache:/go-cache";
+        goCacheMount = dir: "-v /var/lib/forgejo-runner/${dir}:/go-cache";
         desktopCaps = lib.optionals (!isVps) [
           "--cpus=3"
           "--memory=12g"
@@ -80,7 +86,10 @@
                 "/var/lib/forgejo-runner/go-cache"
               ];
               options = lib.concatStringsSep " " (
-                [ "--user ${images.jobUid}:${images.jobUid}" ] ++ nixMounts ++ [ goCacheMount ] ++ desktopCaps
+                [ "--user ${images.jobUid}:${images.jobUid}" ]
+                ++ nixMounts
+                ++ [ (goCacheMount "go-cache") ]
+                ++ desktopCaps
               );
             };
             dind = {
@@ -88,12 +97,12 @@
               valid_volumes = [
                 "/nix/store"
                 "/nix/var/nix/daemon-socket"
-                "/var/lib/forgejo-runner/go-cache"
+                "/var/lib/forgejo-runner/go-cache-dind"
               ];
               options = lib.concatStringsSep " " (
                 nixMounts
                 ++ [
-                  goCacheMount
+                  (goCacheMount "go-cache-dind")
                   "-v /var/lib/docker"
                 ]
                 ++ desktopCaps
@@ -108,6 +117,10 @@
         system.extraDependencies = [
           images.nix.hostTools
           images.dind.hostTools
+        ];
+
+        systemd.tmpfiles.rules = [
+          "Z /var/lib/forgejo-runner/go-cache - forgejo-ci forgejo-ci -"
         ];
 
         users = {
