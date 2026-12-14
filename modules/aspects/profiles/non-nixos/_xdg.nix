@@ -27,7 +27,7 @@ in
 
       "environment.d/envvars.conf".text = ''
         PATH="$PATH:${config.home.homeDirectory}/.nix-profile/bin"
-        XDG_DATA_DIRS="/usr/share/gnome:/usr/local/share:/usr/share:$XDG_DATA_DIRS"
+        XDG_DATA_DIRS="${config.home.homeDirectory}/.nix-profile/share:/usr/share/gnome:/usr/local/share:/usr/share:$XDG_DATA_DIRS"
         WAYLAND_DISPLAY=wayland-0
         XDG_CURRENT_DESKTOP=niri
         XDG_SESSION_TYPE=wayland
