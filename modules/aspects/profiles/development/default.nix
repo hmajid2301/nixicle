@@ -42,7 +42,6 @@
       den.aspects.git
       den.aspects.gpg
       den.aspects.ssh
-      den.aspects.attic-client
       den.aspects.devGo
       den.aspects.devJs
       den.aspects.devContainers

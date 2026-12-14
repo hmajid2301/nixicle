@@ -1,9 +1,7 @@
 { den, inputs, ... }:
 let
-  sharedNixConfig = atticRoot: {
+  sharedNixConfig = {
     substituters = [
-      "https://attic.${atticRoot}/main"
-      # "https://staging.attic.rs/attic-ci"
       "https://cache.nixos.org"
       "https://nix-community.cachix.org"
       "https://herdr.cachix.org"
@@ -11,8 +9,6 @@ let
       "https://niri.cachix.org"
     ];
     trusted-public-keys = [
-      "main:+A4BR+E8F8FNe1YR6Uq8qGO5dVj8y1kaalW3kQ0WgXo="
-      # "attic-ci:U5Sey4mUxwBXM3iFapmP0/ogODXywKLRNgRPQpEXxbo="
       "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
       "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
       "herdr.cachix.org-1:3nH7IStRsS0ASfdonA0DCRR2ZrSCeWitZ7Kwew0cR4I="
@@ -141,7 +137,7 @@ in
             fallback = true;
             netrc-file = config.sops.secrets."netrc".path;
           }
-          // sharedNixConfig config.nixicle.domains.root;
+          // sharedNixConfig;
           registry.nixpkgs.flake = inputs.nixpkgs;
           gc = {
             automatic = lib.mkDefault true;
