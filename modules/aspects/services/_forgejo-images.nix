@@ -85,6 +85,8 @@ let
           "PATH=/bin"
           "HOME=${home}"
           "NIX_REMOTE=daemon"
+          "GOMODCACHE=/go-cache/pkg/mod"
+          "GOCACHE=/go-cache/build"
           "SSL_CERT_FILE=/etc/ssl/certs/ca-bundle.crt"
           "NIX_SSL_CERT_FILE=/etc/ssl/certs/ca-bundle.crt"
         ];

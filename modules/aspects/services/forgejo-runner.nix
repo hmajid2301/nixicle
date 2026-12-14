@@ -10,6 +10,12 @@
         group = "root";
         mode = "0700";
       }
+      {
+        directory = "/var/lib/forgejo-runner/go-cache";
+        user = "forgejo-ci";
+        group = "forgejo-ci";
+        mode = "0755";
+      }
     ];
 
     nixos =
@@ -45,6 +51,7 @@
           "-v /nix/store:/nix/store:ro"
           "-v /nix/var/nix/daemon-socket:/nix/var/nix/daemon-socket:ro"
         ];
+        goCacheMount = "-v /var/lib/forgejo-runner/go-cache:/go-cache";
         desktopCaps = lib.optionals (!isVps) [
           "--cpus=3"
           "--memory=12g"
@@ -70,9 +77,10 @@
               valid_volumes = [
                 "/nix/store"
                 "/nix/var/nix/daemon-socket"
+                "/var/lib/forgejo-runner/go-cache"
               ];
               options = lib.concatStringsSep " " (
-                [ "--user ${images.jobUid}:${images.jobUid}" ] ++ nixMounts ++ desktopCaps
+                [ "--user ${images.jobUid}:${images.jobUid}" ] ++ nixMounts ++ [ goCacheMount ] ++ desktopCaps
               );
             };
             dind = {
@@ -80,8 +88,16 @@
               valid_volumes = [
                 "/nix/store"
                 "/nix/var/nix/daemon-socket"
+                "/var/lib/forgejo-runner/go-cache"
               ];
-              options = lib.concatStringsSep " " (nixMounts ++ [ "-v /var/lib/docker" ] ++ desktopCaps);
+              options = lib.concatStringsSep " " (
+                nixMounts
+                ++ [
+                  goCacheMount
+                  "-v /var/lib/docker"
+                ]
+                ++ desktopCaps
+              );
             };
             node = { };
           }
