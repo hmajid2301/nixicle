@@ -66,10 +66,10 @@ function M.setup()
 
 	cmd("PRReview", function(o)
 		require("ui.pr").command(o.args)
-	end, { nargs = "?", desc = "Review a Forgejo pull request" })
+	end, { nargs = "?", desc = "Review a pull request (Forgejo, GitHub, GitLab)" })
 
 	local map = vim.keymap.set
-	map("n", "<leader>op", "<cmd>PRReview<CR>", { desc = "Review a Forgejo pull request" })
+	map("n", "<leader>op", "<cmd>PRReview<CR>", { desc = "Review a pull request (Forgejo, GitHub, GitLab)" })
 	map("n", "<leader>oh", "<cmd>Dashboard<CR>", { desc = "Open dashboard" })
 	map("n", "<leader>od", "<cmd>Docker<CR>", { desc = "Open docker manager" })
 	map("n", "<leader>or", "<cmd>AgentReview<CR>", { desc = "Open agent review" })

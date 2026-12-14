@@ -1,17 +1,12 @@
 local m = require("mochi")
 local T = require("ui.theme")
 local D = require("ui.diff")
+local F = require("ui.forge")
 
 local ic = T.ic
 local hl = T.hl
 
 local M = {}
-
-local EVENTS = {
-	{ "Comment", "COMMENT" },
-	{ "Approve", "APPROVED" },
-	{ "Request changes", "REQUEST_CHANGES" },
-}
 
 local STATUS = {
 	M = { "M", "yellow" },
@@ -20,26 +15,172 @@ local STATUS = {
 	R = { "R", "blue" },
 }
 
-local drafts = {}
+local MAX_BODY = 12
+local STORE = vim.fn.stdpath("state") .. "/nixicle/pr-drafts.json"
 
-local function api(path, done)
-	return T.forgejo("/api/v1" .. path, done)
+local drafts
+
+local function load_drafts()
+	if drafts then
+		return drafts
+	end
+	local fd = io.open(STORE)
+	drafts = fd and T.decode(fd:read("*a")) or {}
+	if fd then
+		fd:close()
+	end
+	return drafts
+end
+
+local function save_drafts()
+	vim.fn.mkdir(vim.fs.dirname(STORE), "p")
+	for k, v in pairs(drafts) do
+		if #v.comments == 0 then
+			drafts[k] = nil
+		end
+	end
+	local fd = io.open(STORE, "w")
+	if fd then
+		fd:write(vim.json.encode(drafts))
+		fd:close()
+	end
+end
+
+local function wrap(text, width)
+	local out = {}
+	for para in ((text or ""):gsub("\r", "") .. "\n"):gmatch("(.-)\n") do
+		if vim.fn.strdisplaywidth(para) <= width or para:match("^%s") then
+			out[#out + 1] = para
+		else
+			local line = ""
+			for word in para:gmatch("%S+") do
+				if line ~= "" and vim.fn.strdisplaywidth(line .. " " .. word) > width then
+					out[#out + 1] = line
+					line = word
+				else
+					line = line == "" and word or (line .. " " .. word)
+				end
+			end
+			out[#out + 1] = line
+		end
+	end
+	while #out > 1 and vim.trim(out[#out]) == "" do
+		out[#out] = nil
+	end
+	if #out > MAX_BODY then
+		out = vim.list_slice(out, 1, MAX_BODY)
+		out[#out + 1] = "…"
+	end
+	return out
+end
+
+local function editor(title, text, done)
+	local prev = vim.api.nvim_get_current_win()
+	local buf = vim.api.nvim_create_buf(false, true)
+	vim.bo[buf].filetype = "markdown"
+	vim.bo[buf].bufhidden = "wipe"
+	vim.api.nvim_buf_set_lines(buf, 0, -1, false, vim.split(text or "", "\n"))
+	local w = math.min(90, vim.o.columns - 8)
+	local h = math.min(14, vim.o.lines - 6)
+	local win = vim.api.nvim_open_win(buf, true, {
+		relative = "editor",
+		width = w,
+		height = h,
+		row = math.floor((vim.o.lines - h) / 2),
+		col = math.floor((vim.o.columns - w) / 2),
+		border = "rounded",
+		title = " " .. title .. " ",
+		title_pos = "center",
+		footer = " <C-s> save  q cancel ",
+		footer_pos = "center",
+		zindex = 200,
+	})
+	vim.wo[win].wrap = true
+	local finished = false
+	local function close(save)
+		if finished then
+			return
+		end
+		finished = true
+		local body = save and vim.trim(table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")) or nil
+		if vim.api.nvim_win_is_valid(win) then
+			vim.api.nvim_win_close(win, true)
+		end
+		if vim.api.nvim_win_is_valid(prev) then
+			vim.api.nvim_set_current_win(prev)
+		end
+		if body then
+			done(body)
+		end
+	end
+	vim.keymap.set({ "n", "i" }, "<C-s>", function()
+		vim.cmd.stopinsert()
+		close(true)
+	end, { buffer = buf })
+	vim.keymap.set("n", "q", function()
+		close(false)
+	end, { buffer = buf })
+	vim.api.nvim_create_autocmd("WinClosed", {
+		pattern = tostring(win),
+		once = true,
+		callback = function()
+			vim.schedule(function()
+				close(false)
+			end)
+		end,
+	})
+	if (vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] or "") == "" then
+		vim.cmd.startinsert()
+	end
+end
+
+local function reader(title, text)
+	local buf = vim.api.nvim_create_buf(false, true)
+	vim.bo[buf].filetype = "markdown"
+	vim.bo[buf].bufhidden = "wipe"
+	vim.api.nvim_buf_set_lines(buf, 0, -1, false, vim.split(text ~= "" and text or "_No description._", "\n"))
+	vim.bo[buf].modifiable = false
+	local w = math.min(100, vim.o.columns - 8)
+	local h = math.floor(vim.o.lines * 0.7)
+	local win = vim.api.nvim_open_win(buf, true, {
+		relative = "editor",
+		width = w,
+		height = h,
+		row = math.floor((vim.o.lines - h) / 2),
+		col = math.floor((vim.o.columns - w) / 2),
+		border = "rounded",
+		title = " " .. title .. " ",
+		title_pos = "center",
+		footer = " q close ",
+		footer_pos = "center",
+		zindex = 200,
+	})
+	vim.wo[win].wrap = true
+	vim.wo[win].conceallevel = 2
+	vim.keymap.set("n", "q", function()
+		pcall(vim.api.nvim_win_close, win, true)
+	end, { buffer = buf, nowait = true })
 end
 
 local current
 
-function M.open(opts)
-	opts = opts or {}
-	if not (opts.owner and opts.repo and opts.number) then
+local function anchor_of(l)
+	return { side = l.new and "new" or "old", line = l.new or l.old, old = l.old, new = l.new, op = l.op, np = l.np }
+end
+
+function M.open(ref)
+	ref = ref or {}
+	local provider = ref.forge and F.get(ref)
+	if not (provider and ref.path and ref.number) then
 		return M.pick()
 	end
 	if current and current.win:valid() then
 		return
 	end
-	local key = ("%s/%s#%d"):format(opts.owner, opts.repo, opts.number)
-	local base = ("/repos/%s/%s/pulls/%d"):format(opts.owner, opts.repo, opts.number)
-	drafts[key] = drafts[key] or { comments = {}, next_id = 1 }
-	local state = drafts[key]
+	local key = ("%s:%s#%d"):format(ref.forge, ref.path, ref.number)
+	local store = load_drafts()
+	store[key] = store[key] or { comments = {}, next_id = 1 }
+	local state = store[key]
 
 	T.setup()
 	local view, win = T.screen({ press_key = false })
@@ -53,8 +194,10 @@ function M.open(opts)
 	local err = m.signal(nil)
 	local fi = m.signal(1)
 	local cursor = m.signal(1)
+	local anchor = m.signal(nil)
 	local scroll = m.signal(1)
 	local full = m.signal(false)
+	local folded = m.signal(false)
 	local viewed = m.signal({})
 	local busy = m.signal(nil)
 	local toast = T.toast(m)
@@ -70,36 +213,127 @@ function M.open(opts)
 		return (files() or {})[fi()]
 	end
 
+	local function show_list()
+		return not full() and view:columns() >= 100
+	end
+
+	local function body_width()
+		local pane = view:columns() - (show_list() and 36 or 0) - 2
+		return math.max(20, pane - 14 - 2 - 4)
+	end
+
+	local function persist(list)
+		state.comments = list
+		pending(list)
+		save_drafts()
+	end
+
+	local threads = m.memo(function()
+		local by, order = {}, {}
+		local function add(k, c)
+			if not by[k] then
+				by[k] = {
+					key = k,
+					path = c.path,
+					side = c.side,
+					line = c.line,
+					start = c.start,
+					reply = c.reply,
+					items = {},
+				}
+				order[#order + 1] = by[k]
+			end
+			local t = by[k]
+			t.items[#t.items + 1] = c
+			t.resolved = t.resolved or c.resolved
+			t.outdated = t.outdated or c.outdated
+			t.draft = t.draft or c.draft
+		end
+		for _, c in ipairs(remote()) do
+			add(c.thread or ("%s:%s:%d"):format(c.path, c.side, c.line), c)
+		end
+		for _, c in ipairs(pending()) do
+			local d = {
+				draft = true,
+				id = c.id,
+				body = c.body,
+				user = "you",
+				path = c.path,
+				side = c.side,
+				line = c.line,
+				start = c.start and c.start.line,
+			}
+			add(c.thread or ("draft:" .. c.id), d)
+		end
+		return order
+	end)
+
+	local function label(t)
+		local s = t.start and t.start ~= t.line and (t.start .. "-" .. t.line) or tostring(t.line)
+		return (t.side == "old" and "L-" or "L") .. s
+	end
+
+	local function thread_height(t)
+		if folded() then
+			return 3
+		end
+		local h, w = 2, body_width()
+		for _, c in ipairs(t.items) do
+			h = h + 1 + #wrap(c.body, w)
+		end
+		return h
+	end
+
 	local rows = m.memo(function()
 		local f = file()
 		local out = {}
 		if not f then
 			return out
 		end
-		local notes = {}
-		local function add(path, side, line, c)
-			local k = path .. ":" .. side .. ":" .. line
-			notes[k] = notes[k] or {}
-			table.insert(notes[k], c)
+		local at = {}
+		for _, t in ipairs(threads()) do
+			if t.path == f.path then
+				local k = t.side .. ":" .. t.line
+				at[k] = at[k] or {}
+				table.insert(at[k], t)
+			end
 		end
-		for _, c in ipairs(remote()) do
-			add(c.path, c.side, c.line, c)
-		end
-		for _, c in ipairs(pending()) do
-			add(c.path, c.side, c.line, { draft = true, id = c.id, body = c.body, user = "you" })
-		end
+		local fold = folded()
 		for hi, h in ipairs(f.hunks) do
 			if hi > 1 then
-				out[#out + 1] = { kind = "gap" }
+				out[#out + 1] = { kind = "gap", id = h.key .. ":gap", h = 1 }
 			end
-			out[#out + 1] = { kind = "hunk", hunk = h }
-			for _, l in ipairs(h.lines) do
-				out[#out + 1] = { kind = "line", hunk = h, line = l }
-				local side, n = l.new and "new" or "old", l.new or l.old
-				for _, c in ipairs(notes[f.path .. ":" .. side .. ":" .. n] or {}) do
-					out[#out + 1] = { kind = "note", note = c }
+			out[#out + 1] = { kind = "hunk", id = h.key, hunk = h, h = 1 }
+			for li, l in ipairs(h.lines) do
+				local here = {}
+				if l.new then
+					vim.list_extend(here, at["new:" .. l.new] or {})
+				end
+				if l.old and (l.sign == "-" or not at["new:" .. (l.new or 0)]) then
+					vim.list_extend(here, at["old:" .. l.old] or {})
+				end
+				local mine = false
+				for _, t in ipairs(here) do
+					mine = mine or t.draft
+				end
+				out[#out + 1] = {
+					kind = "line",
+					id = ("%s:%d:%d:%s"):format(h.key, li, #here, tostring(mine)),
+					hunk = h,
+					line = l,
+					threads = here,
+					mine = mine,
+					h = 1,
+				}
+				for _, t in ipairs(here) do
+					local sig = #t.items .. ":" .. (fold and "f" or "o") .. ":" .. t.items[#t.items].body:len()
+					out[#out + 1] =
+						{ kind = "thread", id = "t:" .. t.key .. ":" .. sig, thread = t, h = thread_height(t) }
 				end
 			end
+		end
+		for i, r in ipairs(out) do
+			r.idx = i
 		end
 		return out
 	end)
@@ -108,12 +342,41 @@ function M.open(opts)
 		return math.max(4, view:rows() - 7)
 	end
 
+	local visible = m.memo(function()
+		local list, out, used = rows(), {}, 0
+		local avail = diff_rows()
+		for i = scroll(), #list do
+			if used + list[i].h > avail and #out > 0 then
+				break
+			end
+			used = used + list[i].h
+			out[#out + 1] = list[i]
+		end
+		return out
+	end)
+
 	local function ensure_visible()
-		local c, s, h = cursor(), scroll(), diff_rows()
+		local list = rows()
+		local c, s, avail = cursor(), scroll(), diff_rows()
 		if c < s then
-			s = math.max(1, c - 1)
-		elseif c >= s + h then
-			s = c - h + 1
+			s = c
+			while s > 1 and (list[s - 1].kind == "hunk" or list[s - 1].kind == "gap") do
+				s = s - 1
+			end
+		end
+		local last = c
+		while list[last + 1] and list[last + 1].kind == "thread" do
+			last = last + 1
+		end
+		local function span(from, to)
+			local used = 0
+			for i = from, to do
+				used = used + list[i].h
+			end
+			return used
+		end
+		while s < c and span(s, last) > avail do
+			s = s + 1
 		end
 		scroll(s)
 	end
@@ -152,14 +415,28 @@ function M.open(opts)
 		set_cursor(last)
 	end
 
-	local function goto_file(n)
+	local function goto_file(n, line)
 		local list = files() or {}
 		if #list == 0 then
 			return
 		end
 		fi(((n - 1) % #list) + 1)
+		anchor(nil)
 		scroll(1)
 		cursor(first_line(1, 1) or 1)
+		if line then
+			for i, r in ipairs(rows()) do
+				if r.kind == "line" then
+					local a = anchor_of(r.line)
+					if
+						a.line == line.line and (a.side == line.side or line.side == "old" and r.line.old == line.line)
+					then
+						cursor(i)
+						break
+					end
+				end
+			end
+		end
 		ensure_visible()
 	end
 
@@ -175,45 +452,47 @@ function M.open(opts)
 		end
 	end
 
-	local function load_comments(reviews)
-		local out, left = {}, 0
-		for _, r in ipairs(reviews) do
-			if (r.comments_count or 0) > 0 then
-				left = left + 1
-				track(api(("%s/reviews/%d/comments"):format(base, r.id), function(stdout)
-					for _, c in ipairs(T.decode(stdout) or {}) do
-						local pos = (c.position or 0) > 0 and c.position or nil
-						out[#out + 1] = {
-							path = c.path,
-							side = pos and "new" or "old",
-							line = pos or c.original_position or 0,
-							body = c.body or "",
-							user = c.user and c.user.login or "?",
-							state = r.state,
-						}
+	local function next_thread(dir)
+		local list = rows()
+		local i = cursor() + dir
+		while list[i] do
+			if list[i].kind == "line" and #list[i].threads > 0 then
+				return set_cursor(i)
+			end
+			i = i + dir
+		end
+		local all = files() or {}
+		for k = 1, #all - 1 do
+			local n = (fi() - 1 + k * dir) % #all + 1
+			for _, t in ipairs(threads()) do
+				if t.path == all[n].path then
+					goto_file(n)
+					local r = rows()
+					local j = dir > 0 and 1 or #r
+					while r[j] do
+						if r[j].kind == "line" and #r[j].threads > 0 then
+							return set_cursor(j)
+						end
+						j = j + dir
 					end
-					left = left - 1
-					if left == 0 then
-						remote(out)
-					end
-				end))
+				end
 			end
 		end
-		if left == 0 then
-			remote(out)
-		end
+		toast.show("No more threads", "yellow")
 	end
 
 	local function load()
 		err(nil)
-		track(api(base, function(stdout, e)
-			local p = T.decode(stdout)
+		track(provider.pr(ref, function(p, e)
+			if not win:valid() then
+				return
+			end
 			if not p then
 				return err(e or "cannot load the pull request")
 			end
 			pr(p)
 		end))
-		track(api(base .. ".diff", function(stdout, e)
+		track(provider.diff(ref, function(stdout, e)
 			if not win:valid() then
 				return
 			end
@@ -228,52 +507,253 @@ function M.open(opts)
 			files(list)
 			goto_file(math.min(fi(), math.max(1, #list)))
 		end))
-		track(api(base .. "/reviews", function(stdout)
-			load_comments(T.decode(stdout) or {})
+		track(provider.comments(ref, function(list, e)
+			if not win:valid() then
+				return
+			end
+			if not list then
+				return toast.show("✗  comments: " .. (e or "failed"), "red")
+			end
+			remote(list)
+			ensure_visible()
 		end))
 	end
 
-	local function comment()
-		local row = rows()[cursor()]
+	local function range()
+		local a = anchor() or cursor()
+		return math.min(a, cursor()), math.max(a, cursor())
+	end
+
+	local function selection()
 		local f = file()
-		if not (row and row.kind == "line" and f) then
-			return
-		end
-		local l = row.line
-		local side, n = l.new and "new" or "old", l.new or l.old
-		vim.ui.input({ prompt = ("Comment %s:%d: "):format(f.path, n) }, function(text)
-			text = text and vim.trim(text)
-			if not text or text == "" then
-				return
+		local list = rows()
+		local lo, hi = range()
+		local first, last, code = nil, nil, {}
+		for i = lo, hi do
+			local r = list[i]
+			if r and r.kind == "line" then
+				if first and r.hunk ~= first.hunk then
+					return nil, "A range must stay inside one hunk"
+				end
+				first = first or r
+				last = r
+				code[#code + 1] = r.line
 			end
-			local list = vim.list_slice(pending())
-			list[#list + 1] = { id = state.next_id, path = f.path, side = side, line = n, body = text }
+		end
+		if not (f and last) then
+			return nil
+		end
+		return { file = f, first = first, last = last, code = code }
+	end
+
+	local function draft_at(sel)
+		local e = anchor_of(sel.last.line)
+		for _, c in ipairs(pending()) do
+			if not c.thread and c.path == sel.file.path and c.side == e.side and c.line == e.line then
+				return c
+			end
+		end
+	end
+
+	local function upsert(match, make, body)
+		local list = {}
+		for _, c in ipairs(pending()) do
+			if not match(c) then
+				list[#list + 1] = c
+			end
+		end
+		if body ~= "" then
+			local c = make()
+			c.id = state.next_id
+			c.body = body
 			state.next_id = state.next_id + 1
-			state.comments = list
-			pending(list)
-			toast.show(ic(0xf075) .. "  Draft on " .. f.path:match("[^/]*$") .. ":" .. n, "mauve")
+			list[#list + 1] = c
+		end
+		persist(list)
+	end
+
+	local function comment(prefill)
+		local sel, e = selection()
+		if not sel then
+			return e and toast.show(e, "yellow")
+		end
+		local existing = draft_at(sel)
+		local fin = anchor_of(sel.last.line)
+		local start = sel.first ~= sel.last and anchor_of(sel.first.line) or nil
+		local where = sel.file.path:match("[^/]*$") .. ":" .. (start and (start.line .. "-") or "") .. fin.line
+		local text = existing and existing.body or prefill or ""
+		editor(ic(0xf075) .. " " .. sel.file.path .. ":" .. where:match(":(.*)$"), text, function(body)
+			upsert(function(c)
+				return c == existing
+			end, function()
+				return vim.tbl_extend("force", fin, {
+					path = sel.file.path,
+					old_path = sel.file.old_path,
+					start = start,
+				})
+			end, body)
+			anchor(nil)
+			if body == "" then
+				return toast.show("Removed draft", "yellow")
+			end
+			toast.show(ic(0xf075) .. "  Draft on " .. where, "mauve")
+		end)
+	end
+
+	local function suggest()
+		local sel, e = selection()
+		if not sel then
+			return e and toast.show(e, "yellow")
+		end
+		local text = {}
+		for _, l in ipairs(sel.code) do
+			if l.new then
+				text[#text + 1] = l.text
+			end
+		end
+		if not sel.last.line.new then
+			return toast.show("Suggestions end on a new line", "yellow")
+		end
+		comment("```suggestion\n" .. table.concat(text, "\n") .. "\n```")
+	end
+
+	local function with_thread(fn)
+		local row = rows()[cursor()]
+		local list = row and row.threads or {}
+		if #list == 0 then
+			return toast.show("No thread on this line", "yellow")
+		end
+		if #list == 1 then
+			return fn(list[1])
+		end
+		vim.ui.select(list, {
+			prompt = "Thread",
+			format_item = function(t)
+				return t.items[1].user .. ": " .. (t.items[1].body:gsub("\n.*", ""))
+			end,
+		}, function(t)
+			if t then
+				fn(t)
+			end
+		end)
+	end
+
+	local function reply()
+		with_thread(function(t)
+			if t.key:match("^draft:") then
+				return comment()
+			end
+			local existing
+			for _, c in ipairs(pending()) do
+				if c.thread == t.key then
+					existing = c
+				end
+			end
+			local root = t.items[1]
+			editor(ic(0xf112) .. " Reply to " .. root.user, existing and existing.body or "", function(body)
+				local line
+				for _, r in ipairs(rows()) do
+					if r.kind == "line" and vim.tbl_contains(r.threads, t) then
+						line = r.line
+					end
+				end
+				upsert(function(c)
+					return c == existing
+				end, function()
+					local a = line and anchor_of(line) or { side = t.side, line = t.line }
+					return vim.tbl_extend("force", a, {
+						path = t.path,
+						old_path = file() and file().old_path,
+						thread = t.key,
+						reply = t.reply,
+					})
+				end, body)
+				toast.show(body == "" and "Removed reply" or (ic(0xf112) .. "  Reply drafted"), "mauve")
+			end)
+		end)
+	end
+
+	local function thread_markdown(t)
+		local out = { ("# %s:%s"):format(t.path, label(t)), "" }
+		if t.resolved then
+			out[#out + 1] = "_resolved_"
+		end
+		for _, c in ipairs(t.items) do
+			vim.list_extend(out, {
+				("## %s%s %s"):format(c.draft and "(draft) " or "", c.user, T.ago(c.created)),
+				"",
+			})
+			vim.list_extend(out, vim.split(c.body, "\n"))
+			out[#out + 1] = ""
+		end
+		return table.concat(out, "\n")
+	end
+
+	local function read_thread()
+		with_thread(function(t)
+			reader(ic(0xf086) .. " Thread " .. t.path:match("[^/]*$") .. ":" .. label(t), thread_markdown(t))
 		end)
 	end
 
 	local function delete_draft()
-		local f = file()
-		local cur = rows()[cursor()]
-		if not (cur and cur.kind == "line" and f) then
+		local row = rows()[cursor()]
+		if not (row and row.kind == "line") then
 			return
 		end
-		local l = cur.line
-		local side, n = l.new and "new" or "old", l.new or l.old
-		local keep = {}
+		local f = file()
+		local a = anchor_of(row.line)
+		local keep, n = {}, 0
 		for _, c in ipairs(pending()) do
-			if not (c.path == f.path and c.side == side and c.line == n) then
+			if c.path == f.path and c.side == a.side and c.line == a.line then
+				n = n + 1
+			else
 				keep[#keep + 1] = c
 			end
 		end
-		if #keep ~= #pending() then
-			state.comments = keep
-			pending(keep)
-			toast.show("Removed draft", "yellow")
+		if n > 0 then
+			persist(keep)
+			toast.show(("Removed %d draft%s"):format(n, n == 1 and "" or "s"), "yellow")
 		end
+	end
+
+	local function pick_thread()
+		local items = {}
+		local index = {}
+		for n, f in ipairs(files() or {}) do
+			index[f.path] = n
+		end
+		for _, t in ipairs(threads()) do
+			local root = t.items[1]
+			local tags = (t.draft and " draft" or "")
+				.. (t.resolved and " resolved" or "")
+				.. (t.outdated and " outdated" or "")
+			items[#items + 1] = {
+				label = (root.body:gsub("%s+", " ")),
+				keywords = t.path .. " " .. root.user,
+				prefix = {
+					{ ("%-28s"):format((t.path:match("[^/]*$") .. ":" .. label(t)):sub(1, 28)), hl("sapphire") },
+					{ ("%-12s"):format(root.user:sub(1, 12)), hl("mauve") },
+				},
+				suffix = { { #t.items .. ic(0xf075) .. tags, hl("Dim") } },
+				value = t,
+			}
+		end
+		if #items == 0 then
+			return toast.show("No comments yet", "yellow")
+		end
+		Mochi.picker({
+			title = " " .. ic(0xf086) .. " Threads ",
+			items = items,
+			width = 0.7,
+			dim = 0.5,
+			on_select = function(t)
+				vim.schedule(function()
+					if index[t.path] then
+						goto_file(index[t.path], { side = t.side, line = t.line })
+					end
+				end)
+			end,
+		})
 	end
 
 	local function submit()
@@ -282,54 +762,36 @@ function M.open(opts)
 			return
 		end
 		local labels = {}
-		for _, e in ipairs(EVENTS) do
+		for _, e in ipairs(provider.events) do
 			labels[#labels + 1] = e[1]
 		end
-		vim.ui.select(labels, { prompt = ("Submit review (%d comments)"):format(#pending()) }, function(choice)
+		vim.ui.select(labels, { prompt = ("Submit review (%d drafts)"):format(#pending()) }, function(choice)
 			if not choice then
 				return
 			end
 			local event
-			for _, e in ipairs(EVENTS) do
+			for _, e in ipairs(provider.events) do
 				if e[1] == choice then
 					event = e[2]
 				end
 			end
-			vim.ui.input({ prompt = "Review summary: " }, function(body)
-				if body == nil then
-					return
-				end
-				if event == "COMMENT" and vim.trim(body) == "" and #pending() == 0 then
+			editor(choice .. " · review summary (optional)", "", function(body)
+				if event == "COMMENT" and body == "" and #pending() == 0 then
 					return toast.show("Nothing to send", "yellow")
 				end
-				local comments = {}
-				for _, c in ipairs(pending()) do
-					comments[#comments + 1] = {
-						path = c.path,
-						body = c.body,
-						new_position = c.side == "new" and c.line or 0,
-						old_position = c.side == "old" and c.line or 0,
-					}
-				end
 				busy("submitting")
-				track(T.forgejo(
-					"/api/v1" .. base .. "/reviews",
-					function(stdout, e)
-						busy(nil)
-						if not stdout then
-							return toast.show("✗  " .. (e or "submit failed"), "red")
-						end
-						state.comments = {}
-						pending({})
-						toast.show("✓  " .. choice .. " sent", "green")
-						load()
-					end,
-					true,
-					{
-						method = "POST",
-						body = { event = event, body = body, commit_id = p.head and p.head.sha, comments = comments },
-					}
-				))
+				provider.submit(ref, p, event, body, pending(), function(ok, e)
+					if not win:valid() then
+						return
+					end
+					busy(nil)
+					if not ok then
+						return toast.show("✗  " .. (e or "submit failed"), "red")
+					end
+					persist({})
+					toast.show("✓  " .. choice .. " sent", "green")
+					load()
+				end)
 			end)
 		end)
 	end
@@ -354,8 +816,8 @@ function M.open(opts)
 	local function Header()
 		return T.TopBar(
 			m,
-			ic(0xf407),
-			("%s #%d"):format(opts.repo, opts.number),
+			ic(provider.icon),
+			("%s #%d"):format(ref.path, ref.number),
 			"mauve",
 			m.inline(function()
 				local p = pr()
@@ -364,25 +826,27 @@ function M.open(opts)
 				end
 				return {
 					m.inline("  " .. (p.title or ""), hl("btext")),
-					m.inline("  " .. (p.user and p.user.login or ""), hl("sapphire")),
-					m.inline(
-						("  %s ← %s"):format(p.base and p.base.ref or "", p.head and p.head.ref or ""),
-						hl("mauve")
-					),
+					m.inline("  " .. (p.author or ""), hl("sapphire")),
+					m.inline(("  %s ← %s"):format(p.base or "", p.head or ""), hl("mauve")),
 				}
 			end),
 			m.inline(function()
 				if busy() then
 					return { m.loader({ name = "dots", style = hl("yellow") }), m.inline(" " .. busy(), hl("yellow")) }
 				end
-				local p = pr()
-				return p
-						and {
-							m.inline(("%d files "):format(p.changed_files or 0), hl("Muted")),
-							m.inline("+" .. (p.additions or 0), hl("bgreen")),
-							m.inline(" -" .. (p.deletions or 0), hl("bred")),
-						}
-					or ""
+				local list = files()
+				if not list then
+					return ""
+				end
+				local adds, dels = 0, 0
+				for _, f in ipairs(list) do
+					adds, dels = adds + f.adds, dels + f.dels
+				end
+				return {
+					m.inline(("  %d files "):format(#list), hl("Muted")),
+					m.inline("+" .. adds, hl("bgreen")),
+					m.inline(" -" .. dels, hl("bred")),
+				}
 			end)
 		)
 	end
@@ -411,12 +875,10 @@ function M.open(opts)
 			}),
 			function()
 				local out = {}
-				local counts = {}
-				for _, c in ipairs(remote()) do
-					counts[c.path] = (counts[c.path] or 0) + 1
-				end
-				for _, c in ipairs(pending()) do
-					counts[c.path] = (counts[c.path] or 0) + 1
+				local counts, mine = {}, {}
+				for _, t in ipairs(threads()) do
+					counts[t.path] = (counts[t.path] or 0) + 1
+					mine[t.path] = mine[t.path] or t.draft
 				end
 				for n, f in ipairs(files() or {}) do
 					local st = STATUS[f.status] or STATUS.M
@@ -445,7 +907,10 @@ function M.open(opts)
 									viewed()[f.path] and hl("Done") or on and hl("btext") or hl("text")
 								),
 							}),
-							counts[f.path] and m.inline(ic(0xf075) .. counts[f.path], hl("mauve")) or nil,
+							counts[f.path] and m.inline(
+								ic(0xf075) .. counts[f.path],
+								mine[f.path] and hl("bmauve") or hl("Muted")
+							) or nil,
 							m.inline(
 								viewed()[f.path] and "✓" or "○",
 								viewed()[f.path] and hl("green") or hl("Muted")
@@ -458,7 +923,71 @@ function M.open(opts)
 		})
 	end
 
-	local function Row(row, i)
+	local function Thread(t)
+		local border = t.draft and hl("CommentBorder") or t.resolved and hl("CardBorder") or hl("sapphire")
+		local tags = {}
+		if t.resolved then
+			tags[#tags + 1] = m.inline(" resolved ", hl("bggreen"))
+		end
+		if t.outdated then
+			tags[#tags + 1] = m.inline(" outdated ", hl("bgyellow"))
+		end
+		local props = {
+			margin_left = 14,
+			margin_right = 2,
+			border = "rounded",
+			border_style = border,
+			style = hl("Comment"),
+			padding = { 0, 1 },
+			overflow_x = "hidden",
+		}
+		if folded() then
+			local root = t.items[1]
+			props[1] = m.flex({
+				gap = 1,
+				white_space = "nowrap",
+				m.inline(ic(0xf075) .. " " .. #t.items, hl("mauve")),
+				m.inline(root.user, hl("bsapphire")),
+				T.nowrap(m, (root.body:gsub("%s+", " ")), hl("text")),
+				tags,
+			})
+			return m.block(props)
+		end
+		local w = body_width()
+		for i, c in ipairs(t.items) do
+			props[#props + 1] = m.flex({
+				justify = "between",
+				white_space = "nowrap",
+				m.inline({
+					m.inline(
+						c.draft and " DRAFT " or (i == 1 and ic(0xf075) or ic(0xf112)) .. " ",
+						c.draft and hl("bgmauve") or hl("mauve")
+					),
+					m.inline(" " .. c.user, hl("bsapphire")),
+					m.inline(c.created and ("  " .. T.ago(c.created)) or "", hl("Dim")),
+					i == 1 and m.inline("  " .. label(t), hl("Muted")) or nil,
+				}),
+				i == 1 and m.inline(tags) or nil,
+			})
+			local fence = false
+			for _, line in ipairs(wrap(c.body, w)) do
+				local is_fence = line:match("^%s*```") ~= nil
+				props[#props + 1] = m.block({
+					white_space = "nowrap",
+					overflow_x = "hidden",
+					text_overflow = "…",
+					m.inline(line == "" and " " or line, (is_fence or fence) and hl("green") or hl("text")),
+				})
+				if is_fence then
+					fence = not fence
+				end
+			end
+		end
+		return m.block(props)
+	end
+
+	local function Row(item)
+		local row = item()
 		if row.kind == "gap" then
 			return m.block(" ")
 		elseif row.kind == "hunk" then
@@ -466,27 +995,43 @@ function M.open(opts)
 				m.inline(" " .. row.hunk.header .. " ", hl("sky")),
 				m.inline(row.hunk.context or "", hl("Muted")),
 			})
-		elseif row.kind == "note" then
-			local c = row.note
-			return m.flex({
-				gap = 1,
-				white_space = "nowrap",
-				margin_left = 14,
-				style = hl("Comment"),
-				m.inline(c.draft and " DRAFT " or (" " .. ic(0xf075) .. " "), c.draft and hl("bgmauve") or hl("mauve")),
-				m.inline(c.user, hl("bsapphire")),
-				T.nowrap(m, (c.body or ""):gsub("\n", " "), hl("text")),
-			})
+		elseif row.kind == "thread" then
+			return Thread(row.thread)
 		end
 		local l = row.line
-		local on = cursor() == i
+		local id = row.id
+		local function selected()
+			local r = rows()[cursor()]
+			return r and r.id == id
+		end
+		local function in_range()
+			if not anchor() then
+				return false
+			end
+			local lo, hi = range()
+			local i = item().idx
+			return i >= lo and i <= hi
+		end
 		local base = l.sign == "+" and hl("DiffAdd") or l.sign == "-" and hl("DiffDel") or nil
+		local has, mine = #row.threads > 0, row.mine
 		return m.flex({
 			white_space = "nowrap",
 			overflow_x = "hidden",
-			style = on and hl("Sel") or base,
-			m.inline(on and "▎" or " ", on and hl("SelBar") or nil),
-			m.inline(("%5s %5s "):format(l.old or "", l.new or ""), hl("Muted")),
+			style = function()
+				if in_range() then
+					return hl("Range")
+				elseif selected() then
+					return hl("Sel")
+				end
+				return base
+			end,
+			m.inline(function()
+				return (selected() or in_range()) and "▎" or " "
+			end, function()
+				return in_range() and hl("RangeBar") or selected() and hl("SelBar") or nil
+			end),
+			m.inline(("%5s %5s"):format(l.old or "", l.new or ""), hl("Muted")),
+			m.inline(has and (" " .. ic(0xf075)) or "  ", mine and hl("mauve") or hl("sapphire")),
 			m.inline(
 				" " .. l.sign .. " ",
 				l.sign == "+" and hl("DiffAddSign") or l.sign == "-" and hl("DiffDelSign") or hl("Muted")
@@ -506,6 +1051,9 @@ function M.open(opts)
 			grow = 1,
 			basis = 0,
 			min_width = 0,
+			height = function()
+				return diff_rows() + 2
+			end,
 			border = "rounded",
 			border_style = hl("CardBorder"),
 			overflow = "hidden",
@@ -525,12 +1073,25 @@ function M.open(opts)
 						m.inline(("  +%d -%d"):format(f.adds, f.dels), hl("Muted")),
 					})
 				end,
-				m.inline({
-					m.inline(" f ", hl("KeyDim")),
-					m.inline(function()
-						return full() and " exit" or " fullscreen"
-					end, hl("Muted")),
-				}),
+				m.inline(function()
+					if anchor() then
+						local lo, hi = range()
+						local n = 0
+						for i = lo, hi do
+							n = n + ((rows()[i] and rows()[i].kind == "line") and 1 or 0)
+						end
+						return {
+							m.inline(" VISUAL · " .. n .. " lines ", hl("bgblue")),
+							m.inline("  c comment  s suggest", hl("Muted")),
+						}
+					end
+					return {
+						m.inline(" z ", hl("KeyDim")),
+						m.inline(folded() and " unfold" or " fold", hl("Muted")),
+						m.inline("  f ", hl("KeyDim")),
+						m.inline(full() and " exit" or " fullscreen", hl("Muted")),
+					}
+				end),
 			}),
 			function()
 				if err() then
@@ -547,12 +1108,13 @@ function M.open(opts)
 				if f and f.binary then
 					return m.block({ padding = { 1, 2 }, m.inline("Binary file, nothing to show", hl("Muted")) })
 				end
-				local list, out = rows(), {}
-				for i = scroll(), math.min(#list, scroll() + diff_rows() - 1) do
-					out[#out + 1] = Row(list[i], i)
-				end
-				return out
+				return nil
 			end,
+			m.each(visible, Row, {
+				key = function(r)
+					return r.id
+				end,
+			}),
 		})
 	end
 
@@ -561,16 +1123,26 @@ function M.open(opts)
 		overflow_x = "clip",
 		Header(),
 		function()
-			local show_list = not full() and view:columns() >= 100
-			return m.flex({ show_list and FileList() or nil, DiffPane() })
+			return m.flex({ show_list() and FileList() or nil, DiffPane() })
 		end,
 		m.flex({
 			justify = "between",
 			padding = { 0, 1 },
 			white_space = "nowrap",
 			m.inline(function()
+				local open, done = 0, 0
+				for _, t in ipairs(threads()) do
+					if not t.key:match("^draft:") then
+						if t.resolved then
+							done = done + 1
+						else
+							open = open + 1
+						end
+					end
+				end
 				return {
-					m.inline(ic(0xf075) .. " " .. #remote() .. " posted  ", hl("Muted")),
+					m.inline(ic(0xf086) .. " " .. open .. " open", open > 0 and hl("sapphire") or hl("Muted")),
+					m.inline("  " .. done .. " resolved  ", hl("Muted")),
 					m.inline(
 						#pending() .. " draft" .. (#pending() == 1 and "" or "s"),
 						#pending() > 0 and hl("bmauve") or hl("Muted")
@@ -579,18 +1151,23 @@ function M.open(opts)
 			end),
 			m.button({
 				on_press = submit,
-				m.inline(" Submit review ", hl("NavOn")),
+				m.inline(function()
+					return (" Submit review · %d "):format(#pending())
+				end, hl("NavOn")),
 				m.inline(" S ", hl("NavKeyOn")),
 			}),
 		}),
 		T.Hints(m, {
+			{ "v", "range" },
 			{ "c", "comment" },
-			{ "D", "drop draft" },
+			{ "s", "suggest" },
+			{ "r", "reply" },
+			{ "i", "info" },
+			{ "D", "drop" },
+			{ "]c", "thread" },
+			{ "↵", "read" },
+			{ "t", "list" },
 			{ "x", "viewed" },
-			{ "]h/]f", "next" },
-			{ "o", "open file" },
-			{ "gx", "browser" },
-			{ "R", "refresh" },
 		}),
 		toast.view(),
 	}))
@@ -600,76 +1177,117 @@ function M.open(opts)
 	local function map(lhs, fn)
 		win:map("n", lhs, fn, { nowait = true })
 	end
-	map("j", function()
-		move(1)
-	end)
-	map("k", function()
-		move(-1)
-	end)
-	map("<Down>", function()
-		move(1)
-	end)
-	map("<Up>", function()
-		move(-1)
-	end)
-	map("<C-d>", function()
-		move(math.floor(diff_rows() / 2))
-	end)
-	map("<C-u>", function()
-		move(-math.floor(diff_rows() / 2))
-	end)
-	map("gg", function()
-		set_cursor(first_line(1, 1))
-	end)
-	map("G", function()
-		set_cursor(first_line(#rows(), -1))
-	end)
-	map("]h", function()
-		next_hunk(1)
-	end)
-	map("[h", function()
-		next_hunk(-1)
-	end)
-	map("]f", function()
-		goto_file(fi() + 1)
-	end)
-	map("[f", function()
-		goto_file(fi() - 1)
-	end)
-	map("<Tab>", function()
-		goto_file(fi() + 1)
-	end)
-	map("<S-Tab>", function()
-		goto_file(fi() - 1)
-	end)
-	map("x", function()
-		local f = file()
-		if f then
-			local v = vim.deepcopy(viewed())
-			v[f.path] = not v[f.path] or nil
-			viewed(v)
-			if v[f.path] then
-				goto_file(fi() + 1)
+	local keys = {
+		j = function()
+			move(1)
+		end,
+		k = function()
+			move(-1)
+		end,
+		["<Down>"] = function()
+			move(1)
+		end,
+		["<Up>"] = function()
+			move(-1)
+		end,
+		["<C-d>"] = function()
+			move(math.floor(diff_rows() / 2))
+		end,
+		["<C-u>"] = function()
+			move(-math.floor(diff_rows() / 2))
+		end,
+		gg = function()
+			set_cursor(first_line(1, 1))
+		end,
+		G = function()
+			set_cursor(first_line(#rows(), -1))
+		end,
+		["]h"] = function()
+			next_hunk(1)
+		end,
+		["[h"] = function()
+			next_hunk(-1)
+		end,
+		["]c"] = function()
+			next_thread(1)
+		end,
+		["[c"] = function()
+			next_thread(-1)
+		end,
+		["]f"] = function()
+			goto_file(fi() + 1)
+		end,
+		["[f"] = function()
+			goto_file(fi() - 1)
+		end,
+		["<Tab>"] = function()
+			goto_file(fi() + 1)
+		end,
+		["<S-Tab>"] = function()
+			goto_file(fi() - 1)
+		end,
+		x = function()
+			local f = file()
+			if f then
+				local v = vim.deepcopy(viewed())
+				v[f.path] = not v[f.path] or nil
+				viewed(v)
+				if v[f.path] then
+					goto_file(fi() + 1)
+				end
 			end
-		end
-	end)
-	map("c", comment)
-	map("D", delete_draft)
-	map("S", submit)
-	map("f", function()
-		full(not full())
-	end)
-	map("o", open_file)
-	map("gx", function()
-		local p = pr()
-		if p then
-			vim.ui.open(p.html_url)
-		end
-	end)
-	map("R", load)
-	map("q", function()
-		win:close()
-	end)
+		end,
+		v = function()
+			anchor(anchor() == nil and cursor() or nil)
+		end,
+		V = function()
+			anchor(anchor() == nil and cursor() or nil)
+		end,
+		["<Esc>"] = function()
+			if anchor() then
+				anchor(nil)
+			else
+				full(false)
+			end
+		end,
+		c = function()
+			comment()
+		end,
+		s = suggest,
+		r = reply,
+		["<CR>"] = read_thread,
+		t = pick_thread,
+		z = function()
+			folded(not folded())
+			ensure_visible()
+		end,
+		D = delete_draft,
+		S = submit,
+		i = function()
+			local p = pr()
+			if p then
+				reader(("#%d %s"):format(ref.number, p.title or ""), p.body or "")
+			end
+		end,
+		f = function()
+			full(not full())
+			ensure_visible()
+		end,
+		o = open_file,
+		gx = function()
+			local p = pr()
+			if p then
+				vim.ui.open(p.url)
+			end
+		end,
+		R = load,
+		q = function()
+			win:close()
+		end,
+	}
+	for lhs, fn in pairs(keys) do
+		map(lhs, fn)
+	end
 	win:on("WinClosed", function()
 		toast.close()
 		for _, h in ipairs(handles) do
@@ -682,23 +1300,28 @@ end
 
 function M.pick()
 	T.setup()
-	api("/repos/issues/search?type=pulls&state=open&limit=50", function(stdout, e)
-		local list = T.decode(stdout)
-		if not list then
-			return vim.notify("PRReview: " .. (e or "cannot list pull requests"), vim.log.levels.WARN)
+	vim.notify("PRReview: fetching pull requests…")
+	F.list_all(function(list, errs)
+		for _, e in ipairs(errs) do
+			vim.notify("PRReview: " .. e, vim.log.levels.WARN)
+		end
+		if #list == 0 then
+			return vim.notify("PRReview: no open pull requests", vim.log.levels.WARN)
 		end
 		local items = {}
 		for _, p in ipairs(list) do
-			local repo = p.repository or {}
+			local provider = F.get(p.ref)
+			local name = p.ref.path:match("[^/]+$") or p.ref.path
 			items[#items + 1] = {
 				label = p.title or "",
-				keywords = (repo.full_name or "") .. " " .. p.number,
+				keywords = p.ref.forge .. " " .. p.ref.path .. " " .. p.ref.number,
 				prefix = {
-					{ ("%-22s"):format((repo.name or ""):sub(1, 22)), hl("sapphire") },
-					{ ("#%-4d "):format(p.number), hl("Muted") },
+					{ ic(provider.icon) .. " ", hl(provider.color) },
+					{ ("%-22s"):format(name:sub(1, 22)), hl("sapphire") },
+					{ ("#%-4d "):format(p.ref.number), hl("Muted") },
 				},
-				suffix = { { (p.user and p.user.login or "") .. " " .. T.ago(p.updated_at), hl("Dim") } },
-				value = { owner = repo.owner, repo = repo.name, number = p.number },
+				suffix = { { p.author .. " " .. T.ago(p.updated), hl("Dim") } },
+				value = p.ref,
 			}
 		end
 		Mochi.picker({
@@ -715,20 +1338,28 @@ function M.pick()
 	end)
 end
 
+local function origin()
+	local url = vim.trim(vim.fn.system({ "git", "remote", "get-url", "origin" }))
+	return vim.v.shell_error == 0 and F.from_remote(url) or nil
+end
+
 function M.command(args)
-	local owner, repo, num = (args or ""):match("^([^/%s]+)/([^#%s]+)#?(%d+)$")
-	if owner then
-		return M.open({ owner = owner, repo = repo, number = tonumber(num) })
+	args = vim.trim(args or "")
+	local ref = F.from_url(args)
+	if ref then
+		return M.open(ref)
 	end
-	num = (args or ""):match("^#?(%d+)$")
+	local path, num = args:match("^([^#%s]+/[^#%s]+)#(%d+)$")
+	if path then
+		local o = origin() or { forge = "forgejo", host = T.FORGEJO }
+		return M.open({ forge = o.forge, host = o.host, path = path, number = tonumber(num) })
+	end
+	num = args:match("^#?(%d+)$")
 	if num then
-		local url = vim.trim(vim.fn.system({ "git", "remote", "get-url", "origin" }))
-		owner, repo = url:match("[:/]([^/:]+)/([^/]-)%.git$")
-		if not owner then
-			owner, repo = url:match("[:/]([^/:]+)/([^/]+)$")
-		end
-		if owner then
-			return M.open({ owner = owner, repo = repo, number = tonumber(num) })
+		local o = origin()
+		if o then
+			o.number = tonumber(num)
+			return M.open(o)
 		end
 	end
 	M.pick()

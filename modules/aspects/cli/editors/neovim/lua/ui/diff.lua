@@ -25,6 +25,8 @@ function M.parse(text)
 				file.status = "A"
 			elseif line:match("^deleted file mode") then
 				file.status = "D"
+			elseif line:match("^rename from ") then
+				file.old_path = line:match("^rename from (.*)$")
 			elseif line:match("^rename to ") then
 				file.path = line:match("^rename to (.*)$")
 				file.status = "R"
@@ -48,15 +50,18 @@ function M.parse(text)
 				local sign = line:sub(1, 1)
 				hunk.raw[#hunk.raw + 1] = line
 				if sign == "+" then
-					hunk.lines[#hunk.lines + 1] = { sign = "+", text = line:sub(2), new = new_no }
+					hunk.lines[#hunk.lines + 1] =
+						{ sign = "+", text = line:sub(2), new = new_no, op = old_no, np = new_no }
 					new_no = new_no + 1
 					file.adds = file.adds + 1
 				elseif sign == "-" then
-					hunk.lines[#hunk.lines + 1] = { sign = "-", text = line:sub(2), old = old_no }
+					hunk.lines[#hunk.lines + 1] =
+						{ sign = "-", text = line:sub(2), old = old_no, op = old_no, np = new_no }
 					old_no = old_no + 1
 					file.dels = file.dels + 1
 				elseif sign == " " or line == "" then
-					hunk.lines[#hunk.lines + 1] = { sign = " ", text = line:sub(2), old = old_no, new = new_no }
+					hunk.lines[#hunk.lines + 1] =
+						{ sign = " ", text = line:sub(2), old = old_no, new = new_no, op = old_no, np = new_no }
 					old_no, new_no = old_no + 1, new_no + 1
 				end
 			end
