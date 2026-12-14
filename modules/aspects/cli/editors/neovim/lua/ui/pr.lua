@@ -19,6 +19,8 @@ local MAX_BODY = 12
 local STORE = vim.fn.stdpath("state") .. "/nixicle/pr-drafts.json"
 
 local drafts
+local asks = {}
+local agent
 
 local function load_drafts()
 	if drafts then
@@ -134,6 +136,67 @@ local function editor(title, text, done)
 	end
 end
 
+local function pick_agent(done)
+	T.job({ "tuios", "list-agents", "--all-sessions", "--json" }, function(stdout, res)
+		local data = T.decode(stdout)
+		if not data then
+			return done(nil, vim.trim(res.stderr or "") ~= "" and vim.trim(res.stderr) or "tuios is not running")
+		end
+		local cwd = vim.fn.getcwd()
+		local items = {}
+		for _, a in ipairs(data.agents or {}) do
+			if a.window_id ~= vim.env.TUIOS_PANE_ID then
+				local here = a.cwd == cwd
+				items[#items + 1] = {
+					label = a.name or a.foreground or "agent",
+					keywords = (a.session or "") .. " " .. (a.cwd or ""),
+					prefix = {
+						{
+							("%-10s"):format((a.state or "?"):sub(1, 10)),
+							hl(a.state == "idle" and "green" or "yellow"),
+						},
+						{ ("%-16s"):format((a.session or ""):sub(1, 16)), hl("mauve") },
+					},
+					suffix = { { vim.fn.fnamemodify(a.cwd or "", ":~"), here and hl("sapphire") or hl("Dim") } },
+					value = { session = a.session, window = a.window_id, name = a.name or a.foreground or "agent" },
+					here = here,
+				}
+			end
+		end
+		if #items == 0 then
+			return done(nil, "No agent panes in tuios")
+		end
+		table.sort(items, function(x, y)
+			return x.here and not y.here
+		end)
+		Mochi.picker({
+			title = " " .. ic(0xf06a9) .. " Ask which agent? ",
+			items = items,
+			width = 0.6,
+			dim = 0.5,
+			on_select = function(v)
+				vim.schedule(function()
+					agent = v
+					done(v)
+				end)
+			end,
+		})
+	end)
+end
+
+local function with_agent(fn, err)
+	if agent then
+		return fn(agent)
+	end
+	pick_agent(function(a, e)
+		if a then
+			fn(a)
+		elseif e then
+			err(e)
+		end
+	end)
+end
+
 local function reader(title, text)
 	local buf = vim.api.nvim_create_buf(false, true)
 	vim.bo[buf].filetype = "markdown"
@@ -191,6 +254,8 @@ function M.open(ref)
 	local files = m.signal(nil)
 	local remote = m.signal({})
 	local pending = m.signal(state.comments)
+	asks[key] = asks[key] or { list = {}, next_id = 1 }
+	local ai = m.signal(asks[key].list)
 	local err = m.signal(nil)
 	local fi = m.signal(1)
 	local cursor = m.signal(1)
@@ -264,6 +329,28 @@ function M.open(ref)
 				start = c.start and c.start.line,
 			}
 			add(c.thread or ("draft:" .. c.id), d)
+		end
+		for _, q in ipairs(ai()) do
+			add("ai:" .. q.id, {
+				ai = true,
+				user = "you",
+				body = q.question,
+				path = q.path,
+				side = q.side,
+				line = q.line,
+				start = q.start,
+			})
+			local t = by["ai:" .. q.id]
+			t.ai = q
+			t.items[#t.items + 1] = {
+				ai = true,
+				user = q.agent,
+				body = q.answer or (q.status == "asking" and "thinking…" or ""),
+				status = q.status,
+				path = q.path,
+				side = q.side,
+				line = q.line,
+			}
 		end
 		return order
 	end)
@@ -640,6 +727,9 @@ function M.open(ref)
 
 	local function reply()
 		with_thread(function(t)
+			if t.ai then
+				return promote()
+			end
 			if t.key:match("^draft:") then
 				return comment()
 			end
@@ -670,6 +760,219 @@ function M.open(ref)
 				end, body)
 				toast.show(body == "" and "Removed reply" or (ic(0xf112) .. "  Reply drafted"), "mauve")
 			end)
+		end)
+	end
+
+	local function set_ai(list)
+		asks[key].list = list
+		ai(list)
+	end
+
+	local function update_ai(id, patch)
+		local list = {}
+		for _, q in ipairs(ai()) do
+			list[#list + 1] = q.id == id and vim.tbl_extend("force", q, patch) or q
+		end
+		set_ai(list)
+		ensure_visible()
+	end
+
+	local function context(sel, thread)
+		local p = pr() or {}
+		local out = {
+			("Pull request %s #%d: %s (%s ← %s)"):format(
+				ref.path,
+				ref.number,
+				p.title or "",
+				p.base or "?",
+				p.head or "?"
+			),
+			p.url and ("URL: " .. p.url) or nil,
+			"",
+		}
+		if sel then
+			local first, last = sel.first.line, sel.last.line
+			out[#out + 1] = ("File %s, lines %s-%s of the diff:"):format(
+				sel.file.path,
+				first.new or first.old,
+				last.new or last.old
+			)
+			out[#out + 1] = "```diff"
+			for _, l in ipairs(sel.code) do
+				out[#out + 1] = l.sign .. l.text
+			end
+			out[#out + 1] = "```"
+		end
+		if thread and not thread.ai then
+			out[#out + 1] = ""
+			out[#out + 1] = "Review thread on this code:"
+			for _, c in ipairs(thread.items) do
+				out[#out + 1] = ("- %s: %s"):format(c.user, (c.body:gsub("\n", "\n  ")))
+			end
+		end
+		return table.concat(
+			vim.tbl_filter(function(x)
+				return x ~= nil
+			end, out),
+			"\n"
+		)
+	end
+
+	local function ask_agent()
+		local sel, e = selection()
+		if not sel then
+			return toast.show(e or "Put the cursor on a diff line", "yellow")
+		end
+		local row = rows()[cursor()]
+		local thread = row and row.threads and row.threads[1]
+		local ctx = context(sel, thread)
+		with_agent(function(a)
+			editor(ic(0xf06a9) .. " Ask " .. a.name .. " · <C-s> send", "\n\n---\n" .. ctx, function(body)
+				local question = vim.trim((body:gsub("\n%-%-%-\n.*$", "")))
+				if question == "" then
+					return toast.show("Nothing asked", "yellow")
+				end
+				local fin = anchor_of(sel.last.line)
+				local id = asks[key].next_id
+				asks[key].next_id = id + 1
+				local list = vim.list_slice(ai())
+				list[#list + 1] = {
+					id = id,
+					path = sel.file.path,
+					side = fin.side,
+					line = fin.line,
+					start = sel.first ~= sel.last and anchor_of(sel.first.line).line or nil,
+					question = question,
+					agent = a.name,
+					status = "asking",
+				}
+				set_ai(list)
+				anchor(nil)
+				ensure_visible()
+				local cmd = {
+					"tuios",
+					"ask-agent",
+					"-s",
+					a.session,
+					"-w",
+					a.window,
+					"--json",
+					"--timeout",
+					"600000",
+					"--lines",
+					"400",
+				}
+				if vim.env.TUIOS_PANE_ID then
+					vim.list_extend(cmd, { "--from", vim.env.TUIOS_PANE_ID })
+				end
+				cmd[#cmd + 1] = question .. "\n\n" .. ctx .. "\n\nAnswer briefly; I am reviewing this pull request."
+				track(T.job(cmd, function(stdout, res)
+					if not win:valid() then
+						return
+					end
+					local v = T.decode(stdout)
+					local answer = v and (v.reply or v.answer or v.text) or vim.trim(stdout or "")
+					if not stdout or answer == "" then
+						local msg = v and v.error
+							or vim.trim(res.stderr or "") ~= "" and vim.trim(res.stderr)
+							or "no answer"
+						update_ai(id, { status = "error", answer = "✗ " .. msg:gsub("\n.*", "") })
+						return toast.show("✗  " .. a.name .. ": " .. msg:gsub("\n.*", ""), "red")
+					end
+					update_ai(id, { status = "done", answer = vim.trim(answer) })
+					toast.show(ic(0xf06a9) .. "  " .. a.name .. " answered", "teal")
+				end))
+			end)
+		end, function(err2)
+			toast.show("✗  " .. err2, "red")
+		end)
+	end
+
+	local function ai_thread_here()
+		local row = rows()[cursor()]
+		for _, t in ipairs(row and row.threads or {}) do
+			if t.ai then
+				return t
+			end
+		end
+	end
+
+	local function promote()
+		local t = ai_thread_here()
+		if not t or t.ai.status ~= "done" then
+			return toast.show("No agent answer on this line", "yellow")
+		end
+		local row = rows()[cursor()]
+		local f = file()
+		local fin = anchor_of(row.line)
+		editor(ic(0xf075) .. " Draft from " .. t.ai.agent, t.ai.answer, function(body)
+			upsert(function()
+				return false
+			end, function()
+				return vim.tbl_extend("force", fin, { path = f.path, old_path = f.old_path })
+			end, body)
+			if body ~= "" then
+				local keep = vim.tbl_filter(function(q)
+					return q.id ~= t.ai.id
+				end, ai())
+				set_ai(keep)
+				toast.show(ic(0xf075) .. "  Answer kept as draft", "mauve")
+			end
+		end)
+	end
+
+	local function dismiss_ai()
+		local t = ai_thread_here()
+		if t then
+			set_ai(vim.tbl_filter(function(q)
+				return q.id ~= t.ai.id
+			end, ai()))
+			ensure_visible()
+			return true
+		end
+	end
+
+	local function handoff()
+		local open = {}
+		for _, t in ipairs(threads()) do
+			if not t.ai and not t.resolved and not t.key:match("^draft:") then
+				open[#open + 1] = t
+			end
+		end
+		if #open == 0 then
+			return toast.show("No open threads to hand off", "yellow")
+		end
+		local out = {
+			("Address these %d open review threads on %s #%d (%s):"):format(
+				#open,
+				ref.path,
+				ref.number,
+				(pr() or {}).url or ""
+			),
+			"",
+		}
+		for _, t in ipairs(open) do
+			out[#out + 1] = ("## %s:%s%s"):format(t.path, label(t), t.outdated and " (outdated)" or "")
+			for _, c in ipairs(t.items) do
+				out[#out + 1] = ("- %s: %s"):format(c.user, (c.body:gsub("\n", "\n  ")))
+			end
+			out[#out + 1] = ""
+		end
+		with_agent(function(a)
+			editor(ic(0xf06a9) .. " Queue for " .. a.name .. " · <C-s> send", table.concat(out, "\n"), function(body)
+				if body == "" then
+					return
+				end
+				track(T.job({ "tuios", "queue", "-s", a.session, "-w", a.window, body }, function(stdout, res)
+					if stdout then
+						toast.show(ic(0xf06a9) .. "  Queued " .. #open .. " threads for " .. a.name, "teal")
+					else
+						toast.show("✗  " .. vim.trim(res.stderr or "queue failed"):gsub("\n.*", ""), "red")
+					end
+				end))
+			end)
+		end, function(err2)
+			toast.show("✗  " .. err2, "red")
 		end)
 	end
 
@@ -924,13 +1227,20 @@ function M.open(ref)
 	end
 
 	local function Thread(t)
-		local border = t.draft and hl("CommentBorder") or t.resolved and hl("CardBorder") or hl("sapphire")
+		local border = t.ai and hl("teal")
+			or t.draft and hl("CommentBorder")
+			or t.resolved and hl("CardBorder")
+			or hl("sapphire")
 		local tags = {}
 		if t.resolved then
 			tags[#tags + 1] = m.inline(" resolved ", hl("bggreen"))
 		end
 		if t.outdated then
 			tags[#tags + 1] = m.inline(" outdated ", hl("bgyellow"))
+		end
+		if t.ai then
+			tags[#tags + 1] = t.ai.status == "asking" and m.loader({ name = "dots", style = hl("teal") })
+				or m.inline(t.ai.status == "done" and " p keep  X drop " or " X drop ", hl("KeyDim"))
 		end
 		local props = {
 			margin_left = 14,
@@ -960,8 +1270,10 @@ function M.open(ref)
 				white_space = "nowrap",
 				m.inline({
 					m.inline(
-						c.draft and " DRAFT " or (i == 1 and ic(0xf075) or ic(0xf112)) .. " ",
-						c.draft and hl("bgmauve") or hl("mauve")
+						c.ai and (i == 1 and " ASK " or " " .. ic(0xf06a9) .. " ")
+							or c.draft and " DRAFT "
+							or (i == 1 and ic(0xf075) or ic(0xf112)) .. " ",
+						c.ai and (i == 1 and hl("bgteal") or hl("teal")) or c.draft and hl("bgmauve") or hl("mauve")
 					),
 					m.inline(" " .. c.user, hl("bsapphire")),
 					m.inline(c.created and ("  " .. T.ago(c.created)) or "", hl("Dim")),
@@ -1132,7 +1444,7 @@ function M.open(ref)
 			m.inline(function()
 				local open, done = 0, 0
 				for _, t in ipairs(threads()) do
-					if not t.key:match("^draft:") then
+					if not t.key:match("^draft:") and not t.ai then
 						if t.resolved then
 							done = done + 1
 						else
@@ -1162,8 +1474,8 @@ function M.open(ref)
 			{ "c", "comment" },
 			{ "s", "suggest" },
 			{ "r", "reply" },
-			{ "i", "info" },
-			{ "D", "drop" },
+			{ "a", "ask AI" },
+			{ "Q", "hand off" },
 			{ "]c", "thread" },
 			{ "↵", "read" },
 			{ "t", "list" },
@@ -1281,6 +1593,23 @@ function M.open(ref)
 			end
 		end,
 		R = load,
+		a = ask_agent,
+		p = promote,
+		X = function()
+			if not dismiss_ai() then
+				toast.show("No agent answer on this line", "yellow")
+			end
+		end,
+		gA = function()
+			pick_agent(function(a, e)
+				if a then
+					toast.show(ic(0xf06a9) .. "  Asking " .. a.name, "teal")
+				elseif e then
+					toast.show("✗  " .. e, "red")
+				end
+			end)
+		end,
+		Q = handoff,
 		q = function()
 			win:close()
 		end,
