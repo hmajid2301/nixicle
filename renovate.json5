@@ -26,6 +26,22 @@
     },
     {
       "customType": "regex",
+      "description": "Track noctalia-dev releases (all tags are pushed to noctalia.cachix.org)",
+      "managerFilePatterns": [
+        "/^flake\\.nix$/",
+        "/^modules/aspects/desktops/noctalia\\.nix$/",
+        "/^modules/aspects/desktops/umbriel\\.nix$/",
+        "/^modules/aspects/profiles/common/desktop-apps\\.nix$/"
+      ],
+      "matchStrings": [
+        "\"github:noctalia-dev/(?<depName>noctalia|noctalia-greeter|umbriel|luciole)/(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)\""
+      ],
+      "packageNameTemplate": "noctalia-dev/{{{depName}}}",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
       "description": "Track pi-vim releases",
       "managerFilePatterns": [
         "/^flake\\.nix$/",
@@ -106,6 +122,22 @@
         "installTools": { "nix": {} },
         "fileFilters": ["flake.lock"],
         "executionMode": "branch"
+      }
+    },
+    {
+      "description": "Update noctalia-dev release pins and refresh their lock entries",
+      "matchManagers": ["custom.regex"],
+      "matchDepNames": ["noctalia", "noctalia-greeter", "umbriel", "luciole"],
+      "automerge": true,
+      "platformAutomerge": false,
+      "ignoreTests": false,
+      "postUpgradeTasks": {
+        "commands": [
+          "nix --extra-experimental-features 'nix-command flakes' flake update {{{depName}}}"
+        ],
+        "installTools": { "nix": {} },
+        "fileFilters": ["flake.lock"],
+        "executionMode": "update"
       }
     },
     {

@@ -83,10 +83,7 @@
       url = "git+https://forgejo.haseebmajid.dev/hmajid2301/lettucego";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    luciole = {
-      url = "github:noctalia-dev/luciole";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    luciole.url = "github:noctalia-dev/luciole/v1.1.0";
     matt-skills = {
       url = "github:mattpocock/skills";
       flake = false;
@@ -132,15 +129,12 @@
     nixos-facter-modules.url = "github:numtide/nixos-facter-modules";
     nixos-hardware.url = "github:nixos/nixos-hardware";
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    noctalia.url = "github:noctalia-dev/noctalia/cachix";
+    noctalia.url = "github:noctalia-dev/noctalia/v5.7.0";
     noctalia-community-plugins = {
       url = "github:noctalia-dev/community-plugins";
       flake = false;
     };
-    noctalia-greeter = {
-      url = "github:noctalia-dev/noctalia-greeter";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    noctalia-greeter.url = "github:noctalia-dev/noctalia-greeter/v1.7.2";
     noctalia-official-plugins = {
       url = "github:noctalia-dev/official-plugins";
       flake = false;
@@ -293,7 +287,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     tuios.url = "github:Gaurav-Gosain/tuios/v0.13.3";
-    umbriel.url = "github:noctalia-dev/umbriel/cachix";
+    umbriel.url = "github:noctalia-dev/umbriel/v1.0.0";
     visual-explainer = {
       url = "github:nicobailon/visual-explainer";
       flake = false;

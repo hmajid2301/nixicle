@@ -5,10 +5,7 @@
   ...
 }:
 {
-  flake-file.inputs.luciole = {
-    url = "github:noctalia-dev/luciole";
-    inputs.nixpkgs.follows = "nixpkgs";
-  };
+  flake-file.inputs.luciole.url = "github:noctalia-dev/luciole/v1.1.0";
 
   den.aspects.commonDesktopApps = {
     includes = [

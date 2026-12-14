@@ -1,10 +1,7 @@
 { inputs, ... }: {
   flake-file.inputs = {
-    noctalia.url = "github:noctalia-dev/noctalia/cachix";
-    noctalia-greeter = {
-      url = "github:noctalia-dev/noctalia-greeter";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    noctalia.url = "github:noctalia-dev/noctalia/v5.7.0";
+    noctalia-greeter.url = "github:noctalia-dev/noctalia-greeter/v1.7.2";
     noctalia-community-plugins = {
       url = "github:noctalia-dev/community-plugins";
       flake = false;
