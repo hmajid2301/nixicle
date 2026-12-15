@@ -134,7 +134,7 @@
       url = "github:noctalia-dev/community-plugins";
       flake = false;
     };
-    noctalia-greeter.url = "github:noctalia-dev/noctalia-greeter/v1.7.2";
+    noctalia-greeter.url = "github:noctalia-dev/noctalia-greeter/v1.7.3";
     noctalia-official-plugins = {
       url = "github:noctalia-dev/official-plugins";
       flake = false;
