@@ -304,6 +304,7 @@ function M.open(ref)
 					line = c.line,
 					start = c.start,
 					reply = c.reply,
+					node = c.node,
 					items = {},
 				}
 				order[#order + 1] = by[k]
@@ -1000,6 +1001,27 @@ function M.open(ref)
 		end)
 	end
 
+	local function resolve()
+		with_thread(function(t)
+			if not (provider.resolve and t.node) then
+				return toast.show(provider.name .. " threads cannot be resolved from here", "yellow")
+			end
+			local want = not t.resolved
+			busy(want and "resolving" or "reopening")
+			track(provider.resolve(ref, t.node, want, function(ok, e)
+				if not win:valid() then
+					return
+				end
+				busy(nil)
+				if not ok then
+					return toast.show("✗  " .. (e or "resolve failed"), "red")
+				end
+				toast.show(want and "✓  Resolved" or "Reopened", "green")
+				load()
+			end))
+		end)
+	end
+
 	local function delete_draft()
 		local row = rows()[cursor()]
 		if not (row and row.kind == "line") then
@@ -1476,6 +1498,7 @@ function M.open(ref)
 			{ "c", "comment" },
 			{ "s", "suggest" },
 			{ "r", "reply" },
+			{ "gr", "resolve" },
 			{ "a", "ask AI" },
 			{ "Q", "hand off" },
 			{ "]c", "thread" },
@@ -1576,6 +1599,7 @@ function M.open(ref)
 			ensure_visible()
 		end,
 		D = delete_draft,
+		gr = resolve,
 		S = submit,
 		i = function()
 			local p = pr()

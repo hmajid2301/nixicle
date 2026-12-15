@@ -112,30 +112,92 @@ function github.diff(ref, done)
 	return job({ "gh", "api", "-H", "Accept: application/vnd.github.v3.diff", gh(ref) }, done)
 end
 
+local THREADS = [[
+query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      reviewThreads(first: 100, after: $endCursor) {
+        nodes { id isResolved comments(first: 1) { nodes { databaseId } } }
+        pageInfo { hasNextPage endCursor }
+      }
+    }
+  }
+}]]
+
+local function github_threads(ref, done)
+	local owner, name = ref.path:match("^([^/]+)/(.+)$")
+	return json({
+		"gh",
+		"api",
+		"graphql",
+		"--paginate",
+		"--slurp",
+		"-f",
+		"owner=" .. owner,
+		"-f",
+		"name=" .. name,
+		"-F",
+		"number=" .. ref.number,
+		"-f",
+		"query=" .. THREADS,
+	}, function(pages)
+		local by_root = {}
+		for _, page in ipairs(pages or {}) do
+			local pr = vim.tbl_get(page, "data", "repository", "pullRequest", "reviewThreads", "nodes") or {}
+			for _, t in ipairs(pr) do
+				local root = vim.tbl_get(t, "comments", "nodes", 1, "databaseId")
+				if root then
+					by_root[tostring(root)] = { node = t.id, resolved = t.isResolved }
+				end
+			end
+		end
+		done(by_root)
+	end)
+end
+
 function github.comments(ref, done)
 	return json({ "gh", "api", "--paginate", "--slurp", gh(ref, "/comments?per_page=100") }, function(pages, e)
 		if not pages then
 			return done(nil, e)
 		end
-		local out = {}
-		for _, page in ipairs(pages) do
-			for _, c in ipairs(page) do
-				out[#out + 1] = {
-					thread = tostring(c.in_reply_to_id or c.id),
-					reply = c.in_reply_to_id or c.id,
-					path = c.path,
-					side = c.side == "LEFT" and "old" or "new",
-					line = c.line ~= vim.NIL and c.line or c.original_line or 0,
-					start = c.start_line ~= vim.NIL and c.start_line or nil,
-					outdated = c.line == vim.NIL or nil,
-					body = c.body or "",
-					user = c.user and c.user.login or "?",
-					created = c.created_at,
-				}
+		github_threads(ref, function(by_root)
+			local out = {}
+			for _, page in ipairs(pages) do
+				for _, c in ipairs(page) do
+					local thread = tostring(c.in_reply_to_id or c.id)
+					local t = by_root[thread] or {}
+					out[#out + 1] = {
+						thread = thread,
+						node = t.node,
+						reply = c.in_reply_to_id or c.id,
+						path = c.path,
+						side = c.side == "LEFT" and "old" or "new",
+						line = c.line ~= vim.NIL and c.line or c.original_line or 0,
+						start = c.start_line ~= vim.NIL and c.start_line or nil,
+						outdated = c.line == vim.NIL or nil,
+						resolved = t.resolved or nil,
+						body = c.body or "",
+						user = c.user and c.user.login or "?",
+						created = c.created_at,
+					}
+				end
 			end
-		end
-		done(out)
+			done(out)
+		end)
 	end)
+end
+
+function github.resolve(_, node, resolved, done)
+	local op = resolved and "resolveReviewThread" or "unresolveReviewThread"
+	return json({
+		"gh",
+		"api",
+		"graphql",
+		"-f",
+		"id=" .. node,
+		"-f",
+		("query=mutation($id: ID!) { %s(input: { threadId: $id }) { thread { isResolved } } }"):format(op),
+	}, done)
 end
 
 local function gh_side(side)
@@ -304,6 +366,7 @@ function gitlab.comments(ref, done)
 					if not n.system then
 						out[#out + 1] = {
 							thread = d.id,
+							node = d.id,
 							reply = d.id,
 							path = new and pos.new_path or pos.old_path,
 							side = new and "new" or "old",
@@ -320,6 +383,13 @@ function gitlab.comments(ref, done)
 		end
 		done(out)
 	end)
+end
+
+function gitlab.resolve(ref, node, resolved, done)
+	return json(
+		glab(ref, ("/discussions/%s?resolved=%s"):format(node, tostring(resolved)), "-X", "PUT"),
+		done
+	)
 end
 
 local function sha1(text)
