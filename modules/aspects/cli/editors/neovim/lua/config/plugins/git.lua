@@ -263,14 +263,6 @@ return {
 		end,
 	},
 	{
-		"herdr-review-nvim",
-		for_cat = "git",
-		cmd = { "ReviewDiff" },
-		after = function()
-			require("herdr-review").setup()
-		end,
-	},
-	{
 		"neogit",
 		for_cat = "git",
 		event = "DeferredUIEnter",

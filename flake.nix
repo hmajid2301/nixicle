@@ -189,10 +189,6 @@
       url = "github:cantona/herdr-resurrect";
       flake = false;
     };
-    plugins-herdr-review-nvim = {
-      url = "github:inferst/herdr-review.nvim";
-      flake = false;
-    };
     plugins-herdr-splits = {
       url = "github:lmilojevicc/herdr-splits.nvim";
       flake = false;

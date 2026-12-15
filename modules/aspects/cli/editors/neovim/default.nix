@@ -59,10 +59,6 @@
       url = "github:CoreyKaylor/diffbandit.nvim";
       flake = false;
     };
-    plugins-herdr-review-nvim = {
-      url = "github:inferst/herdr-review.nvim";
-      flake = false;
-    };
     plugins-wt-nvim = {
       url = "github:emeren/wt.nvim";
       flake = false;

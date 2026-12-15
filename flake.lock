@@ -2697,22 +2697,6 @@
         "type": "github"
       }
     },
-    "plugins-herdr-review-nvim": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1795179067,
-        "narHash": "sha256-RCnpNx0u0G/Bbt/x1fF7FgKTlioyjkPkfYFU5IUhwrk=",
-        "owner": "inferst",
-        "repo": "herdr-review.nvim",
-        "rev": "8575bca0acbd91f358fcda1452c1d74552e6fed4",
-        "type": "github"
-      },
-      "original": {
-        "owner": "inferst",
-        "repo": "herdr-review.nvim",
-        "type": "github"
-      }
-    },
     "plugins-herdr-splits": {
       "flake": false,
       "locked": {
@@ -3068,7 +3052,6 @@
         "plugins-gx-nvim": "plugins-gx-nvim",
         "plugins-herdr-float": "plugins-herdr-float",
         "plugins-herdr-resurrect": "plugins-herdr-resurrect",
-        "plugins-herdr-review-nvim": "plugins-herdr-review-nvim",
         "plugins-herdr-splits": "plugins-herdr-splits",
         "plugins-herdr-worktrunk": "plugins-herdr-worktrunk",
         "plugins-inline-edit": "plugins-inline-edit",
