@@ -1384,6 +1384,19 @@
         "type": "github"
       }
     },
+    "jellyfin-replaygain": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1790265040,
+        "narHash": "sha256-c3E3zsPaUGP+vJhyLCdfkeOfaKJ1s99HkzbvECCSX1M=",
+        "type": "tarball",
+        "url": "https://github.com/SKProCH/JellyfinReplayGain/releases/download/v12.0.1.1/replay-gain_12.0.1.1.zip"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://github.com/SKProCH/JellyfinReplayGain/releases/download/v12.0.1.1/replay-gain_12.0.1.1.zip"
+      }
+    },
     "jellyfin-sso": {
       "flake": false,
       "locked": {
@@ -3015,6 +3028,7 @@
         "i-have-adhd": "i-have-adhd",
         "impermanence": "impermanence",
         "import-tree": "import-tree",
+        "jellyfin-replaygain": "jellyfin-replaygain",
         "jellyfin-sso": "jellyfin-sso",
         "lanzaboote": "lanzaboote",
         "lettucego": "lettucego",

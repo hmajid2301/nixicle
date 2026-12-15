@@ -74,6 +74,10 @@
     };
     impermanence.url = "github:nix-community/impermanence";
     import-tree.url = "github:vic/import-tree";
+    jellyfin-replaygain = {
+      url = "https://github.com/SKProCH/JellyfinReplayGain/releases/download/v12.0.1.1/replay-gain_12.0.1.1.zip";
+      flake = false;
+    };
     jellyfin-sso = {
       url = "github:K0lin/jellyfin-plugin-sso/manifest-release";
       flake = false;

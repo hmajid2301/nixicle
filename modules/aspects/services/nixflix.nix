@@ -1,13 +1,20 @@
 { inputs, ... }:
 {
-  flake-file.inputs.nixflix = {
-    url = "github:kiriwalawren/nixflix";
-    inputs.nixpkgs.follows = "nixpkgs";
-  };
+  flake-file.inputs = {
+    nixflix = {
+      url = "github:kiriwalawren/nixflix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
-  flake-file.inputs.jellyfin-sso = {
-    url = "github:K0lin/jellyfin-plugin-sso/manifest-release";
-    flake = false;
+    jellyfin-sso = {
+      url = "github:K0lin/jellyfin-plugin-sso/manifest-release";
+      flake = false;
+    };
+
+    jellyfin-replaygain = {
+      url = "https://github.com/SKProCH/JellyfinReplayGain/releases/download/v12.0.1.1/replay-gain_12.0.1.1.zip";
+      flake = false;
+    };
   };
 
   den.aspects.nixflix = {
@@ -166,13 +173,10 @@
               "ReplayGain" = {
                 enable = true;
                 apiName = "Replay Gain";
-                package = inputs.nixflix.lib.buildJellyfinPlugin { inherit pkgs; } rec {
+                package = inputs.nixflix.lib.buildJellyfinPlugin { inherit pkgs; } {
                   pname = "replay-gain";
-                  version = "12.0.1.1";
-                  src = pkgs.fetchurl {
-                    url = "https://github.com/SKProCH/JellyfinReplayGain/releases/download/v${version}/replay-gain_${version}.zip";
-                    hash = "sha256-YdH0xkeRrogwc05tPuveBh8aNGoZ42ZqRwHnEK1+j+Q=";
-                  };
+                  inherit (lib.importJSON "${inputs.jellyfin-replaygain}/meta.json") version;
+                  src = inputs.jellyfin-replaygain;
                 };
                 config = {
                   Enabled = true;
