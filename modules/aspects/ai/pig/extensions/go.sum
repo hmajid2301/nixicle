@@ -1,4 +1,2 @@
-github.com/MichaelKinsy/PiG/extensions/sdk v0.7.0 h1:5esSYPrwspz6Xo6XMAVJu05qyrp/7wijF5ZqgG0x6kw=
-github.com/MichaelKinsy/PiG/extensions/sdk v0.7.0/go.mod h1:4j0XhCW0EPOBWvqYE7XKjTvIAahI7K1VyyW3KpjTKj8=
-github.com/MichaelKinsy/PiG/extensions/sdk v0.8.0 h1:PW4zHHH0TBNvvhYxaBThbZpDU2fj86M1bdtVCTNCQe4=
-github.com/MichaelKinsy/PiG/extensions/sdk v0.8.0/go.mod h1:4j0XhCW0EPOBWvqYE7XKjTvIAahI7K1VyyW3KpjTKj8=
+github.com/Pi-in-Go/PiG/extensions/sdk v0.9.5 h1:cj0Qp2As5+u1HZLC/mDF6+ib3h2ZOAD1rUrTeyaRfPg=
+github.com/Pi-in-Go/PiG/extensions/sdk v0.9.5/go.mod h1:0aelEaPCwYIfgn6c8ao3V0rwTc0CddYg08OaQtBSKKE=

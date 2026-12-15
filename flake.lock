@@ -2491,16 +2491,16 @@
         "nixpkgs-darwin-x64": "nixpkgs-darwin-x64"
       },
       "locked": {
-        "lastModified": 1793891858,
-        "narHash": "sha256-hMHErCIZscyYx7pNhKXvS+DCA65SZzh9xB+B/dw1L0Q=",
-        "owner": "MichaelKinsy",
+        "lastModified": 1797008563,
+        "narHash": "sha256-gxVtWukW3UlIbR9aYjMDWFK1UT/kXzT5RS2hMkBg0CU=",
+        "owner": "Pi-in-Go",
         "repo": "PiG",
-        "rev": "beb56447c476da70d05d8e1e1ca9e993b367cb8b",
+        "rev": "f60fd482c6cf5add50499e6d4850b88c6f783629",
         "type": "github"
       },
       "original": {
-        "owner": "MichaelKinsy",
-        "ref": "v0.7.0",
+        "owner": "Pi-in-Go",
+        "ref": "v0.9.5",
         "repo": "PiG",
         "type": "github"
       }

@@ -12,5 +12,5 @@ buildGoModule {
 
   env.CGO_ENABLED = "0";
 
-  vendorHash = "sha256-PjLGJ8MrihWpqKpbCRLSNcMEsfNWap9Gd3gjVgZWslY=";
+  vendorHash = "sha256-053AIy517pyhHW4GvH/1btizaXiirK/w0wh6bvOxq1w=";
 }

@@ -4,7 +4,7 @@
 }:
 {
   flake-file.inputs.pig = {
-    url = "github:MichaelKinsy/PiG/v0.7.0";
+    url = "github:Pi-in-Go/PiG/v0.9.5";
   };
 
   den.aspects.pig = {
@@ -50,6 +50,7 @@
           "auth"
           "config"
           "diagnose"
+          "doctor"
           "docs"
           "extension"
           "extensions"
@@ -57,13 +58,16 @@
           "list"
           "login"
           "logout"
+          "mcp"
           "package"
           "piglet"
           "reload"
           "remove"
+          "setup"
           "status"
           "uninstall"
           "update"
+          "verify"
           "version"
         ];
         piExtensionsDir = "${config.xdg.configHome}/pi/agent/extensions/";
@@ -84,7 +88,9 @@
               ++ tsExtensions
               ++ map (n: "builtin:${n}") builtinExtensions
             );
-        pigPackage = inputs.pig.packages.${pkgs.stdenv.hostPlatform.system}.default;
+        pigPackage = inputs.pig.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs {
+          vendorHash = "sha256-C8QKRuiiBvadAuOVci8BszQChH9BirfncfKesJPVQE8=";
+        };
         pigWrapped = pkgs.writeShellApplication {
           name = "pig";
           text = ''

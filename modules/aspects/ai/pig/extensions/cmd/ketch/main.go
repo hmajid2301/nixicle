@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	sdk "github.com/MichaelKinsy/PiG/extensions/sdk"
+	sdk "github.com/Pi-in-Go/PiG/extensions/sdk"
 	"github.com/hmajid2301/nixicle/pig-extensions/internal/toolout"
 )
 

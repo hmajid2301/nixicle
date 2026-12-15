@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strconv"
 
-	sdk "github.com/MichaelKinsy/PiG/extensions/sdk"
+	sdk "github.com/Pi-in-Go/PiG/extensions/sdk"
 )
 
 func Format(text, tmpPrefix string, details map[string]any) (sdk.ToolResult, error) {

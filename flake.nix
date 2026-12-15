@@ -160,7 +160,7 @@
       url = "github:lajarre/pi-vim/v0.16.0";
       flake = false;
     };
-    pig.url = "github:MichaelKinsy/PiG/v0.7.0";
+    pig.url = "github:Pi-in-Go/PiG/v0.9.5";
     playwright-cli-skill = {
       url = "github:microsoft/playwright-cli";
       flake = false;
