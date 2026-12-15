@@ -129,7 +129,7 @@
     nixos-facter-modules.url = "github:numtide/nixos-facter-modules";
     nixos-hardware.url = "github:nixos/nixos-hardware";
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    noctalia.url = "github:noctalia-dev/noctalia/v5.7.0";
+    noctalia.url = "github:noctalia-dev/noctalia/v5.8.0";
     noctalia-community-plugins = {
       url = "github:noctalia-dev/community-plugins";
       flake = false;

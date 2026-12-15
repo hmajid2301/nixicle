@@ -1,6 +1,6 @@
 { inputs, ... }: {
   flake-file.inputs = {
-    noctalia.url = "github:noctalia-dev/noctalia/v5.7.0";
+    noctalia.url = "github:noctalia-dev/noctalia/v5.8.0";
     noctalia-greeter.url = "github:noctalia-dev/noctalia-greeter/v1.7.3";
     noctalia-community-plugins = {
       url = "github:noctalia-dev/community-plugins";
