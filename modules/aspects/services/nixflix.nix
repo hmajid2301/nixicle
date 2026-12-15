@@ -15,6 +15,7 @@
       {
         config,
         lib,
+        pkgs,
         ...
       }:
       let
@@ -154,10 +155,6 @@
                 processThreads = 1;
               };
               pluginRepositories = {
-                "ReplayGain" = {
-                  url = "https://skproch.github.io/JellyfinReplayGain/manifest.json";
-                  hash = "sha256-wShAtrzCm8gn0Iaxgm4WeodjcNilfqK2zfurLZPlIcw=";
-                };
                 "SSO" = {
                   url = "https://raw.githubusercontent.com/K0lin/jellyfin-plugin-sso/${ssoRev}/manifest.json";
                   hash = ssoManifestHash;
@@ -169,10 +166,13 @@
               "ReplayGain" = {
                 enable = true;
                 apiName = "Replay Gain";
-                package = inputs.nixflix.lib.jellyfinPlugins.fromRepo {
+                package = inputs.nixflix.lib.buildJellyfinPlugin { inherit pkgs; } rec {
+                  pname = "replay-gain";
                   version = "12.0.1.1";
-                  hash = "sha256-c3E3zsPaUGP+vJhyLCdfkeOfaKJ1s99HkzbvECCSX1M=";
-                  repository = "ReplayGain";
+                  src = pkgs.fetchurl {
+                    url = "https://github.com/SKProCH/JellyfinReplayGain/releases/download/v${version}/replay-gain_${version}.zip";
+                    hash = "sha256-YdH0xkeRrogwc05tPuveBh8aNGoZ42ZqRwHnEK1+j+Q=";
+                  };
                 };
                 config = {
                   Enabled = true;
