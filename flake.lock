@@ -1500,16 +1500,16 @@
     "mochi-nvim": {
       "flake": false,
       "locked": {
-        "lastModified": 1796580104,
-        "narHash": "sha256-YWkLktSITGY+P8prXORXHqkYHrtngNSp4EKB5JPzNac=",
+        "lastModified": 1796998163,
+        "narHash": "sha256-KRWW4U37V9ocvErV0G3ajr3rAffk7OVN2fdEA0CfWT4=",
         "owner": "kawre",
         "repo": "mochi.nvim",
-        "rev": "6657cf7c732af6972187f3f89df01f08038f019a",
+        "rev": "29ef4ae3faa2cbf90a68158051b5f5d44e58157d",
         "type": "github"
       },
       "original": {
         "owner": "kawre",
-        "ref": "v0.13.0",
+        "ref": "v0.14.0",
         "repo": "mochi.nvim",
         "type": "github"
       }

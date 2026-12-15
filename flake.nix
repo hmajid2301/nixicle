@@ -89,7 +89,7 @@
       flake = false;
     };
     mochi-nvim = {
-      url = "github:kawre/mochi.nvim/v0.13.0";
+      url = "github:kawre/mochi.nvim/v0.14.0";
       flake = false;
     };
     nfsm = {
