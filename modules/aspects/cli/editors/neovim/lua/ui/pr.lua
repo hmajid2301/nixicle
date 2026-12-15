@@ -725,6 +725,8 @@ function M.open(ref)
 		end)
 	end
 
+	local promote
+
 	local function reply()
 		with_thread(function(t)
 			if t.ai then
@@ -897,7 +899,7 @@ function M.open(ref)
 		end
 	end
 
-	local function promote()
+	function promote()
 		local t = ai_thread_here()
 		if not t or t.ai.status ~= "done" then
 			return toast.show("No agent answer on this line", "yellow")
