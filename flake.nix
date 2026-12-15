@@ -83,7 +83,7 @@
       url = "git+https://forgejo.haseebmajid.dev/hmajid2301/lettucego";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    luciole.url = "github:noctalia-dev/luciole/v1.1.0";
+    luciole.url = "github:noctalia-dev/luciole/v1.2.0";
     matt-skills = {
       url = "github:mattpocock/skills";
       flake = false;
