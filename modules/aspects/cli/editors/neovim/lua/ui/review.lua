@@ -1,6 +1,7 @@
 local m = require("mochi")
 local T = require("ui.theme")
 local D = require("ui.diff")
+local A = require("ui.agent_pick")
 
 local ic = T.ic
 local hl = T.hl
@@ -735,6 +736,32 @@ function M.open(opts)
 		flash("✓  Review copied (" .. #comments() .. " comments)", "green")
 	end
 
+	local function send()
+		local _, _, rej = totals()
+		if #comments() == 0 and rej == 0 then
+			return flash("Nothing to send: c comment, n reject", "yellow")
+		end
+		local body = table.concat({
+			("Address my review of the uncommitted changes in %s."):format(root),
+			"Each section is file:line, the code, then my comment. Undo anything under Rejected changes.",
+			"",
+			markdown(root, files(), { marks = marks(), comments = comments() }),
+		}, "\n")
+		A.with(root, function(a)
+			A.queue(a, body, function(ok, e)
+				if not win:valid() then
+					return
+				end
+				if not ok then
+					return flash("✗  " .. (e ~= "" and e or "queue failed"), "red")
+				end
+				flash(ic(0xf06a9) .. "  Sent " .. #comments() .. " comments to " .. a.name .. ", R reloads", "teal")
+			end)
+		end, function(e)
+			flash("✗  " .. e, "red")
+		end)
+	end
+
 	local STATUS = {
 		M = { "M", "yellow" },
 		A = { "A", "green" },
@@ -1074,6 +1101,7 @@ function M.open(opts)
 						{ "o", "open" },
 						{ "]h/]f", "next" },
 						{ "Y", "copy review" },
+						{ "Q", "send to agent" },
 					}
 					local out = {}
 					for _, k in ipairs(keys) do
@@ -1218,6 +1246,16 @@ function M.open(opts)
 	map("<CR>", open_real)
 	map("W", apply)
 	map("Y", yank)
+	map("Q", send)
+	map("gA", function()
+		A.pick(root, function(a, e)
+			if a then
+				flash(ic(0xf06a9) .. "  Sending to " .. a.name, "teal")
+			elseif e then
+				flash("✗  " .. e, "red")
+			end
+		end)
+	end)
 	map("R", reload)
 	map("q", function()
 		win:close()

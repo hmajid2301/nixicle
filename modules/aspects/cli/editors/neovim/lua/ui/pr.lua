@@ -2,6 +2,7 @@ local m = require("mochi")
 local T = require("ui.theme")
 local D = require("ui.diff")
 local F = require("ui.forge")
+local A = require("ui.agent_pick")
 
 local ic = T.ic
 local hl = T.hl
@@ -20,7 +21,6 @@ local STORE = vim.fn.stdpath("state") .. "/nixicle/pr-drafts.json"
 
 local drafts
 local asks = {}
-local agent
 
 local function load_drafts()
 	if drafts then
@@ -134,67 +134,6 @@ local function editor(title, text, done)
 	if (vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] or "") == "" then
 		vim.cmd.startinsert()
 	end
-end
-
-local function pick_agent(done)
-	T.job({ "tuios", "list-agents", "--all-sessions", "--json" }, function(stdout, res)
-		local data = T.decode(stdout)
-		if not data then
-			return done(nil, vim.trim(res.stderr or "") ~= "" and vim.trim(res.stderr) or "tuios is not running")
-		end
-		local cwd = vim.fn.getcwd()
-		local items = {}
-		for _, a in ipairs(data.agents or {}) do
-			if a.window_id ~= vim.env.TUIOS_PANE_ID then
-				local here = a.cwd == cwd
-				items[#items + 1] = {
-					label = a.name or a.foreground or "agent",
-					keywords = (a.session or "") .. " " .. (a.cwd or ""),
-					prefix = {
-						{
-							("%-10s"):format((a.state or "?"):sub(1, 10)),
-							hl(a.state == "idle" and "green" or "yellow"),
-						},
-						{ ("%-16s"):format((a.session or ""):sub(1, 16)), hl("mauve") },
-					},
-					suffix = { { vim.fn.fnamemodify(a.cwd or "", ":~"), here and hl("sapphire") or hl("Dim") } },
-					value = { session = a.session, window = a.window_id, name = a.name or a.foreground or "agent" },
-					here = here,
-				}
-			end
-		end
-		if #items == 0 then
-			return done(nil, "No agent panes in tuios")
-		end
-		table.sort(items, function(x, y)
-			return x.here and not y.here
-		end)
-		Mochi.picker({
-			title = " " .. ic(0xf06a9) .. " Ask which agent? ",
-			items = items,
-			width = 0.6,
-			dim = 0.5,
-			on_select = function(v)
-				vim.schedule(function()
-					agent = v
-					done(v)
-				end)
-			end,
-		})
-	end)
-end
-
-local function with_agent(fn, err)
-	if agent then
-		return fn(agent)
-	end
-	pick_agent(function(a, e)
-		if a then
-			fn(a)
-		elseif e then
-			err(e)
-		end
-	end)
 end
 
 local function reader(title, text)
@@ -829,7 +768,7 @@ function M.open(ref)
 		local row = rows()[cursor()]
 		local thread = row and row.threads and row.threads[1]
 		local ctx = context(sel, thread)
-		with_agent(function(a)
+		A.with(vim.fn.getcwd(), function(a)
 			editor(ic(0xf06a9) .. " Ask " .. a.name .. " · <C-s> send", "\n\n---\n" .. ctx, function(body)
 				local question = vim.trim((body:gsub("\n%-%-%-\n.*$", "")))
 				if question == "" then
@@ -961,16 +900,16 @@ function M.open(ref)
 			end
 			out[#out + 1] = ""
 		end
-		with_agent(function(a)
+		A.with(vim.fn.getcwd(), function(a)
 			editor(ic(0xf06a9) .. " Queue for " .. a.name .. " · <C-s> send", table.concat(out, "\n"), function(body)
 				if body == "" then
 					return
 				end
-				track(T.job({ "tuios", "queue", "-s", a.session, "-w", a.window, body }, function(stdout, res)
-					if stdout then
+				track(A.queue(a, body, function(ok, e)
+					if ok then
 						toast.show(ic(0xf06a9) .. "  Queued " .. #open .. " threads for " .. a.name, "teal")
 					else
-						toast.show("✗  " .. vim.trim(res.stderr or "queue failed"):gsub("\n.*", ""), "red")
+						toast.show("✗  " .. (e ~= "" and e or "queue failed"), "red")
 					end
 				end))
 			end)
@@ -1627,7 +1566,7 @@ function M.open(ref)
 			end
 		end,
 		gA = function()
-			pick_agent(function(a, e)
+			A.pick(vim.fn.getcwd(), function(a, e)
 				if a then
 					toast.show(ic(0xf06a9) .. "  Asking " .. a.name, "teal")
 				elseif e then
