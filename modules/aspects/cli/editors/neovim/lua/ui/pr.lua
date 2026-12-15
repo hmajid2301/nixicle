@@ -166,6 +166,38 @@ end
 
 local current
 
+local function sh(cmd)
+	local res = vim.system(cmd, { text = true }):wait()
+	return res.code == 0 and vim.trim(res.stdout or "") or nil
+end
+
+local function clone_of(ref)
+	local name = ref.path:match("[^/]+$")
+	local home = vim.uv.os_homedir()
+	for _, dir in ipairs({ vim.fn.getcwd(), home .. "/projects/" .. name, home .. "/Projects/" .. name, home .. "/" .. name }) do
+		local url = vim.uv.fs_stat(dir) and sh({ "git", "-C", dir, "remote", "get-url", "origin" })
+		local o = url and F.from_remote(url)
+		if o and o.path:lower() == ref.path:lower() then
+			local common = sh({ "git", "-C", dir, "rev-parse", "--path-format=absolute", "--git-common-dir" })
+			return common and common:gsub("/%.git$", "") or dir
+		end
+	end
+end
+
+local function pr_ref(ref)
+	return ref.forge == "gitlab" and ("refs/merge-requests/%d/head"):format(ref.number)
+		or ("refs/pull/%d/head"):format(ref.number)
+end
+
+local function worktree_of(root, branch)
+	local list = sh({ "git", "-C", root, "worktree", "list", "--porcelain" }) or ""
+	for block in (list .. "\n\n"):gmatch("(.-)\n\n") do
+		if (block .. "\n"):find("\nbranch refs/heads/" .. branch .. "\n", 1, true) then
+			return block:match("^worktree (.-)\n")
+		end
+	end
+end
+
 local function anchor_of(l)
 	return { side = l.new and "new" or "old", line = l.new or l.old, old = l.old, new = l.new, op = l.op, np = l.np }
 end
@@ -206,6 +238,9 @@ function M.open(ref)
 	local busy = m.signal(nil)
 	local toast = T.toast(m)
 	local handles = {}
+	local clone = clone_of(ref)
+	local branch = "pr-" .. ref.number
+	local worktree = m.signal(clone and worktree_of(clone, branch))
 
 	local function track(h)
 		if h then
@@ -1062,15 +1097,65 @@ function M.open(ref)
 		end)
 	end
 
+	local function checkout()
+		if not clone then
+			return toast.show("No local clone of " .. ref.path .. "; open nvim inside one", "yellow")
+		end
+		local function ready(path)
+			busy(nil)
+			worktree(path)
+			toast.show("✓  " .. branch .. " in " .. vim.fn.fnamemodify(path, ":~"), "green")
+		end
+		local function fail(what, res)
+			busy(nil)
+			toast.show("✗  " .. what .. ": " .. (vim.trim(res.stderr or ""):gsub("\n.*", "")), "red")
+		end
+		busy("checking out " .. branch)
+		local existing = worktree_of(clone, branch)
+		if existing then
+			return track(T.job({ "git", "-C", existing, "fetch", "origin", pr_ref(ref) }, function(out, res)
+				if not out then
+					return fail("fetch", res)
+				end
+				track(T.job({ "git", "-C", existing, "merge", "--ff-only", "FETCH_HEAD" }, function(o2, r2)
+					if not o2 then
+						return fail("update", r2)
+					end
+					ready(existing)
+				end))
+			end))
+		end
+		track(T.job({ "git", "-C", clone, "fetch", "origin", "+" .. pr_ref(ref) .. ":refs/heads/" .. branch }, function(out, res)
+			if not out then
+				return fail("fetch", res)
+			end
+			track(T.job({ "wt", "-C", clone, "switch", branch, "--no-cd", "--yes", "--format=json" }, function(o2, r2)
+				local v = T.decode(o2 or r2.stdout)
+				if not (v and v.path) then
+					return fail("wt switch", r2)
+				end
+				ready(v.path)
+			end))
+		end))
+	end
+
 	local function open_file()
 		local row = rows()[cursor()]
 		local f = file()
 		if not (row and row.kind == "line" and f) then
 			return
 		end
-		local root = vim.trim(vim.fn.system({ "git", "rev-parse", "--show-toplevel" }))
+		local root = worktree()
+		if not root then
+			local here = sh({ "git", "rev-parse", "--show-toplevel" })
+			local head = here and sh({ "git", "-C", here, "rev-parse", "HEAD" })
+			if not (head and pr() and head == pr().sha) then
+				return toast.show("This checkout is not the PR head; w checks it out", "yellow")
+			end
+			root = here
+		end
 		local path = root .. "/" .. f.path
-		if vim.v.shell_error ~= 0 or not vim.uv.fs_stat(path) then
+		if not vim.uv.fs_stat(path) then
 			return toast.show("File is not in this checkout", "yellow")
 		end
 		win:close()
@@ -1094,6 +1179,9 @@ function M.open(ref)
 					m.inline("  " .. (p.title or ""), hl("btext")),
 					m.inline("  " .. (p.author or ""), hl("sapphire")),
 					m.inline(("  %s ← %s"):format(p.base or "", p.head or ""), hl("mauve")),
+					m.inline(function()
+						return worktree() and ("  " .. ic(0xe725) .. " " .. branch) or ""
+					end, hl("green")),
 				}
 			end),
 			m.inline(function()
@@ -1444,6 +1532,7 @@ function M.open(ref)
 			{ "↵", "read" },
 			{ "t", "list" },
 			{ "x", "viewed" },
+			{ "w", "worktree" },
 		}),
 		toast.view(),
 	}))
@@ -1551,6 +1640,7 @@ function M.open(ref)
 			ensure_visible()
 		end,
 		o = open_file,
+		w = checkout,
 		gx = function()
 			local p = pr()
 			if p then
