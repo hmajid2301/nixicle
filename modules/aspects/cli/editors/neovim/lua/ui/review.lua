@@ -62,6 +62,18 @@ local function load(root)
 	end
 	for _, f in ipairs(files) do
 		f.lang = D.lang_for(f.path)
+		local seen = {}
+		for _, h in ipairs(f.hunks) do
+			local body = {}
+			for _, l in ipairs(h.lines) do
+				if l.sign ~= " " then
+					body[#body + 1] = l.sign .. l.text
+				end
+			end
+			local k = f.path .. ":" .. vim.fn.sha256(table.concat(body, "\n")):sub(1, 16)
+			seen[k] = (seen[k] or 0) + 1
+			h.key = seen[k] > 1 and (k .. ":" .. seen[k]) or k
+		end
 		local total = 0
 		for _, h in ipairs(f.hunks) do
 			total = total + #h.lines
@@ -208,25 +220,41 @@ function M.open(opts)
 		if not f then
 			return out
 		end
-		local by_end = {}
-		for _, c in ipairs(comments()) do
-			if c.path == f.path then
-				by_end[c.end_id] = by_end[c.end_id] or {}
-				table.insert(by_end[c.end_id], c)
-			end
-		end
+		local diff = {}
 		for hi, h in ipairs(f.hunks) do
 			if hi > 1 then
-				out[#out + 1] = { kind = "gap", id = h.key .. ":gap" }
+				diff[#diff + 1] = { kind = "gap", id = h.key .. ":gap" }
 			end
-			out[#out + 1] = { kind = "hunk", id = h.key, hunk = h }
+			diff[#diff + 1] = { kind = "hunk", id = h.key, hunk = h }
 			for li, l in ipairs(h.lines) do
-				local id = h.key .. ":" .. li
-				out[#out + 1] = { kind = "line", id = id, hunk = h, line = l }
-				for _, c in ipairs(by_end[id] or {}) do
-					out[#out + 1] = { kind = "comment", id = "c" .. c.id, comment = c }
-				end
+				diff[#diff + 1] = { kind = "line", id = h.key .. ":" .. li, hunk = h, line = l }
 			end
+		end
+		local at = {}
+		for _, c in ipairs(comments()) do
+			if c.path == f.path then
+				local best, dist = 0, math.huge
+				for i, r in ipairs(diff) do
+					if r.kind == "line" and r.line.sign == c.sign and r.line.text == c.line_text then
+						local d = math.abs(line_no(r.line) - c.no)
+						if d < dist then
+							best, dist = i, d
+						end
+					end
+				end
+				at[best] = at[best] or {}
+				table.insert(at[best], c)
+			end
+		end
+		local function attach(i)
+			for _, c in ipairs(at[i] or {}) do
+				out[#out + 1] = { kind = "comment", id = "c" .. c.id, comment = c, outdated = i == 0 }
+			end
+		end
+		attach(0)
+		for i, r in ipairs(diff) do
+			out[#out + 1] = r
+			attach(i)
 		end
 		return out
 	end)
@@ -489,17 +517,17 @@ function M.open(opts)
 		local lo, hi = range()
 		local list = rows()
 		local first, last, code = nil, nil, {}
-		local end_id
+		local last_line
 		for i = lo, hi do
 			local r = list[i]
 			if r and r.kind == "line" then
 				first = first or line_no(r.line)
 				last = line_no(r.line)
-				end_id = r.id
+				last_line = r.line
 				code[#code + 1] = r.line.sign .. r.line.text
 			end
 		end
-		if not end_id then
+		if not last_line then
 			return
 		end
 		local label = first == last and tostring(first) or (first .. "-" .. last)
@@ -541,7 +569,9 @@ function M.open(opts)
 				list2[#list2 + 1] = {
 					id = state.next_id,
 					path = f.path,
-					end_id = end_id,
+					sign = last_line.sign,
+					line_text = last_line.text,
+					no = last,
 					label = label,
 					code = code,
 					text = text,
@@ -590,13 +620,26 @@ function M.open(opts)
 	end
 
 	local function delete_comment()
-		local row = rows()[cursor()]
-		if not row then
+		local list = rows()
+		local i = cursor()
+		if not list[i] then
 			return
+		end
+		local drop = {}
+		while list[i + 1] and list[i + 1].kind == "comment" do
+			i = i + 1
+			drop[list[i].comment] = true
+		end
+		if next(drop) == nil then
+			for _, r in ipairs(list) do
+				if r.outdated then
+					drop[r.comment] = true
+				end
+			end
 		end
 		local keep, removed = {}, 0
 		for _, c in ipairs(comments()) do
-			if c.end_id == row.id then
+			if drop[c] then
 				removed = removed + 1
 			else
 				keep[#keep + 1] = c
@@ -741,6 +784,7 @@ function M.open(opts)
 				overflow_x = "hidden",
 				text_overflow = "…",
 				m.inline(ic(0xf075) .. " " .. c.label .. "  ", hl("bmauve")),
+				row.outdated and m.inline("outdated  ", hl("yellow")) or "",
 				m.inline(c.text, hl("text")),
 			})
 		end
