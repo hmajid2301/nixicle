@@ -1,6 +1,6 @@
 { inputs, ... }:
 {
-  flake-file.inputs.umbriel.url = "github:noctalia-dev/umbriel/v1.0.0";
+  flake-file.inputs.umbriel.url = "github:noctalia-dev/umbriel/v1.1.0";
 
   den.aspects.umbriel = {
     nixos = {

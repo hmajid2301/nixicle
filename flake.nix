@@ -283,7 +283,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     tuios.url = "github:Gaurav-Gosain/tuios/v0.13.3";
-    umbriel.url = "github:noctalia-dev/umbriel/v1.0.0";
+    umbriel.url = "github:noctalia-dev/umbriel/v1.1.0";
     visual-explainer = {
       url = "github:nicobailon/visual-explainer";
       flake = false;
