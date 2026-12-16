@@ -216,11 +216,11 @@
     },
     "den": {
       "locked": {
-        "lastModified": 1797321931,
-        "narHash": "sha256-pvkilTi/Rr8+t0QvE3GQNEQZ+p2yPoXeYan3P5R7FQY=",
+        "lastModified": 1797381817,
+        "narHash": "sha256-vd2r8RmGut/QE/dbhtP0oDPcrhyk1m2BW7FP5JSAwU4=",
         "owner": "denful",
         "repo": "den",
-        "rev": "712c5ceefd29954a5068817c64b5ccf2c655f041",
+        "rev": "1d8d121483f3ac31783bc3e2c49125fb9f4c35c1",
         "type": "github"
       },
       "original": {
@@ -987,11 +987,11 @@
     "glci": {
       "flake": false,
       "locked": {
-        "lastModified": 1797008329,
-        "narHash": "sha256-tReFC2Guyr+gZThcQzyu8NOQ3KcKF+0VKhhH19phV/M=",
+        "lastModified": 1797351406,
+        "narHash": "sha256-PZFgOabKDQeXUo93JV1ft5Ey9lEhdcbycnM5HZytd5A=",
         "ref": "refs/heads/main",
-        "rev": "3acb843ac6089bc1618cf8cc34b4c75aefa137ba",
-        "revCount": 1615,
+        "rev": "8f7992914e1a7b497d2ea9f0d250a2b4971fbb27",
+        "revCount": 1671,
         "type": "git",
         "url": "https://gitlab.com/gitlab-org/ci-cd/runner-tools/glci.git"
       },
@@ -1300,11 +1300,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797319809,
-        "narHash": "sha256-T/W6s4fheYYbXMl5tEBDze285vLfC+EenwV7xyW8bRU=",
+        "lastModified": 1797372053,
+        "narHash": "sha256-SnH10KmTFiuQ/Tih/PLlodIQgxmX3IPPQ4m3S61WWPA=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "e2161c597c8ffcb518c28dd47bbd16db28a7cc9c",
+        "rev": "14c7e02fed7854dc7b5deb2c146e0baa529cbc77",
         "type": "github"
       },
       "original": {
@@ -1387,7 +1387,7 @@
     "jellyfin-replaygain": {
       "flake": false,
       "locked": {
-        "lastModified": 1790265040,
+        "lastModified": 1790268640,
         "narHash": "sha256-c3E3zsPaUGP+vJhyLCdfkeOfaKJ1s99HkzbvECCSX1M=",
         "type": "tarball",
         "url": "https://github.com/SKProCH/JellyfinReplayGain/releases/download/v12.0.1.1/replay-gain_12.0.1.1.zip"
@@ -1481,11 +1481,11 @@
     "matt-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1797326484,
-        "narHash": "sha256-/aJNh5rrVPbC1J7c5/dGA9aVjj67GqoTtAAJBsYvIYE=",
+        "lastModified": 1797336643,
+        "narHash": "sha256-RnswR7dGj+dhw03kHQPl9uui7PN6b7phwArxdFLxOe4=",
         "owner": "mattpocock",
         "repo": "skills",
-        "rev": "295a2de07ad67c3a37665d2784377a030dcffac4",
+        "rev": "4cf254eb8ad1036500595515332f8b3030c25cce",
         "type": "github"
       },
       "original": {
@@ -1701,11 +1701,11 @@
         "nixpkgs": "nixpkgs_13"
       },
       "locked": {
-        "lastModified": 1797282968,
-        "narHash": "sha256-RsXfeHvnVUZ9XQQvyZPno2/OpIA8uoZCo6k/rZ9YEd0=",
+        "lastModified": 1797338853,
+        "narHash": "sha256-jWY3qgeVmPD37M263jTyQ5uQy+YU4+sWy8lB3MHtqfI=",
         "owner": "BirdeeHub",
         "repo": "nix-wrapper-modules",
-        "rev": "34433c435e5612dd8f1fdf1479cd8050950b4714",
+        "rev": "fc3e6579bb446e6bbdc8f0f11aea149e350fe8f6",
         "type": "github"
       },
       "original": {
@@ -2028,11 +2028,11 @@
     },
     "nixpkgs_15": {
       "locked": {
-        "lastModified": 1796840808,
-        "narHash": "sha256-CiN1yJeCXmymj87irCF6TEvUCqZU7dRwN0C91bQ5t/Y=",
+        "lastModified": 1797189117,
+        "narHash": "sha256-vrZ57D6py3H5lm1PIVOoIsn2MKetRMkXCz/YKuyb19A=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "a349d4b3ce421fa2a68b233bf13609665ebf0884",
+        "rev": "39b5f66b5e5b20ccd09f8bb68dfb44126068fe94",
         "type": "github"
       },
       "original": {
@@ -2070,11 +2070,11 @@
     },
     "nixpkgs_18": {
       "locked": {
-        "lastModified": 1796840808,
-        "narHash": "sha256-CiN1yJeCXmymj87irCF6TEvUCqZU7dRwN0C91bQ5t/Y=",
+        "lastModified": 1797189117,
+        "narHash": "sha256-vrZ57D6py3H5lm1PIVOoIsn2MKetRMkXCz/YKuyb19A=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "a349d4b3ce421fa2a68b233bf13609665ebf0884",
+        "rev": "39b5f66b5e5b20ccd09f8bb68dfb44126068fe94",
         "type": "github"
       },
       "original": {
@@ -2355,11 +2355,11 @@
     "noctalia-official-plugins": {
       "flake": false,
       "locked": {
-        "lastModified": 1796868217,
-        "narHash": "sha256-UciP/JwjtaLmFbA068uchjrnXwHeRIFeWnrGg4u97xM=",
+        "lastModified": 1797365676,
+        "narHash": "sha256-AQEHeqL1bsGZ/CZhgmmvIXBCsTBV6kz7/dUPZUHgMDI=",
         "owner": "noctalia-dev",
         "repo": "official-plugins",
-        "rev": "4d299c298adda811d188f34f139eb0aa722a4614",
+        "rev": "21e572e96396b032b1c493f3686e5c68672d4f83",
         "type": "github"
       },
       "original": {
@@ -2374,11 +2374,11 @@
         "nixpkgs": "nixpkgs_18"
       },
       "locked": {
-        "lastModified": 1797335650,
-        "narHash": "sha256-kPtHpWzRyDM6JRkKAxj+hhqtbkF+gt3NCUWGpu8KDZY=",
+        "lastModified": 1797388725,
+        "narHash": "sha256-JpFBRfjD9B9+/Ue/Z0eykbweYDmBS1PJdL7oVr9BT0k=",
         "owner": "nix-community",
         "repo": "NUR",
-        "rev": "dd979a8bdfa13d63c196133f3000cc14d0eae187",
+        "rev": "aa1bb0714cd0ccb9f205c2810af42f4ab6108e24",
         "type": "github"
       },
       "original": {
@@ -2649,11 +2649,11 @@
     "plugins-diffbandit-nvim": {
       "flake": false,
       "locked": {
-        "lastModified": 1797335672,
-        "narHash": "sha256-mAxgLKtvzcx31UJWS4Wb7dYh8OAN95iO6v9H67d8nMI=",
+        "lastModified": 1797362912,
+        "narHash": "sha256-VEpX6OQ2c9dKrNLoazJE4ws0H3mlLiCtdk/JGzPCNyc=",
         "owner": "CoreyKaylor",
         "repo": "diffbandit.nvim",
-        "rev": "d411668d6bd6b4b0087ada4f0f407d527c0a04cc",
+        "rev": "c3b3818583605a1f01a4648e6d9bdaa6a7b6dda9",
         "type": "github"
       },
       "original": {
