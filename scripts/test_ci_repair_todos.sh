@@ -16,12 +16,27 @@ case "${*: -1}" in
   */pulls/569851) printf '{"merged":%s,"merge_commit_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}\n' "$MERGED" ;;
   */compare/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)
     printf '{"status":"%s"}\n' "$STATUS" ;;
+  */repos/Up/shim/pulls/5) printf '{"merged":%s,"merge_commit_sha":"cccccccccccccccccccccccccccccccccccccccc"}\n' "$MERGED" ;;
+  */repos/Up/shim) printf '{"default_branch":"main"}\n' ;;
+  */repos/Up/shim/commits/main) printf '{"sha":"dddddddddddddddddddddddddddddddddddddddd"}\n' ;;
+  */repos/Up/shim/compare/cccccccccccccccccccccccccccccccccccccccc...9999999999999999999999999999999999999999)
+    printf '{"status":"behind"}\n' ;;
+  */repos/Up/shim/compare/cccccccccccccccccccccccccccccccccccccccc...[df]ddddddddddddddddddddddddddddddddddddddd)
+    printf '{"status":"%s"}\n' "$STATUS" ;;
   *) exit 1 ;;
 esac
 EOF
 cat > "$temp/bin/nix" <<'EOF'
 #!/usr/bin/env bash
-[ "$BUILD_FAIL" = false ]
+[ "$BUILD_FAIL" = false ] || exit 1
+case "$*" in
+  "run .#write-flake")
+    url="$(sed -n 's/^ *url = "\(.*\)";$/\1/p' inputs.nix)"
+    printf '{ inputs.shim.url = "%s"; }\n' "$url" > flake.nix
+    [ -z "${EXTRA_WRITE:-}" ] || printf '# stray\n' >> "$EXTRA_WRITE" ;;
+  "flake update shim")
+    printf '{"root":"root","nodes":{"root":{"inputs":{"shim":"shim"}},"shim":{"locked":{"type":"github","owner":"%s","repo":"shim","rev":"%s"}}}}\n' "${LOCK_OWNER:-Up}" "${LOCK_REV:-dddddddddddddddddddddddddddddddddddddddd}" > flake.lock ;;
+esac
 EOF
 chmod +x "$temp/bin/"*
 cd "$temp/repo"
@@ -158,4 +173,85 @@ rm repair/pushed
 TEST_CONFIDENCE=high TEST_COMMANDS='["nix flake update"]' bash "$temp/harness.sh"
 [ ! -f repair/pushed ] || fail 'agent commands accepted'
 cmp host.nix "$temp/original"
+
+mkdir "$temp/up"
+cd "$temp/up"
+git init -q
+cat > pkg.nix <<'EOF'
+{ pkgs, ... }: { home.packages = [
+  # TODO(upstream): pr=Up/shim#5 input=shim package=tool target=homeConfigurations."user@dell".activationPackage
+  # tool
+]; }
+EOF
+cat > inputs.nix <<'EOF'
+{
+  shim = {
+    # TODO(upstream): pr=Up/shim#5 input=shim url=github:Up/shim target=homeConfigurations."user@dell".activationPackage
+    url = "github:Fork/shim/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
+  };
+}
+EOF
+printf '{ inputs.shim.url = "github:Fork/shim/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"; }\n' > flake.nix
+printf '{"root":"root","nodes":{"root":{"inputs":{"shim":"shim"}},"shim":{"locked":{"type":"github","owner":"Up","repo":"shim","rev":"fddddddddddddddddddddddddddddddddddddddd"}}}}\n' > flake.lock
+git add .
+git -c user.name=Test -c user.email=test@example.invalid commit -qm fixture
+cp inputs.nix "$temp/inputs-original"
+sed '/# TODO(upstream)/d;s|url = .*|url = "github:Up/shim";|' inputs.nix > "$temp/inputs-restored"
+
+collect
+jq -e 'length == 2
+  and any(.[]; .kind == "package" and .file == "pkg.nix" and .replacement == "  tool\n")
+  and any(.[]; .kind == "input" and .file == "inputs.nix" and .locked_revision == "dddddddddddddddddddddddddddddddddddddddd"
+    and .replacement == "    url = \"github:Up/shim\";\n")' "$temp/candidates.json" >/dev/null || fail 'upstream markers missing'
+MERGED=false empty
+STATUS=behind empty
+cp inputs.nix flake.nix
+git add flake.nix
+collect
+jq -e 'all(.[]; .file != "flake.nix")' "$temp/candidates.json" >/dev/null || fail 'generated flake.nix collected'
+reset_repo
+sed -i 's/package=tool/package=other/' pkg.nix
+sed -i 's|url=github:Up/shim|url=github:Other/shim|' inputs.nix
+empty
+reset_repo
+sed -i 's/"owner":"Up"/"owner":"Fork"/' flake.lock
+collect
+jq -e 'all(.[]; .kind != "package")' "$temp/candidates.json" >/dev/null || fail 'package from other repo collected'
+reset_repo
+sed -i 's/Fork\/shim\/e*/Up\/shim/' inputs.nix
+collect
+jq -e 'all(.[]; .kind != "input")' "$temp/candidates.json" >/dev/null || fail 'already-upstream input collected'
+reset_repo
+
+collect
+jq '[.[] | select(.kind == "input")]' "$temp/candidates.json" > "$temp/input.json"
+cp "$temp/inputs-restored" inputs.nix
+git diff > "$temp/patch"
+bash "$helper" check-patch "$temp/input.json" "$temp/patch"
+git add inputs.nix
+bash "$helper" validate "$temp/input.json"
+grep -q 'github:Up/shim' flake.nix || fail 'flake.nix not regenerated'
+git diff --cached --name-only | sort | tr '\n' ' ' | grep -qx 'flake.lock flake.nix inputs.nix ' || fail 'relock not staged'
+reset_repo
+cp "$temp/inputs-restored" inputs.nix
+git add inputs.nix
+LOCK_OWNER=Fork reject bash "$helper" validate "$temp/input.json"
+reset_repo
+cp "$temp/inputs-restored" inputs.nix
+git add inputs.nix
+LOCK_REV=9999999999999999999999999999999999999999 reject bash "$helper" validate "$temp/input.json"
+reset_repo
+cp "$temp/inputs-restored" inputs.nix
+git add inputs.nix
+EXTRA_WRITE=pkg.nix reject bash "$helper" validate "$temp/input.json"
+reset_repo
+cp "$temp/inputs-restored" inputs.nix
+printf '# extra\n' >> pkg.nix
+git add .
+reject bash "$helper" validate "$temp/input.json"
+reset_repo
+cp "$temp/inputs-restored" inputs.nix
+git add inputs.nix
+BUILD_FAIL=true reject bash "$helper" validate "$temp/input.json"
+reset_repo
 printf 'PASS: TODO restoration regression tests\n'

@@ -84,7 +84,7 @@ jobs:
           retention-days: 7
   repair:
     needs: [eval, build]
-    if: failure() && forgejo.event_name == 'pull_request' && startsWith(forgejo.head_ref, 'renovate/')
+    if: ${{ !cancelled() && forgejo.event_name == 'pull_request' && startsWith(forgejo.head_ref, 'renovate/') }}
     runs-on: nix
     timeout-minutes: 60
     env:
