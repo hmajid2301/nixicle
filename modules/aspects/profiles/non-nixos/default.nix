@@ -5,7 +5,8 @@ _: {
       inputs.nixpkgs.follows = "nixpkgs";
     };
     pam-shim = {
-      url = "github:Cu3PO42/pam_shim";
+      # TODO(upstream): pr=Cu3PO42/pam_shim#5 input=pam-shim url=github:Cu3PO42/pam_shim target=homeConfigurations."haseebmajid@dell".activationPackage
+      url = "github:SJ-Fang23/pam_shim/cb26d42e8ef3d326abf404212bb049aa73a574bc";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };

@@ -2435,16 +2435,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1767830048,
-        "narHash": "sha256-BZBldTfFfnxWBIKL4Wak8h1WS0l2iSf3KByXTt5CjIQ=",
-        "owner": "Cu3PO42",
+        "lastModified": 1795329577,
+        "narHash": "sha256-+arjlrPeyt1C4QSTgHNMdXgreLRuBOM595ElainuC44=",
+        "owner": "SJ-Fang23",
         "repo": "pam_shim",
-        "rev": "b01fbf816165c41186bc9758b72d874e5d1aa502",
+        "rev": "cb26d42e8ef3d326abf404212bb049aa73a574bc",
         "type": "github"
       },
       "original": {
-        "owner": "Cu3PO42",
+        "owner": "SJ-Fang23",
         "repo": "pam_shim",
+        "rev": "cb26d42e8ef3d326abf404212bb049aa73a574bc",
         "type": "github"
       }
     },

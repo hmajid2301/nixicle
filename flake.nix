@@ -149,7 +149,7 @@
       flake = false;
     };
     pam-shim = {
-      url = "github:Cu3PO42/pam_shim";
+      url = "github:SJ-Fang23/pam_shim/cb26d42e8ef3d326abf404212bb049aa73a574bc";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     pauldambra-dotfiles = {
