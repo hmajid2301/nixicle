@@ -53,6 +53,10 @@
     src = extensions/terminal-title.ts;
   }
   {
+    rel = "project-skills.ts";
+    src = extensions/project-skills.ts;
+  }
+  {
     rel = "pi-claude-code";
     src = mkExtension "pi-claude-code" inputs.pi-claude-code;
   }

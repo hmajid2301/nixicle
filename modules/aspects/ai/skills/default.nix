@@ -30,10 +30,6 @@ _: {
         url = "github:pauldambra/dotfiles";
         flake = false;
       };
-      i-have-adhd = {
-        url = "github:ayghri/i-have-adhd";
-        flake = false;
-      };
       ponytail = {
         url = "github:DietrichGebert/ponytail";
         flake = false;
@@ -51,7 +47,26 @@ _: {
 
   den.aspects.skills = {
     homeManager =
-      { inputs, config, ... }:
+      {
+        inputs,
+        config,
+        lib,
+        ...
+      }:
+      let
+        slidevSkills = "${inputs.slidev-skills}/skills";
+        slidevExplicit = lib.concatMapAttrs (
+          category: _:
+          lib.mapAttrs (name: _: {
+            from = "slidev";
+            path = "${category}/${name}";
+            agents = [ "claude" ];
+            transform =
+              { original, ... }:
+              "---\npaths: [\"**/slides.md\"]\n" + lib.removePrefix "---\n" original;
+          }) (lib.filterAttrs (_: type: type == "directory") (builtins.readDir "${slidevSkills}/${category}"))
+        ) (lib.filterAttrs (_: type: type == "directory") (builtins.readDir slidevSkills));
+      in
       {
         imports = [ inputs.agent-skills.homeManagerModules.default ];
 
@@ -105,11 +120,6 @@ _: {
               subdir = "ai/skills";
             };
 
-            adhd = {
-              path = inputs.i-have-adhd;
-              subdir = "skills";
-            };
-
             ponytail = {
               path = inputs.ponytail;
               subdir = "skills";
@@ -144,13 +154,11 @@ _: {
               "matt/engineering/improve-codebase-architecture"
             ];
 
-            enableAll = [
-              "superpowers"
-              "slidev"
-            ];
+            enableAll = [ "superpowers" ];
 
-            explicit = {
+            explicit = slidevExplicit // {
               zellij = {
+                enable = config.programs.zellij.enable;
                 from = "nixicle";
                 path = "zellij";
               };
@@ -260,11 +268,6 @@ _: {
                 path = "qa-swarm";
               };
 
-              "i-have-adhd" = {
-                from = "adhd";
-                path = "i-have-adhd";
-              };
-
               mochi = {
                 from = "mochi";
                 path = "mochi";
@@ -303,6 +306,8 @@ _: {
           };
           targets.claude.enable = config.programs.claude-code.enable;
         };
+
+        xdg.dataFile."pi/project-skills/slidev".source = slidevSkills;
       };
   };
 }

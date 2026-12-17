@@ -1203,11 +1203,11 @@
         "playwright": "playwright_3"
       },
       "locked": {
-        "lastModified": 1797457005,
-        "narHash": "sha256-HXcxSwy2+ieGD3Ml1U+Ws6SBj5ohWW1EvvnwNQwKPD8=",
+        "lastModified": 1797545007,
+        "narHash": "sha256-9TPESJTfbqm0D4TTzMGKVWcH0XHjQTTUDR+Xth619Oo=",
         "ref": "refs/heads/main",
-        "rev": "2f9ef38e72b7d9c197769808381ce5e9590f640b",
-        "revCount": 514,
+        "rev": "4e7b23b9e14978ef6276327fa4213ff1c92f0232",
+        "revCount": 579,
         "type": "git",
         "url": "https://forgejo.haseebmajid.dev/hmajid2301/gothreads"
       },
@@ -1331,22 +1331,6 @@
       "original": {
         "owner": "nix-community",
         "repo": "home-manager",
-        "type": "github"
-      }
-    },
-    "i-have-adhd": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796882999,
-        "narHash": "sha256-CflypQ4xAqRdxFW9/PaPawlDcl1r80Se/qdPxitKbB8=",
-        "owner": "ayghri",
-        "repo": "i-have-adhd",
-        "rev": "658a9d0ff51e087300d864d8fa3569426337f997",
-        "type": "github"
-      },
-      "original": {
-        "owner": "ayghri",
-        "repo": "i-have-adhd",
         "type": "github"
       }
     },
@@ -3026,7 +3010,6 @@
         "herdr-nix": "herdr-nix",
         "herdr-skills": "herdr-skills",
         "home-manager": "home-manager",
-        "i-have-adhd": "i-have-adhd",
         "impermanence": "impermanence",
         "import-tree": "import-tree",
         "jellyfin-replaygain": "jellyfin-replaygain",
