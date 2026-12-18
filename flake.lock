@@ -1920,6 +1920,22 @@
         "type": "github"
       }
     },
+    "nixpkgs-pocket-id": {
+      "locked": {
+        "lastModified": 1797551437,
+        "narHash": "sha256-ywTR2yCSfuUgfO29Eek8psPKg5NGd9/v/Nxik6UJZpc=",
+        "owner": "Eschguy",
+        "repo": "nixpkgs",
+        "rev": "bf80acdde8f61bdb04bbb7de1784d3690f5a0ef8",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Eschguy",
+        "repo": "nixpkgs",
+        "rev": "bf80acdde8f61bdb04bbb7de1784d3690f5a0ef8",
+        "type": "github"
+      }
+    },
     "nixpkgs-stable": {
       "locked": {
         "lastModified": 1782847189,
@@ -3032,6 +3048,7 @@
         "nixos-facter-modules": "nixos-facter-modules",
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs_15",
+        "nixpkgs-pocket-id": "nixpkgs-pocket-id",
         "noctalia": "noctalia",
         "noctalia-community-plugins": "noctalia-community-plugins",
         "noctalia-greeter": "noctalia-greeter",

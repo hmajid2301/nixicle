@@ -1,5 +1,10 @@
-{ den, ... }:
+{ den, inputs, ... }:
 {
+  flake-file.inputs.nixpkgs-pocket-id = {
+    # TODO(upstream): pr=NixOS/nixpkgs#600960 input=nixpkgs-pocket-id url=github:NixOS/nixpkgs/nixos-unstable target=nixosConfigurations.vps.config.system.build.toplevel
+    url = "github:Eschguy/nixpkgs/bf80acdde8f61bdb04bbb7de1784d3690f5a0ef8";
+  };
+
   den.aspects.pocketid = {
     includes = [ den.aspects.postgresql ];
     persist.directories = [
@@ -14,6 +19,7 @@
       {
         config,
         lib,
+        pkgs,
         ...
       }:
       {
@@ -52,6 +58,7 @@
 
           pocket-id = {
             enable = true;
+            package = inputs.nixpkgs-pocket-id.legacyPackages.${pkgs.stdenv.hostPlatform.system}.pocket-id;
             user = "pocketid";
             group = "pocketid";
             settings = {
