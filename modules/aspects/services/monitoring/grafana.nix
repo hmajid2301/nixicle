@@ -8,11 +8,17 @@ _: {
     ];
 
     nixos =
-      { config, lib, ... }:
+      {
+        config,
+        lib,
+        pkgs,
+        ...
+      }:
       {
         services = {
           grafana = {
             enable = true;
+            declarativePlugins = [ pkgs.grafanaPlugins."grafana-lokiexplore-app" ];
             settings = {
               dashboards.default_home_dashboard_path = "${./dashboards/health/overview.json}";
               server = {
