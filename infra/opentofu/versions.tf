@@ -18,8 +18,8 @@ terraform {
 
   required_providers {
     pocketid = {
-      source  = "trozz/pocketid"
-      version = "~> 2.3"
+      source  = "pocket-id/pocketid"
+      version = "~> 3.1"
     }
     vault = {
       source  = "hashicorp/vault"
