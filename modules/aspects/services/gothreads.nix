@@ -97,6 +97,10 @@
               endpoint = "http://127.0.0.1:3900";
               region = "garage";
             };
+            extraConfig = {
+              GOTHREADS_MCP_ENABLED = "true";
+              GOTHREADS_MCP_RESOURCE_URL = "https://gothreads.${config.nixicle.domains.root}/mcp";
+            };
           };
 
           traefik.dynamicConfigOptions.http = lib.nixicle.mkTraefikService {
