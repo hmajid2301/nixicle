@@ -60,6 +60,7 @@
         };
 
         systemd.services.gothreads = {
+          environment.GOTHREADS_OTEL_LOGS_ENDPOINT = "http://127.0.0.1:3333/v1/logs";
           after = [
             "garage-bootstrap.service"
             "network-online.target"
