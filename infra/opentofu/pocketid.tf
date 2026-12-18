@@ -224,3 +224,38 @@ resource "pocketid_user" "hmajid2301" {
     pocketid_group.banterbus_admins.id,
   ]
 }
+
+resource "pocketid_api" "gothreads_mcp" {
+  name     = "GoThreads MCP"
+  resource = "https://gothreads.haseebmajid.dev/mcp"
+  permissions = {
+    "gothreads:read" = {
+      name        = "Read wardrobe"
+      description = "Read your items, outfits, calendar and wishlist."
+    }
+    "gothreads:write" = {
+      name        = "Edit wardrobe"
+      description = "Log wears, create outfits, plan your calendar, add to your wishlist and set favourites."
+    }
+  }
+}
+
+resource "pocketid_client" "gothreads_mcp" {
+  client_id  = "gothreads-mcp"
+  name       = "GoThreads MCP"
+  launch_url = "https://gothreads.haseebmajid.dev"
+  callback_urls = [
+    "http://localhost/callback",
+    "http://127.0.0.1/callback",
+    "cursor://anysphere.cursor-mcp/oauth/callback",
+  ]
+  pkce_enabled        = true
+  is_public           = true
+  allowed_user_groups = [data.pocketid_group.family.id]
+}
+
+resource "pocketid_api_client_access" "gothreads_mcp" {
+  api_id                     = pocketid_api.gothreads_mcp.id
+  client_id                  = pocketid_client.gothreads_mcp.id
+  user_delegated_permissions = ["gothreads:read", "gothreads:write"]
+}
