@@ -1203,11 +1203,11 @@
         "playwright": "playwright_3"
       },
       "locked": {
-        "lastModified": 1797627721,
-        "narHash": "sha256-p8m9SXmjj0sEMklHtnz6B73FNGVlE4XJ3gQTlkuNrdo=",
+        "lastModified": 1797673006,
+        "narHash": "sha256-SM9aAMQljBT9kaD5tzV1rPeTkLM5FQ58MnBKnSOnqIs=",
         "ref": "refs/heads/main",
-        "rev": "cf58001eb495da7161871ed982ea3647c98baca3",
-        "revCount": 603,
+        "rev": "d028cf6cab0e45a4da92cb26ce56656509db3607",
+        "revCount": 628,
         "type": "git",
         "url": "https://forgejo.haseebmajid.dev/hmajid2301/gothreads"
       },
