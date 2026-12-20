@@ -1,28 +1,14 @@
+{ den, lib, ... }:
 {
-  den,
-  lib,
-  inputs,
-  ...
-}:
-{
-  flake-file.inputs.luciole.url = "github:noctalia-dev/luciole/v1.2.0";
-
   den.aspects.commonDesktopApps = {
     includes = [
+      den.aspects.luciole
       (den.batteries.unfree [
         "keymapp"
         "firefox-bin"
         "firefox-bin-unwrapped"
       ])
     ];
-
-    nixos =
-      { pkgs, ... }:
-      {
-        xdg.portal.extraPortals = [
-          inputs.luciole.packages.${pkgs.stdenv.hostPlatform.system}.default
-        ];
-      };
 
     homeManager =
       { pkgs, config, ... }:
@@ -37,10 +23,6 @@
         };
       in
       {
-        imports = [ inputs.luciole.homeModules.default ];
-
-        programs.luciole.enable = true;
-
         xdg = {
           configFile."stylus/styles.json".source = ./_stylus.json;
           mimeApps.defaultApplications = {
