@@ -16,6 +16,14 @@
       ])
     ];
 
+    nixos =
+      { pkgs, ... }:
+      {
+        xdg.portal.extraPortals = [
+          inputs.luciole.packages.${pkgs.stdenv.hostPlatform.system}.default
+        ];
+      };
+
     homeManager =
       { pkgs, config, ... }:
       let
