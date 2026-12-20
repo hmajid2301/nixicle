@@ -109,7 +109,7 @@
       _props.cooldown-ms = 150;
       move-column-to-workspace-up._props.focus = true;
     };
-    "Mod+E".spawn = [ "nautilus" ];
+    "Mod+E".spawn = [ "luciole" ];
     "Mod+Equal".set-column-width = "+10%";
     "Mod+Escape".spawn = [
       "noctalia"

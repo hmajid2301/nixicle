@@ -45,6 +45,16 @@
               };
             };
             workspaces.back_and_forth = true;
+            window_rule = [
+              {
+                match.app_id = "^dev[.]noctalia[.]luciole-chooser$";
+                default_floating = true;
+                default_floating_size = {
+                  width = 0.6;
+                  height = 0.7;
+                };
+              }
+            ];
             layout = {
               mode = "scrolling";
               gap = 8;
@@ -110,7 +120,7 @@
                   "-show"
                   "drun"
                 ]);
-                "Mod+E" = once (spawn [ "nautilus" ]);
+                "Mod+E" = once (spawn [ "luciole" ]);
                 "Mod+Space" = once (noctalia [
                   "panel-toggle"
                   "launcher"

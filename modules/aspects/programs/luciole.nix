@@ -18,7 +18,16 @@
     homeManager = {
       imports = [ inputs.luciole.homeModules.default ];
 
-      programs.luciole.enable = true;
+      programs.luciole = {
+        enable = true;
+        settings.browser = {
+          view_mode = "grid";
+          terminal_command = "ghostty";
+          chooser_start_folder = "last";
+        };
+      };
+
+      xdg.mimeApps.defaultApplications."inode/directory" = [ "dev.noctalia.luciole.desktop" ];
     };
   };
 }
