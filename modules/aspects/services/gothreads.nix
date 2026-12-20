@@ -89,7 +89,7 @@
             extraConfig = {
               GOTHREADS_AI_BASE_URL = "https://ollama.com";
               GOTHREADS_AI_TEXT_MODEL = "glm-5.3";
-              GOTHREADS_AI_VISION_MODEL = "gemma4:31b";
+              GOTHREADS_AI_VISION_MODEL = "glm-5.4";
             };
             secretsFile = config.sops.secrets.gothreads.path;
             oauth = {
