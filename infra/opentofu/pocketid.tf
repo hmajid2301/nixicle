@@ -47,7 +47,7 @@ locals {
       callback_urls       = ["https://gothreads.haseebmajid.dev/callback"]
       pkce_enabled        = true
       is_public           = false
-      allowed_user_groups = [data.pocketid_group.family.id]
+      allowed_user_groups = null
     }
     grafana = {
       client_id           = "grafana"
