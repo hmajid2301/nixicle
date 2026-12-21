@@ -25,7 +25,7 @@
     dind = {
       id = "6465736b64696e64";
       image = "dind";
-      capacity = 2;
+      capacity = 3;
     };
     docker = {
       id = "6465736b646f636b";
