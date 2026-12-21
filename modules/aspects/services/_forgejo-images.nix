@@ -1,6 +1,7 @@
 { pkgs }:
 let
   jobUid = "2000";
+  dindCacheDir = "/var/cache/forgejo-runner-dind";
 
   baseTools = with pkgs; [
     bashInteractive
@@ -36,7 +37,14 @@ let
     mkdir -p /var/run
     setsid dockerd --host unix:///var/run/docker.sock > /tmp/dockerd.log 2>&1 < /dev/null &
     for _ in $(seq 60); do
-      docker info > /dev/null 2>&1 && exit 0
+      if docker info > /dev/null 2>&1; then
+        archive=${dindCacheDir}/images.tar
+        if [ -r "$archive" ] && [ -n "$(find "$archive" -mtime -2 -print)" ]; then
+          timeout --kill-after=5s 30s docker image load --quiet --input "$archive" \
+            || echo 'DIND image cache unavailable; using normal pulls' >&2
+        fi
+        exit 0
+      fi
       sleep 1
     done
     cat /tmp/dockerd.log
@@ -97,7 +105,7 @@ let
     };
 in
 {
-  inherit jobUid;
+  inherit jobUid dindCacheDir;
 
   nix = mkJobImage {
     name = "forgejo-nix";

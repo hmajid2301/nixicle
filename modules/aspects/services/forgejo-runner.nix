@@ -35,6 +35,14 @@
         host = config.networking.hostName;
         runners = (import ./_forgejo-runners.nix).${host};
         images = import ./_forgejo-images.nix { inherit pkgs; };
+        dindCacheImages = [
+          "postgres:18"
+          "gomicro/goose:3.26.0"
+          "dxflrs/garage:v1.3.1"
+          "alpine:3.25"
+          "ghcr.io/navikt/mock-oauth2-server:2.3.0"
+          "ghcr.io/smocker-dev/smocker:latest"
+        ];
         isVps = host == "vps";
         url = "https://forgejo.${config.nixicle.domains.root}/";
 
@@ -105,6 +113,7 @@
                   (goCacheMount "go-cache-dind")
                   "-v /var/lib/docker"
                 ]
+                ++ lib.optional (!isVps) "-v ${images.dindCacheDir}:${images.dindCacheDir}:ro"
                 ++ desktopCaps
               );
             };
@@ -117,10 +126,6 @@
         system.extraDependencies = [
           images.nix.hostTools
           images.dind.hostTools
-        ];
-
-        systemd.tmpfiles.rules = [
-          "Z /var/lib/forgejo-runner/go-cache - forgejo-ci forgejo-ci -"
         ];
 
         users = {
@@ -140,38 +145,85 @@
           }
         ) runners;
 
-        systemd.services = {
-          docker.restartIfChanged = !isVps;
-          forgejo-runner-images = {
-            description = "Load the Forgejo Actions job images";
-            restartIfChanged = !isVps;
-            after = [ "docker.service" ];
-            requires = [ "docker.service" ];
-            path = [ config.virtualisation.docker.package ];
-            serviceConfig = {
-              Type = "oneshot";
-              RemainAfterExit = true;
+        systemd = {
+          tmpfiles.rules = [
+            "Z /var/lib/forgejo-runner/go-cache - forgejo-ci forgejo-ci -"
+          ]
+          ++ lib.optional (!isVps) "d ${images.dindCacheDir} 0700 root root -";
+
+          timers.forgejo-dind-cache = lib.mkIf (!isVps) {
+            wantedBy = [ "timers.target" ];
+            timerConfig = {
+              OnBootSec = "5min";
+              OnCalendar = "daily";
+              Persistent = true;
             };
-            script = ''
-              docker load < ${images.nix}
-              docker load < ${images.dind}
-            '';
           };
-        }
-        // lib.mapAttrs' (
-          name: _:
-          let
-            deps = [
-              "forgejo-runner-images.service"
-            ]
-            ++ lib.optional isVps "forgejo-runner-register.service";
-          in
-          lib.nameValuePair "forgejo-runner-${name}" {
-            restartIfChanged = !isVps;
-            after = deps;
-            requires = deps;
+
+          services = {
+            docker.restartIfChanged = !isVps;
+            forgejo-runner-images = {
+              description = "Load the Forgejo Actions job images";
+              restartIfChanged = !isVps;
+              after = [ "docker.service" ];
+              requires = [ "docker.service" ];
+              path = [ config.virtualisation.docker.package ];
+              serviceConfig = {
+                Type = "oneshot";
+                RemainAfterExit = true;
+              };
+              script = ''
+                docker load < ${images.nix}
+                docker load < ${images.dind}
+              '';
+            };
           }
-        ) runners;
+          // lib.optionalAttrs (!isVps) {
+            forgejo-dind-cache = {
+              description = "Refresh the Forgejo DIND image archive";
+              after = [
+                "docker.service"
+                "network-online.target"
+              ];
+              requires = [ "docker.service" ];
+              wants = [ "network-online.target" ];
+              path = [ config.virtualisation.docker.package ];
+              serviceConfig = {
+                Type = "oneshot";
+                TimeoutStartSec = "15min";
+                CacheDirectory = builtins.baseNameOf images.dindCacheDir;
+                CacheDirectoryMode = "0700";
+                Nice = 10;
+                CPUWeight = 20;
+                IOWeight = 20;
+              };
+              script = ''
+                images=(${lib.escapeShellArgs dindCacheImages})
+                for image in "''${images[@]}"; do
+                  docker image pull "$image"
+                done
+                archive=$(mktemp "$CACHE_DIRECTORY/images.XXXXXX")
+                trap 'rm -f "$archive"' EXIT
+                docker image save --output "$archive" "''${images[@]}"
+                mv -f "$archive" "$CACHE_DIRECTORY/images.tar"
+              '';
+            };
+          }
+          // lib.mapAttrs' (
+            name: _:
+            let
+              deps = [
+                "forgejo-runner-images.service"
+              ]
+              ++ lib.optional isVps "forgejo-runner-register.service";
+            in
+            lib.nameValuePair "forgejo-runner-${name}" {
+              restartIfChanged = !isVps;
+              after = deps;
+              requires = deps;
+            }
+          ) runners;
+        };
 
         services.forgejo-runner.instances = lib.mapAttrs (name: runner: {
           enable = true;
