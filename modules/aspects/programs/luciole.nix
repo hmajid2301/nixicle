@@ -24,6 +24,27 @@
           view_mode = "grid";
           terminal_command = "ghostty";
           chooser_start_folder = "last";
+          thumbnail_policy = "all";
+          typing_mode = "filter";
+          always_show_status_bar = true;
+          keybinds = {
+            move_down = [
+              "Down"
+              "Alt+j"
+            ];
+            move_up = [
+              "Up"
+              "Alt+k"
+            ];
+            move_left = [
+              "Left"
+              "Alt+h"
+            ];
+            move_right = [
+              "Right"
+              "Alt+l"
+            ];
+          };
         };
       };
 
