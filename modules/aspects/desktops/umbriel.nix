@@ -47,6 +47,33 @@
             workspaces.back_and_forth = true;
             window_rule = [
               {
+                match = {
+                  app_id = "firefox$";
+                  title = "Extension.*Bitwarden";
+                };
+                default_floating = true;
+                default_floating_size_px = {
+                  width = 450;
+                  height = 650;
+                };
+              }
+              {
+                match = {
+                  app_id = "^google-chrome$";
+                  title = "[Pp]icture.in.[Pp]icture";
+                };
+                default_floating = true;
+                default_floating_size_px = {
+                  width = 480;
+                  height = 270;
+                };
+                default_position = {
+                  x = 32;
+                  y = 32;
+                  anchor = "bottom_right";
+                };
+              }
+              {
                 match.app_id = "^dev[.]noctalia[.]luciole-chooser$";
                 default_floating = true;
                 default_floating_size = {
