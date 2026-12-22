@@ -41,9 +41,18 @@ function M.setup()
 	cmd("Docker", function()
 		require("ui.docker").open()
 	end, { desc = "Open the docker manager" })
-	cmd("AgentReview", function()
-		require("ui.review").open()
-	end, { desc = "Review the working tree changes hunk by hunk" })
+	cmd("Review", function(opts)
+		if vim.trim(opts.args) ~= "" then
+			return require("ui.pr").command(opts.args)
+		end
+		vim.ui.select({ "Working Tree", "Pull Request" }, { prompt = "Review source" }, function(source)
+			if source == "Working Tree" then
+				require("ui.review").open()
+			elseif source == "Pull Request" then
+				require("ui.pr").pick()
+			end
+		end)
+	end, { nargs = "?", desc = "Review working tree changes or a pull request" })
 
 	for name, spec in pairs({
 		CI = { "ui.ci", "Open CI runs (Forgejo / GitHub)", "<leader>oc" },
@@ -64,15 +73,10 @@ function M.setup()
 		vim.keymap.set("n", spec[3], "<cmd>" .. name .. "<CR>", { desc = spec[2] })
 	end
 
-	cmd("PRReview", function(o)
-		require("ui.pr").command(o.args)
-	end, { nargs = "?", desc = "Review a pull request (Forgejo, GitHub, GitLab)" })
-
 	local map = vim.keymap.set
-	map("n", "<leader>op", "<cmd>PRReview<CR>", { desc = "Review a pull request (Forgejo, GitHub, GitLab)" })
 	map("n", "<leader>oh", "<cmd>Dashboard<CR>", { desc = "Open dashboard" })
 	map("n", "<leader>od", "<cmd>Docker<CR>", { desc = "Open docker manager" })
-	map("n", "<leader>or", "<cmd>AgentReview<CR>", { desc = "Open agent review" })
+	map("n", "<leader>or", "<cmd>Review<CR>", { desc = "Review working tree changes or a pull request" })
 end
 
 return M

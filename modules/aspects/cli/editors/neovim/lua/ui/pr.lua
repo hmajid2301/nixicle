@@ -1,5 +1,6 @@
 local m = require("mochi")
 local T = require("ui.theme")
+local V = require("ui.review_view")
 local D = require("ui.diff")
 local F = require("ui.forge")
 local A = require("ui.agent_pick")
@@ -8,13 +9,6 @@ local ic = T.ic
 local hl = T.hl
 
 local M = {}
-
-local STATUS = {
-	M = { "M", "yellow" },
-	A = { "A", "green" },
-	D = { "D", "red" },
-	R = { "R", "blue" },
-}
 
 local MAX_BODY = 12
 local STORE = vim.fn.stdpath("state") .. "/nixicle/pr-drafts.json"
@@ -164,8 +158,6 @@ local function reader(title, text)
 	end, { buffer = buf, nowait = true })
 end
 
-local current
-
 local function sh(cmd)
 	local res = vim.system(cmd, { text = true }):wait()
 	return res.code == 0 and vim.trim(res.stdout or "") or nil
@@ -174,7 +166,12 @@ end
 local function clone_of(ref)
 	local name = ref.path:match("[^/]+$")
 	local home = vim.uv.os_homedir()
-	for _, dir in ipairs({ vim.fn.getcwd(), home .. "/projects/" .. name, home .. "/Projects/" .. name, home .. "/" .. name }) do
+	for _, dir in ipairs({
+		vim.fn.getcwd(),
+		home .. "/projects/" .. name,
+		home .. "/Projects/" .. name,
+		home .. "/" .. name,
+	}) do
 		local url = vim.uv.fs_stat(dir) and sh({ "git", "-C", dir, "remote", "get-url", "origin" })
 		local o = url and F.from_remote(url)
 		if o and o.path:lower() == ref.path:lower() then
@@ -208,18 +205,14 @@ function M.open(ref)
 	if not (provider and ref.path and ref.number) then
 		return M.pick()
 	end
-	if current and current.win:valid() then
+	local view, win = V.open()
+	if not view then
 		return
 	end
 	local key = ("%s:%s#%d"):format(ref.forge, ref.path, ref.number)
 	local store = load_drafts()
 	store[key] = store[key] or { comments = {}, next_id = 1 }
 	local state = store[key]
-
-	T.setup()
-	local view, win = T.screen({ press_key = false })
-	vim.bo[win.buf].filetype = "nixpr"
-	current = { win = win }
 
 	local pr = m.signal(nil)
 	local files = m.signal(nil)
@@ -1125,18 +1118,28 @@ function M.open(ref)
 				end))
 			end))
 		end
-		track(T.job({ "git", "-C", clone, "fetch", "origin", "+" .. pr_ref(ref) .. ":refs/heads/" .. branch }, function(out, res)
-			if not out then
-				return fail("fetch", res)
-			end
-			track(T.job({ "wt", "-C", clone, "switch", branch, "--no-cd", "--yes", "--format=json" }, function(o2, r2)
-				local v = T.decode(o2 or r2.stdout)
-				if not (v and v.path) then
-					return fail("wt switch", r2)
+		track(
+			T.job(
+				{ "git", "-C", clone, "fetch", "origin", "+" .. pr_ref(ref) .. ":refs/heads/" .. branch },
+				function(out, res)
+					if not out then
+						return fail("fetch", res)
+					end
+					track(
+						T.job(
+							{ "wt", "-C", clone, "switch", branch, "--no-cd", "--yes", "--format=json" },
+							function(o2, r2)
+								local v = T.decode(o2 or r2.stdout)
+								if not (v and v.path) then
+									return fail("wt switch", r2)
+								end
+								ready(v.path)
+							end
+						)
+					)
 				end
-				ready(v.path)
-			end))
-		end))
+			)
+		)
 	end
 
 	local function open_file()
@@ -1205,77 +1208,14 @@ function M.open(ref)
 		)
 	end
 
-	local function FileList()
-		return m.block({
-			width = 34,
-			min_width = 0,
-			height = function()
-				return diff_rows() + 2
-			end,
-			border = "rounded",
-			border_style = hl("CardBorder"),
-			padding = { 0, 1 },
-			overflow = "hidden",
-			m.flex({
-				justify = "between",
-				m.inline({ m.inline(ic(0xf0219) .. " ", hl("blue")), m.inline("Files", hl("CardTitle")) }),
-				m.inline(function()
-					local n = 0
-					for _ in pairs(viewed()) do
-						n = n + 1
-					end
-					return n .. "/" .. #(files() or {}) .. " viewed"
-				end, hl("Muted")),
-			}),
-			function()
-				local out = {}
-				local counts, mine = {}, {}
-				for _, t in ipairs(threads()) do
-					counts[t.path] = (counts[t.path] or 0) + 1
-					mine[t.path] = mine[t.path] or t.draft
-				end
-				for n, f in ipairs(files() or {}) do
-					local st = STATUS[f.status] or STATUS.M
-					local on = n == fi()
-					local dir, name = f.path:match("^(.*/)([^/]+)$")
-					out[#out + 1] = m.button({
-						width = "full",
-						on_press = function()
-							goto_file(n)
-						end,
-						style = on and hl("Sel") or nil,
-						m.flex({
-							gap = 1,
-							m.inline(on and "▎" or " ", on and hl("SelBar") or nil),
-							m.inline(st[1], hl("b" .. st[2])),
-							m.block({
-								grow = 1,
-								basis = 0,
-								min_width = 0,
-								white_space = "nowrap",
-								overflow_x = "hidden",
-								text_overflow = "…",
-								m.inline(dir or "", hl("Muted")),
-								m.inline(
-									name or f.path,
-									viewed()[f.path] and hl("Done") or on and hl("btext") or hl("text")
-								),
-							}),
-							counts[f.path] and m.inline(
-								ic(0xf075) .. counts[f.path],
-								mine[f.path] and hl("bmauve") or hl("Muted")
-							) or nil,
-							m.inline(
-								viewed()[f.path] and "✓" or "○",
-								viewed()[f.path] and hl("green") or hl("Muted")
-							),
-						}),
-					})
-				end
-				return out
-			end,
-		})
-	end
+	local file_notes = m.memo(function()
+		local counts, mine = {}, {}
+		for _, t in ipairs(threads()) do
+			counts[t.path] = (counts[t.path] or 0) + 1
+			mine[t.path] = mine[t.path] or t.draft
+		end
+		return { counts = counts, mine = mine }
+	end)
 
 	local function Thread(t)
 		local border = t.ai and hl("teal")
@@ -1349,247 +1289,129 @@ function M.open(ref)
 		return m.block(props)
 	end
 
-	local function Row(item)
-		local row = item()
-		if row.kind == "gap" then
-			return m.block(" ")
-		elseif row.kind == "hunk" then
-			return T.nowrap(m, {
-				m.inline(" " .. row.hunk.header .. " ", hl("sky")),
-				m.inline(row.hunk.context or "", hl("Muted")),
-			})
-		elseif row.kind == "thread" then
-			return Thread(row.thread)
-		end
-		local l = row.line
-		local id = row.id
-		local function selected()
-			local r = rows()[cursor()]
-			return r and r.id == id
-		end
-		local function in_range()
-			if not anchor() then
-				return false
+	V.render(view, {
+		header = Header(),
+		height = function()
+			return diff_rows() + 2
+		end,
+		show_list = show_list,
+		files = files,
+		file = file,
+		file_index = fi,
+		goto_file = goto_file,
+		file_summary = function()
+			local n = 0
+			for _ in pairs(viewed()) do
+				n = n + 1
 			end
-			local lo, hi = range()
-			local i = item().idx
-			return i >= lo and i <= hi
-		end
-		local base = l.sign == "+" and hl("DiffAdd") or l.sign == "-" and hl("DiffDel") or nil
-		local has, mine = #row.threads > 0, row.mine
-		return m.flex({
-			white_space = "nowrap",
-			overflow_x = "hidden",
-			style = function()
-				if in_range() then
-					return hl("Range")
-				elseif selected() then
-					return hl("Sel")
-				end
-				return base
-			end,
-			m.inline(function()
-				return (selected() or in_range()) and "▎" or " "
-			end, function()
-				return in_range() and hl("RangeBar") or selected() and hl("SelBar") or nil
-			end),
-			m.inline(("%5s %5s"):format(l.old or "", l.new or ""), hl("Muted")),
-			m.inline(has and (" " .. ic(0xf075)) or "  ", mine and hl("mauve") or hl("sapphire")),
-			m.inline(
-				" " .. l.sign .. " ",
-				l.sign == "+" and hl("DiffAddSign") or l.sign == "-" and hl("DiffDelSign") or hl("Muted")
-			),
-			m.block({
-				grow = 1,
-				basis = 0,
-				min_width = 0,
-				overflow_x = "hidden",
-				m.code({ l.text == "" and " " or l.text, lang = row.hunk.file.lang }),
-			}),
-		})
-	end
-
-	local function DiffPane()
-		return m.block({
-			grow = 1,
-			basis = 0,
-			min_width = 0,
-			height = function()
-				return diff_rows() + 2
-			end,
-			border = "rounded",
-			border_style = hl("CardBorder"),
-			overflow = "hidden",
+			return n .. "/" .. #(files() or {}) .. " viewed"
+		end,
+		file_status = function(f)
+			local notes = file_notes()
+			local count = notes.counts[f.path]
+			return {
+				done = viewed()[f.path],
+				dim = viewed()[f.path],
+				badge = count and m.inline(ic(0xf075) .. count, hl(notes.mine[f.path] and "bmauve" or "Muted")),
+			}
+		end,
+		visible = visible,
+		rows = rows,
+		cursor_row = function()
+			return rows()[cursor()]
+		end,
+		range = function()
+			if anchor() then
+				return range()
+			end
+		end,
+		special_row = function(row)
+			return Thread(row.thread)
+		end,
+		annotation = function(row)
+			return m.inline(#row.threads > 0 and (" " .. ic(0xf075)) or "  ", hl(row.mine and "mauve" or "sapphire"))
+		end,
+		selection_hint = "c comment  s suggest",
+		diff_hints = function()
+			return {
+				m.inline(" z ", hl("KeyDim")),
+				m.inline(folded() and " unfold" or " fold", hl("Muted")),
+				m.inline("  f ", hl("KeyDim")),
+				m.inline(full() and " exit" or " fullscreen", hl("Muted")),
+			}
+		end,
+		notice = function()
+			if err() then
+				return m.block({ padding = { 1, 2 }, m.inline("✗ " .. err(), hl("red")) })
+			elseif not files() then
+				return m.block({
+					padding = { 1, 2 },
+					m.loader({ name = "dots", style = hl("mauve") }),
+					m.inline(" fetching diff", hl("Muted")),
+				})
+			elseif #files() == 0 then
+				return m.block({ padding = { 1, 2 }, m.inline("No changes to review", hl("Muted")) })
+			end
+		end,
+		footer = {
 			m.flex({
 				justify = "between",
 				padding = { 0, 1 },
 				white_space = "nowrap",
-				function()
-					local f = file()
-					if not f then
-						return ""
-					end
-					local st = STATUS[f.status] or STATUS.M
-					return T.nowrap(m, {
-						m.inline(st[1] .. " ", hl("b" .. st[2])),
-						m.inline(f.path, hl("btext")),
-						m.inline(("  +%d -%d"):format(f.adds, f.dels), hl("Muted")),
-					})
-				end,
 				m.inline(function()
-					if anchor() then
-						local lo, hi = range()
-						local n = 0
-						for i = lo, hi do
-							n = n + ((rows()[i] and rows()[i].kind == "line") and 1 or 0)
+					local open, done = 0, 0
+					for _, t in ipairs(threads()) do
+						if not t.key:match("^draft:") and not t.ai then
+							if t.resolved then
+								done = done + 1
+							else
+								open = open + 1
+							end
 						end
-						return {
-							m.inline(" VISUAL · " .. n .. " lines ", hl("bgblue")),
-							m.inline("  c comment  s suggest", hl("Muted")),
-						}
 					end
 					return {
-						m.inline(" z ", hl("KeyDim")),
-						m.inline(folded() and " unfold" or " fold", hl("Muted")),
-						m.inline("  f ", hl("KeyDim")),
-						m.inline(full() and " exit" or " fullscreen", hl("Muted")),
+						m.inline(ic(0xf086) .. " " .. open .. " open", open > 0 and hl("sapphire") or hl("Muted")),
+						m.inline("  " .. done .. " resolved  ", hl("Muted")),
+						m.inline(
+							#pending() .. " draft" .. (#pending() == 1 and "" or "s"),
+							#pending() > 0 and hl("bmauve") or hl("Muted")
+						),
 					}
 				end),
+				m.button({
+					on_press = submit,
+					m.inline(function()
+						return (" Submit review · %d "):format(#pending())
+					end, hl("NavOn")),
+					m.inline(" S ", hl("NavKeyOn")),
+				}),
 			}),
-			function()
-				if err() then
-					return m.block({ padding = { 1, 2 }, m.inline("✗ " .. err(), hl("red")) })
-				end
-				if not files() then
-					return m.block({
-						padding = { 1, 2 },
-						m.loader({ name = "dots", style = hl("mauve") }),
-						m.inline(" fetching diff", hl("Muted")),
-					})
-				end
-				local f = file()
-				if f and f.binary then
-					return m.block({ padding = { 1, 2 }, m.inline("Binary file, nothing to show", hl("Muted")) })
-				end
-				return nil
-			end,
-			m.each(visible, Row, {
-				key = function(r)
-					return r.id
-				end,
+			T.Hints(m, {
+				{ "v", "range" },
+				{ "c", "comment" },
+				{ "s", "suggest" },
+				{ "r", "reply" },
+				{ "gr", "resolve" },
+				{ "a", "ask AI" },
+				{ "Q", "hand off" },
+				{ "]c", "thread" },
+				{ "↵", "read" },
+				{ "t", "list" },
+				{ "x", "viewed" },
+				{ "w", "worktree" },
 			}),
-		})
-	end
-
-	view:render(m.block({
-		position = "relative",
-		overflow_x = "clip",
-		Header(),
-		function()
-			return m.flex({ show_list() and FileList() or nil, DiffPane() })
-		end,
-		m.flex({
-			justify = "between",
-			padding = { 0, 1 },
-			white_space = "nowrap",
-			m.inline(function()
-				local open, done = 0, 0
-				for _, t in ipairs(threads()) do
-					if not t.key:match("^draft:") and not t.ai then
-						if t.resolved then
-							done = done + 1
-						else
-							open = open + 1
-						end
-					end
-				end
-				return {
-					m.inline(ic(0xf086) .. " " .. open .. " open", open > 0 and hl("sapphire") or hl("Muted")),
-					m.inline("  " .. done .. " resolved  ", hl("Muted")),
-					m.inline(
-						#pending() .. " draft" .. (#pending() == 1 and "" or "s"),
-						#pending() > 0 and hl("bmauve") or hl("Muted")
-					),
-				}
-			end),
-			m.button({
-				on_press = submit,
-				m.inline(function()
-					return (" Submit review · %d "):format(#pending())
-				end, hl("NavOn")),
-				m.inline(" S ", hl("NavKeyOn")),
-			}),
-		}),
-		T.Hints(m, {
-			{ "v", "range" },
-			{ "c", "comment" },
-			{ "s", "suggest" },
-			{ "r", "reply" },
-			{ "gr", "resolve" },
-			{ "a", "ask AI" },
-			{ "Q", "hand off" },
-			{ "]c", "thread" },
-			{ "↵", "read" },
-			{ "t", "list" },
-			{ "x", "viewed" },
-			{ "w", "worktree" },
-		}),
-		toast.view(),
-	}))
+		},
+		toast = toast.view(),
+	})
 
 	load()
 
-	local function map(lhs, fn)
-		win:map("n", lhs, fn, { nowait = true })
-	end
 	local keys = {
-		j = function()
-			move(1)
-		end,
-		k = function()
-			move(-1)
-		end,
-		["<Down>"] = function()
-			move(1)
-		end,
-		["<Up>"] = function()
-			move(-1)
-		end,
-		["<C-d>"] = function()
-			move(math.floor(diff_rows() / 2))
-		end,
-		["<C-u>"] = function()
-			move(-math.floor(diff_rows() / 2))
-		end,
-		gg = function()
-			set_cursor(first_line(1, 1))
-		end,
-		G = function()
-			set_cursor(first_line(#rows(), -1))
-		end,
-		["]h"] = function()
-			next_hunk(1)
-		end,
-		["[h"] = function()
-			next_hunk(-1)
-		end,
 		["]c"] = function()
 			next_thread(1)
 		end,
 		["[c"] = function()
 			next_thread(-1)
-		end,
-		["]f"] = function()
-			goto_file(fi() + 1)
-		end,
-		["[f"] = function()
-			goto_file(fi() - 1)
-		end,
-		["<Tab>"] = function()
-			goto_file(fi() + 1)
-		end,
-		["<S-Tab>"] = function()
-			goto_file(fi() - 1)
 		end,
 		x = function()
 			local f = file()
@@ -1669,28 +1491,37 @@ function M.open(ref)
 			win:close()
 		end,
 	}
-	for lhs, fn in pairs(keys) do
-		map(lhs, fn)
-	end
+	V.bind(win, {
+		move = move,
+		scroll = function(dir)
+			move(dir * math.floor(diff_rows() / 2))
+		end,
+		edge = function(dir)
+			set_cursor(first_line(dir == 1 and 1 or #rows(), dir))
+		end,
+		hunk = next_hunk,
+		file = function(dir)
+			goto_file(fi() + dir)
+		end,
+	}, keys)
 	win:on("WinClosed", function()
 		toast.close()
 		for _, h in ipairs(handles) do
 			pcall(h.kill, h, 15)
 		end
-		current = nil
 	end, { win = true })
 	return view
 end
 
 function M.pick()
 	T.setup()
-	vim.notify("PRReview: fetching pull requests…")
+	vim.notify("Review: fetching pull requests…")
 	F.list_all(function(list, errs)
 		for _, e in ipairs(errs) do
-			vim.notify("PRReview: " .. e, vim.log.levels.WARN)
+			vim.notify("Review: " .. e, vim.log.levels.WARN)
 		end
 		if #list == 0 then
-			return vim.notify("PRReview: no open pull requests", vim.log.levels.WARN)
+			return vim.notify("Review: no open pull requests", vim.log.levels.WARN)
 		end
 		local items = {}
 		for _, p in ipairs(list) do

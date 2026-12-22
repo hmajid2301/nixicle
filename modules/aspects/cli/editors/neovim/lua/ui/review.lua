@@ -1,5 +1,6 @@
 local m = require("mochi")
 local T = require("ui.theme")
+local V = require("ui.review_view")
 local D = require("ui.diff")
 local A = require("ui.agent_pick")
 
@@ -147,16 +148,11 @@ local function markdown(root, files, state)
 	return table.concat(out, "\n")
 end
 
-local current
-
 function M.open(opts)
 	opts = opts or {}
-	if current and current.win:valid() then
-		return
-	end
 	local ok_root, root_out = git(opts.cwd or vim.fn.getcwd(), { "rev-parse", "--show-toplevel" })
 	if not ok_root then
-		vim.notify("AgentReview: not inside a git repository", vim.log.levels.WARN)
+		vim.notify("Review: not inside a git repository", vim.log.levels.WARN)
 		return
 	end
 	local root = vim.trim(root_out)
@@ -165,10 +161,10 @@ function M.open(opts)
 	store[root] = store[root] or { marks = {}, comments = {}, next_id = 1, file = 1 }
 	local state = store[root]
 
-	T.setup()
-	local view, win = T.screen({ press_key = false })
-	vim.bo[win.buf].filetype = "nixreview"
-	current = { win = win }
+	local view, win = V.open()
+	if not view then
+		return
+	end
 
 	local files = m.signal({})
 	local staged = m.signal(0)
@@ -256,6 +252,9 @@ function M.open(opts)
 		for i, r in ipairs(diff) do
 			out[#out + 1] = r
 			attach(i)
+		end
+		for i, r in ipairs(out) do
+			r.idx = i
 		end
 		return out
 	end)
@@ -762,14 +761,6 @@ function M.open(opts)
 		end)
 	end
 
-	local STATUS = {
-		M = { "M", "yellow" },
-		A = { "A", "green" },
-		D = { "D", "red" },
-		R = { "R", "blue" },
-		["?"] = { "U", "green" },
-	}
-
 	local function Badge(h)
 		return m.inline(function()
 			local s = marks()[h.key]
@@ -782,221 +773,21 @@ function M.open(opts)
 		end)
 	end
 
-	local function Row(item)
-		local row = item()
-		if row.kind == "gap" then
-			return m.block(" ")
-		elseif row.kind == "hunk" then
-			local h = row.hunk
-			return m.flex({
-				justify = "between",
-				white_space = "nowrap",
-				overflow_x = "hidden",
-				T.nowrap(m, {
-					m.inline(" " .. h.header .. " ", hl("sky")),
-					m.inline(h.context or "", hl("Muted")),
-				}),
-				Badge(h),
-			})
-		elseif row.kind == "comment" then
-			local c = row.comment
-			return m.block({
-				margin_left = 12,
-				margin_right = 2,
-				border = "rounded",
-				border_style = hl("CommentBorder"),
-				style = hl("Comment"),
-				padding = { 0, 1 },
-				white_space = "nowrap",
-				overflow_x = "hidden",
-				text_overflow = "…",
-				m.inline(ic(0xf075) .. " " .. c.label .. "  ", hl("bmauve")),
-				row.outdated and m.inline("outdated  ", hl("yellow")) or "",
-				m.inline(c.text, hl("text")),
-			})
-		end
-		local l, h = row.line, row.hunk
-		local f = h.file
-		local id = row.id
-		local function index()
-			for i = scroll(), #rows() do
-				if rows()[i].id == id then
-					return i
-				end
-			end
-			return -1
-		end
-		local function selected()
-			return rows()[cursor()] and rows()[cursor()].id == id
-		end
-		local function in_range()
-			if not anchor() then
-				return false
-			end
-			local i = index()
-			local lo, hi = range()
-			return i >= lo and i <= hi
-		end
-		local base = l.sign == "+" and hl("DiffAdd") or l.sign == "-" and hl("DiffDel") or nil
-		local sign_hl = l.sign == "+" and hl("DiffAddSign") or l.sign == "-" and hl("DiffDelSign") or hl("Muted")
-		return m.flex({
+	local function comment_row(row)
+		local c = row.comment
+		return m.block({
+			margin_left = 12,
+			margin_right = 2,
+			border = "rounded",
+			border_style = hl("CommentBorder"),
+			style = hl("Comment"),
+			padding = { 0, 1 },
 			white_space = "nowrap",
 			overflow_x = "hidden",
-			style = function()
-				if in_range() then
-					return hl("Range")
-				elseif selected() then
-					return hl("Sel")
-				end
-				return base
-			end,
-			m.inline(function()
-				return (selected() or in_range()) and "▎" or " "
-			end, function()
-				return in_range() and hl("RangeBar") or selected() and hl("SelBar") or nil
-			end),
-			m.inline(("%5s %5s "):format(l.old or "", l.new or ""), function()
-				return marks()[h.key] == "rejected" and hl("Dim") or hl("Muted")
-			end),
-			m.inline(" " .. l.sign .. " ", sign_hl),
-			m.block({
-				grow = 1,
-				basis = 0,
-				min_width = 0,
-				overflow_x = "hidden",
-				style = function()
-					return marks()[h.key] == "rejected" and hl("Done") or nil
-				end,
-				m.code({ l.text == "" and " " or l.text, lang = f.lang }),
-			}),
-		})
-	end
-
-	local function FileList()
-		return m.block({
-			width = 34,
-			min_width = 0,
-			height = body_rows,
-			border = "rounded",
-			border_style = hl("CardBorder"),
-			padding = { 0, 1 },
-			overflow = "hidden",
-			m.flex({
-				justify = "between",
-				m.inline({ m.inline(ic(0xf0219) .. " ", hl("blue")), m.inline("Files", hl("CardTitle")) }),
-				m.inline(function()
-					return #files() .. " changed"
-				end, hl("Muted")),
-			}),
-			function()
-				local out = {}
-				local mk = marks()
-				for n, f in ipairs(files()) do
-					local st = STATUS[f.status] or STATUS.M
-					local done = 0
-					for _, h in ipairs(f.hunks) do
-						done = done + (mk[h.key] and 1 or 0)
-					end
-					local glyph = #f.hunks > 0 and done == #f.hunks and "✓" or done > 0 and "◐" or "○"
-					local on = n == fi()
-					local dir, base = f.path:match("^(.*/)([^/]+)$")
-					out[#out + 1] = m.button({
-						width = "full",
-						on_press = function()
-							goto_file(n)
-						end,
-						style = on and hl("Sel") or nil,
-						m.flex({
-							gap = 1,
-							m.inline(on and "▎" or " ", on and hl("SelBar") or nil),
-							m.inline(st[1], hl("b" .. st[2])),
-							m.block({
-								grow = 1,
-								basis = 0,
-								min_width = 0,
-								white_space = "nowrap",
-								overflow_x = "hidden",
-								text_overflow = "…",
-								m.inline(dir or "", hl("Muted")),
-								m.inline(base or f.path, on and hl("btext") or hl("text")),
-							}),
-							m.inline(glyph, glyph == "✓" and hl("green") or hl("Muted")),
-						}),
-					})
-					out[#out + 1] = m.flex({
-						padding_left = 4,
-						gap = 1,
-						m.inline("+" .. f.adds, hl("green")),
-						m.inline("-" .. f.dels, hl("red")),
-						m.inline(#f.hunks .. " hunk" .. (#f.hunks == 1 and "" or "s"), hl("Dim")),
-					})
-				end
-				return out
-			end,
-		})
-	end
-
-	local function DiffPane()
-		return m.block({
-			grow = 1,
-			basis = 0,
-			min_width = 0,
-			height = body_rows,
-			border = "rounded",
-			border_style = hl("CardBorder"),
-			overflow = "hidden",
-			m.flex({
-				justify = "between",
-				padding = { 0, 1 },
-				white_space = "nowrap",
-				m.block({
-					grow = 1,
-					basis = 0,
-					min_width = 0,
-					white_space = "nowrap",
-					overflow_x = "hidden",
-					text_overflow = "…",
-					function()
-						local f = file()
-						if not f then
-							return ""
-						end
-						local st = STATUS[f.status] or STATUS.M
-						return {
-							m.inline(st[1] .. " ", hl("b" .. st[2])),
-							m.inline(f.path, hl("btext")),
-							m.inline(("  +%d -%d"):format(f.adds, f.dels), hl("Muted")),
-							f.truncated and m.inline("  truncated", hl("yellow")) or nil,
-						}
-					end,
-				}),
-				m.inline(function()
-					if anchor() then
-						local lo, hi = range()
-						local n = 0
-						for i = lo, hi do
-							n = n + ((rows()[i] and rows()[i].kind == "line") and 1 or 0)
-						end
-						return {
-							m.inline(" VISUAL · " .. n .. " lines ", hl("bgblue")),
-							m.inline("  c comment", hl("Muted")),
-						}
-					end
-					return { m.inline(" f ", hl("KeyDim")), m.inline(full() and " exit" or " fullscreen", hl("Muted")) }
-				end),
-			}),
-			function()
-				local f = file()
-				if f and f.binary then
-					return m.block({ padding = { 1, 2 }, m.inline("Binary file, nothing to show", hl("Muted")) })
-				end
-				return nil
-			end,
-			m.each(visible, Row, {
-				key = function(r)
-					return r.id
-				end,
-			}),
+			text_overflow = "…",
+			m.inline(ic(0xf075) .. " " .. c.label .. "  ", hl("bmauve")),
+			row.outdated and m.inline("outdated  ", hl("yellow")) or "",
+			m.inline(c.text, hl("text")),
 		})
 	end
 
@@ -1013,7 +804,7 @@ function M.open(opts)
 				white_space = "nowrap",
 				overflow_x = "hidden",
 				text_overflow = "…",
-				m.inline(" " .. ic(0xf06a9) .. " Agent review ", hl("bgmauve")),
+				m.inline(" " .. ic(0xf06a9) .. " Review · Working Tree ", hl("bgmauve")),
 				m.inline("  " .. vim.fs.basename(root), hl("btext")),
 				m.inline("  " .. ic(0xe725) .. " " .. branch, hl("mauve")),
 				m.inline(function()
@@ -1114,31 +905,62 @@ function M.open(opts)
 		})
 	end
 
-	local function Empty()
-		return m.flex({
-			direction = "column",
-			justify = "center",
-			align = "center",
-			height = body_rows,
-			m.block({ ic(0xf05e0), style = hl("bgreen") }),
-			m.block({ "No changes to review", style = hl("btext"), margin_top = 1 }),
-			m.block({ vim.fs.basename(root) .. " has a clean working tree", style = hl("Muted") }),
-		})
-	end
-
-	view:render(m.block({
-		position = "relative",
-		overflow_x = "clip",
-		Header(),
-		function()
-			if #files() == 0 then
-				return Empty()
-			end
-			local show_list = not full() and view:columns() >= 100
-			return m.flex({ gap = 0, show_list and FileList() or nil, DiffPane() })
+	V.render(view, {
+		header = Header(),
+		footer = { Footer() },
+		height = body_rows,
+		show_list = function()
+			return #files() > 0 and not full() and view:columns() >= 100
 		end,
-		Footer(),
-		m.show(function()
+		files = files,
+		file = file,
+		file_index = fi,
+		goto_file = goto_file,
+		file_summary = function()
+			return #files() .. " changed"
+		end,
+		file_status = function(f)
+			local done = 0
+			for _, h in ipairs(f.hunks) do
+				done = done + (marks()[h.key] and 1 or 0)
+			end
+			return {
+				done = #f.hunks > 0 and done == #f.hunks,
+				partial = done > 0,
+				details = m.flex({
+					padding_left = 4,
+					gap = 1,
+					m.inline("+" .. f.adds, hl("green")),
+					m.inline("-" .. f.dels, hl("red")),
+					m.inline(#f.hunks .. " hunks", hl("Dim")),
+				}),
+			}
+		end,
+		visible = visible,
+		rows = rows,
+		cursor_row = function()
+			return rows()[cursor()]
+		end,
+		range = function()
+			if anchor() then
+				return range()
+			end
+		end,
+		special_row = comment_row,
+		hunk_badge = Badge,
+		dim_line = function(row)
+			return marks()[row.hunk.key] == "rejected"
+		end,
+		selection_hint = "c comment",
+		diff_hints = function()
+			return { m.inline(" f ", hl("KeyDim")), m.inline(full() and " exit" or " fullscreen", hl("Muted")) }
+		end,
+		notice = function()
+			if #files() == 0 then
+				return m.block({ padding = { 1, 2 }, m.inline("No changes to review", hl("Muted")) })
+			end
+		end,
+		toast = m.show(function()
 			return toast() ~= nil
 		end, function()
 			return m.block({
@@ -1153,55 +975,14 @@ function M.open(opts)
 				m.inline(toast()[1], hl("b" .. toast()[2])),
 			})
 		end),
-	}))
+	})
 
 	reload()
 
+	local actions = {}
 	local function map(lhs, fn)
-		win:map("n", lhs, fn, { nowait = true })
+		actions[lhs] = fn
 	end
-	map("j", function()
-		move(1)
-	end)
-	map("k", function()
-		move(-1)
-	end)
-	map("<Down>", function()
-		move(1)
-	end)
-	map("<Up>", function()
-		move(-1)
-	end)
-	map("<C-d>", function()
-		move(math.floor(diff_rows() / 2))
-	end)
-	map("<C-u>", function()
-		move(-math.floor(diff_rows() / 2))
-	end)
-	map("gg", function()
-		set_cursor(first_line(1, 1))
-	end)
-	map("G", function()
-		set_cursor(first_line(#rows(), -1))
-	end)
-	map("]h", function()
-		next_hunk(1)
-	end)
-	map("[h", function()
-		next_hunk(-1)
-	end)
-	map("]f", function()
-		goto_file(fi() + 1)
-	end)
-	map("[f", function()
-		goto_file(fi() - 1)
-	end)
-	map("<Tab>", function()
-		goto_file(fi() + 1)
-	end)
-	map("<S-Tab>", function()
-		goto_file(fi() - 1)
-	end)
 	map("y", function()
 		mark("accepted")
 	end)
@@ -1261,12 +1042,25 @@ function M.open(opts)
 		win:close()
 	end)
 
+	V.bind(win, {
+		move = move,
+		scroll = function(dir)
+			move(dir * math.floor(diff_rows() / 2))
+		end,
+		edge = function(dir)
+			set_cursor(first_line(dir == 1 and 1 or #rows(), dir))
+		end,
+		hunk = next_hunk,
+		file = function(dir)
+			goto_file(fi() + dir)
+		end,
+	}, actions)
+
 	win:on("WinClosed", function()
 		if toast_timer and not toast_timer:is_closing() then
 			toast_timer:stop()
 			toast_timer:close()
 		end
-		current = nil
 	end, { win = true })
 	return view
 end
