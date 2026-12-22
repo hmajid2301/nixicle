@@ -56,16 +56,9 @@ function M.setup()
 
 	for name, spec in pairs({
 		CI = { "ui.ci", "Open CI runs (Forgejo / GitHub)", "<leader>oc" },
-		Agents = { "ui.agents", "Open the herdr agent board", "<leader>oa" },
 		Deploy = { "ui.deploy", "Open the deploy screen", "<leader>ol" },
-		Notes = { "ui.notes", "Open the notes start page", "<leader>on" },
-		Tests = { "ui.tests", "Open the neotest board", "<leader>ot" },
 		Worktrees = { "ui.worktrees", "Open the worktree manager", "<leader>ow" },
-		Tuios = { "ui.tuios", "Open the tuios session board", "<leader>os" },
 		TofuPlan = { "ui.tofu", "Open the OpenTofu plan viewer", "<leader>oi" },
-		Inbox = { "ui.inbox", "Open the tuios inbox", "<leader>ob" },
-		Tasks = { "ui.tasks", "Open the tuios task board", "<leader>ok" },
-		Rebuild = { "ui.rebuild", "Open the rebuild screen", "<leader>ou" },
 	}) do
 		cmd(name, function()
 			require(spec[1]).open()
