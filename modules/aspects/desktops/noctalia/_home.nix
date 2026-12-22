@@ -13,6 +13,7 @@ let
     ln -s ${inputs.noctalia-community-plugins}/phone-connect $out/phone-connect
     ln -s ${inputs.noctalia-community-plugins}/battery-power-management $out/battery-power-management
     ln -s ${inputs.noctalia-official-plugins}/bitwarden $out/bitwarden
+    ln -s ${./_plugins/glyph-workspaces} $out/glyph-workspaces
   '';
 in
 {
@@ -86,7 +87,7 @@ in
         bar.main = {
           margin_edge = 8;
           margin_ends = 8;
-          start = [ "taskbar" ];
+          start = [ "glyph_workspaces" ];
           center = [
             "clock"
             "caffeine"
@@ -107,14 +108,7 @@ in
           ];
         };
         widget = {
-          taskbar = {
-            group_by_workspace = true;
-            label_source = "id";
-            group_single_icon_per_app = true;
-            hide_empty_workspaces = true;
-            workspace_label_placement = "inside";
-            prefer_symbolic_icons = true;
-          };
+          glyph_workspaces.type = "nixicle/glyph-workspaces:workspaces";
           clock.format = "{:%H:%M:%S %a, %b %d}";
           notifications.hide_when_no_unread = true;
           network.show_label = false;
@@ -140,6 +134,7 @@ in
           enabled = [
             "raycursive/niri-displays"
             "noctalia/bitwarden"
+            "nixicle/glyph-workspaces"
             "icefish/phone-connect"
             "piero-93/battery-power-management"
           ];

@@ -1,0 +1,11 @@
+id          = "nixicle/glyph-workspaces"
+name        = "Glyph Workspaces"
+version     = "1.0.0"
+plugin_api  = 54
+author      = "nixicle"
+description = "Workspace pills with Nerd Font app glyphs, for niri and Umbriel."
+tags        = ["bar", "niri", "umbriel"]
+
+[[widget]]
+id    = "workspaces"
+entry = "widget.luau"
