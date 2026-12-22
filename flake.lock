@@ -429,6 +429,22 @@
     "flake-compat_7": {
       "flake": false,
       "locked": {
+        "lastModified": 1767039857,
+        "narHash": "sha256-vNpUSpF5Nuw8xvDLj2KCwwksIbjua2LZCqhV1LNRDns=",
+        "owner": "NixOS",
+        "repo": "flake-compat",
+        "rev": "5edf11c44bc78a0d334f6334cdaf7d60d732daab",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "flake-compat",
+        "type": "github"
+      }
+    },
+    "flake-compat_8": {
+      "flake": false,
+      "locked": {
         "lastModified": 1761640442,
         "narHash": "sha256-AtrEP6Jmdvrqiv4x2xa5mrtaIp3OEe8uBYCDZDS+hu8=",
         "owner": "nix-community",
@@ -932,7 +948,29 @@
     },
     "git-hooks_2": {
       "inputs": {
-        "flake-compat": "flake-compat_5",
+        "flake-compat": "flake-compat_4",
+        "nixpkgs": [
+          "gothreads",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796777749,
+        "narHash": "sha256-qcyNjaO/v0malsq7dh6Q8xyRVg1Q5GuRKPokD8iQVCM=",
+        "owner": "cachix",
+        "repo": "git-hooks.nix",
+        "rev": "98ad280009bf252197b1ea9f47830b1792c48659",
+        "type": "github"
+      },
+      "original": {
+        "owner": "cachix",
+        "repo": "git-hooks.nix",
+        "type": "github"
+      }
+    },
+    "git-hooks_3": {
+      "inputs": {
+        "flake-compat": "flake-compat_6",
         "nixpkgs": "nixpkgs_9"
       },
       "locked": {
@@ -949,9 +987,9 @@
         "type": "github"
       }
     },
-    "git-hooks_3": {
+    "git-hooks_4": {
       "inputs": {
-        "flake-compat": "flake-compat_6",
+        "flake-compat": "flake-compat_7",
         "nixpkgs": "nixpkgs_20"
       },
       "locked": {
@@ -1196,6 +1234,7 @@
     "gothreads": {
       "inputs": {
         "flake-utils": "flake-utils_5",
+        "git-hooks": "git-hooks_2",
         "gomod2nix": "gomod2nix_3",
         "nixpkgs": [
           "nixpkgs"
@@ -1203,11 +1242,11 @@
         "playwright": "playwright_3"
       },
       "locked": {
-        "lastModified": 1797872123,
-        "narHash": "sha256-UAQIOWFDYxgZYL+zKbN4Tt5VjWpxQsv1i5e5Di+VvRI=",
+        "lastModified": 1797936825,
+        "narHash": "sha256-53pO6nMwnNkHdMglATqpyR9gyUQ82+/buvY/Y2wyszI=",
         "ref": "refs/heads/main",
-        "rev": "5db9461e69c181328722f11d7e1f351eb632a092",
-        "revCount": 707,
+        "rev": "da77ec000f209257d3c75b286cb562fce4a0f846",
+        "revCount": 725,
         "type": "git",
         "url": "https://forgejo.haseebmajid.dev/hmajid2301/gothreads"
       },
@@ -1422,7 +1461,7 @@
     "lettucego": {
       "inputs": {
         "flake-utils": "flake-utils_9",
-        "git-hooks": "git-hooks_2",
+        "git-hooks": "git-hooks_3",
         "gomod2nix": "gomod2nix_5",
         "nixpkgs": [
           "nixpkgs"
@@ -2985,7 +3024,7 @@
     },
     "pre-commit": {
       "inputs": {
-        "flake-compat": "flake-compat_4",
+        "flake-compat": "flake-compat_5",
         "nixpkgs": [
           "lanzaboote",
           "nixpkgs"
@@ -3179,7 +3218,7 @@
       "inputs": {
         "blog": "blog",
         "flake-utils": "flake-utils_13",
-        "git-hooks": "git-hooks_3",
+        "git-hooks": "git-hooks_4",
         "gomod2nix": "gomod2nix_6",
         "nixpkgs": [
           "nixpkgs"
@@ -3675,7 +3714,7 @@
     "tuios_2": {
       "inputs": {
         "devshell": "devshell",
-        "flake-compat": "flake-compat_7",
+        "flake-compat": "flake-compat_8",
         "flake-parts": "flake-parts_6",
         "flake-root": "flake-root",
         "git-hooks-nix": "git-hooks-nix_2",
