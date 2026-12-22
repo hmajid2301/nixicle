@@ -215,14 +215,24 @@
               style = "segmented";
               active_underline = false;
               number_glyphs = lib.genList (_: "") 9;
-              cap_colors = [ colors.base07 ];
+              cap_colors = with colors; [
+                base07
+                base0E
+                base0C
+                base09
+                base0D
+                base0B
+                base0A
+                base0F
+                base08
+              ];
               inactive_cap_dim = 45;
               icon_colors = {
                 "󰚩" = colors.base0B;
                 "" = colors.base0D;
                 "" = colors.base0C;
                 "" = colors.base09;
-                "" = colors.base09;
+                "" = colors.base0E;
                 "" = colors.base0A;
               };
             };
