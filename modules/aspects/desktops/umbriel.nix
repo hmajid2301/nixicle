@@ -45,6 +45,11 @@
               };
             };
             workspaces.back_and_forth = true;
+            appearance.prefer_no_csd = true;
+            colors.border = with config.lib.stylix.colors.withHashtag; {
+              focused = base07;
+              unfocused = base03;
+            };
             window_rule = [
               {
                 match = {
