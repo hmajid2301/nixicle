@@ -11,18 +11,27 @@ on:
         description: Restart Forgejo and its runners on the VPS after deploying
         type: boolean
         default: false
+  pull_request_target:
+    types: [closed]
 concurrency:
-  group: deploy-${{ inputs.host }}
+  group: deploy-${{ inputs.host || (contains(forgejo.event.pull_request.labels.*.name, 'deploy/nas') && 'nas' || 'vps') }}
   cancel-in-progress: false
 env:
   NIX_CONFIG: access-tokens = github.com=${{ secrets.GH_TOKEN }}
 jobs:
   deploy:
-    if: forgejo.ref == 'refs/heads/main'
-    runs-on: ${{ inputs.host == 'vps' && 'nix' || 'deploy' }}
+    if: >-
+      (forgejo.event_name == 'workflow_dispatch' && forgejo.ref == 'refs/heads/main') ||
+      (forgejo.event_name == 'pull_request_target' && forgejo.event.pull_request.merged &&
+       forgejo.base_ref == 'main' && (
+         contains(forgejo.event.pull_request.labels.*.name, 'deploy/vps') ||
+         contains(forgejo.event.pull_request.labels.*.name, 'deploy/nas')))
+    runs-on: ${{ (inputs.host || (contains(forgejo.event.pull_request.labels.*.name, 'deploy/nas') && 'nas' || 'vps')) == 'vps' && 'nix' || 'deploy' }}
     timeout-minutes: 60
     steps:
       - uses: https://data.forgejo.org/actions/checkout@v7
+        with:
+          ref: main
       - name: Configure Git access
         env:
           NIXICLE_ASSETS_TOKEN: ${{ secrets.NIXICLE_ASSETS_TOKEN }}
@@ -44,7 +53,7 @@ jobs:
           KNOWN
       - name: Deploy
         env:
-          HOST: ${{ inputs.host }}
+          HOST: ${{ inputs.host || (contains(forgejo.event.pull_request.labels.*.name, 'deploy/nas') && 'nas' || 'vps') }}
         run: |
           case "$HOST" in
             vps)
