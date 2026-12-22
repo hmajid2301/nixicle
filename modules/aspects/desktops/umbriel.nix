@@ -96,7 +96,25 @@
                 center_focused = "never";
               };
             };
-            output.eDP-1.scale = config.nixicle.desktop.niri.internalDisplayScale or 1.0;
+            output =
+              lib.genAttrs
+                [
+                  "eDP-1"
+                  "DP-1"
+                  "DP-2"
+                  "DP-3"
+                  "HDMI-A-1"
+                  "HDMI-A-2"
+                ]
+                (_: {
+                  workspaces = "global";
+                })
+              // {
+                eDP-1 = {
+                  workspaces = "global";
+                  scale = config.nixicle.desktop.niri.internalDisplayScale or 1.0;
+                };
+              };
             keybinds =
               let
                 spawn = args: "spawn ${lib.escapeShellArgs args}";
@@ -129,9 +147,9 @@
                       ws = toString n;
                     in
                     [
-                      (lib.nameValuePair "Mod+${key}" "workspace-switch ${ws}")
-                      (lib.nameValuePair "Mod+Shift+${key}" "window-move-to-workspace-silent ${ws}")
-                      (lib.nameValuePair "Mod+Ctrl+Shift+${key}" "column-move-to-workspace ${ws}")
+                      (lib.nameValuePair "Mod+${key}" "workspace-switch ${ws} --create")
+                      (lib.nameValuePair "Mod+Shift+${key}" "window-move-to-workspace-silent ${ws} --create")
+                      (lib.nameValuePair "Mod+Ctrl+Shift+${key}" "column-move-to-workspace ${ws} --create")
                     ]
                   ) (lib.range 1 10)
                 );
