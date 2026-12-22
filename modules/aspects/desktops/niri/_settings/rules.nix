@@ -53,12 +53,6 @@
           }
           {
             match._props = {
-              app-id = "^google-chrome$";
-              title = "^$";
-            };
-          }
-          {
-            match._props = {
               app-id = "^firefox$";
               title = ".*PayPal.*";
             };
@@ -101,24 +95,6 @@
           }
           {
             match._props = {
-              app-id = "^firefox$";
-              title = ".*Bitwarden.*";
-            };
-          }
-          {
-            match._props = {
-              app-id = "^org.mozilla.firefox$";
-              title = ".*Bitwarden.*";
-            };
-          }
-          {
-            match._props = {
-              app-id = "^firefox$";
-              title = ".*Extension.*Bitwarden.*";
-            };
-          }
-          {
-            match._props = {
               app-id = "^bitwarden$";
             };
           }
@@ -127,23 +103,38 @@
               app-id = "^com.bitwarden.desktop$";
             };
           }
-          {
-            match._props = {
-              app-id = "^firefox$";
-              title = "^$";
-            };
-          }
-          {
-            match._props = {
-              app-id = "^org.mozilla.firefox$";
-              title = "^$";
-            };
-          }
         ];
         default-column-width = { };
         open-on-output = "";
         open-maximized = false;
         open-fullscreen = false;
+      };
+    }
+    {
+      "window-rule" = {
+        match._props = {
+          app-id = "firefox$";
+          title = "Extension.*Bitwarden";
+        };
+        open-floating = true;
+        default-column-width.fixed = 450;
+        default-window-height.fixed = 650;
+      };
+    }
+    {
+      "window-rule" = {
+        match._props = {
+          app-id = "^google-chrome$";
+          title = "[Pp]icture.in.[Pp]icture";
+        };
+        open-floating = true;
+        default-column-width.fixed = 480;
+        default-window-height.fixed = 270;
+        default-floating-position._props = {
+          x = 32;
+          y = 32;
+          relative-to = "bottom-right";
+        };
       };
     }
     {
