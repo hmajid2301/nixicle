@@ -218,6 +218,11 @@ _: {
                 path = "papercuts";
               };
 
+              ste = {
+                from = "nixicle";
+                path = "ste";
+              };
+
               caveman = {
                 from = "caveman";
                 path = "caveman";
