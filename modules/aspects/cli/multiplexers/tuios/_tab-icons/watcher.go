@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -238,9 +239,12 @@ func (w *Watcher) Reconcile(session string, now time.Time) error {
 	return w.save()
 }
 
-// adoptable reports whether a name came from tooling rather than the person:
-// our own icon format (restored by herdr-resurrect) or a pane's folder name.
+var pipelineTabName = regexp.MustCompile(`^Agents( ([2-9]|[1-9][0-9]+))?$`)
+
 func adoptable(ws Workspace, windows []Window) bool {
+	if pipelineTabName.MatchString(ws.Name) {
+		return true
+	}
 	for _, icon := range []string{"\U000f06a9 ", "\uf36f ", "\uf489 "} {
 		if strings.HasPrefix(ws.Name, icon) {
 			return true

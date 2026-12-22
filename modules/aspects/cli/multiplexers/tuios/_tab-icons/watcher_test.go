@@ -365,6 +365,24 @@ func TestPrivacyAndUnknownCommands(t *testing.T) {
 	}
 }
 
+func TestAdoptsPipelineTabsRunningNeovim(t *testing.T) {
+	for _, tc := range []struct{ name, want string }{
+		{"Agents", " Neovim"},
+		{"Agents 2", " Neovim"},
+		{"Agents 10", " Neovim"},
+		{"Agents notes", "Agents notes"},
+		{"Agents 1", "Agents 1"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w, f, _ := fixture(t)
+			f.spaces[0].Name = tc.name
+			event(w, "workspace-renamed", time.Second)
+			w.Expire(epoch.Add(3 * time.Second))
+			expectLabel(t, f, tc.want)
+		})
+	}
+}
+
 func TestAdoptsToolingNames(t *testing.T) {
 	for _, name := range []string{"\uf489 Terminal", "\U000f06a9 Pi", "project"} {
 		t.Run(name, func(t *testing.T) {
