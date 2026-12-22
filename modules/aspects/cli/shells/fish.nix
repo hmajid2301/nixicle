@@ -52,6 +52,33 @@ let
         end
       '';
     }
+    {
+      name = "atuin-history-sync";
+      src = pkgs.writeTextDir "conf.d/atuin-history-sync.fish" ''
+        function __atuin_sync_fish_history --on-event fish_prompt
+          command -q atuin; or return
+          set -l dir $HOME/.local/share/fish
+          set -q XDG_DATA_HOME; and set dir $XDG_DATA_HOME/fish
+          set -l now (date +%s)
+          set -l stamp $dir/.atuin_sync.stamp
+          if not test -f $stamp; or test (math $now - (date -r $stamp +%s)) -ge 300
+            begin
+              set -l tmp (mktemp $dir/.fish_history.XXXXXX)
+              atuin history list --print0 --format '{command}' | sed -z 's/\\\\/\\\\\\\\/g; s/\n/\\\\n/g' | tr '\0' '\n' | tac | awk '!seen[$0]++' | tac | sed 's/^/- cmd: /' >$tmp
+              and test -s $tmp
+              and mv -f $tmp $dir/fish_history
+              and touch $stamp
+              or rm -f $tmp
+            end >/dev/null 2>&1 &
+            disown 2>/dev/null
+          end
+          if not set -q __atuin_history_merge_at; or test (math $now - $__atuin_history_merge_at) -ge 300
+            set -g __atuin_history_merge_at $now
+            history merge
+          end
+        end
+      '';
+    }
   ];
 in
 {
