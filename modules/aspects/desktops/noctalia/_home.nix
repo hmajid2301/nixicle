@@ -86,7 +86,7 @@ in
         bar.main = {
           margin_edge = 8;
           margin_ends = 8;
-          start = [ "workspaces" ];
+          start = [ "taskbar" ];
           center = [
             "clock"
             "caffeine"
@@ -107,7 +107,14 @@ in
           ];
         };
         widget = {
-          workspaces.max_label_chars = 2;
+          taskbar = {
+            group_by_workspace = true;
+            label_source = "id";
+            group_single_icon_per_app = true;
+            hide_empty_workspaces = true;
+            workspace_label_placement = "inside";
+            prefer_symbolic_icons = true;
+          };
           clock.format = "{:%H:%M:%S %a, %b %d}";
           notifications.hide_when_no_unread = true;
           network.show_label = false;
