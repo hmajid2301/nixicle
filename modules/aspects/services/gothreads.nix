@@ -90,6 +90,10 @@
               GOTHREADS_AI_BASE_URL = "https://ollama.com";
               GOTHREADS_AI_TEXT_MODEL = "glm-5.3";
               GOTHREADS_AI_VISION_MODEL = "glm-5.4";
+              GOTHREADS_MCP_ENABLED = "true";
+              GOTHREADS_MCP_RESOURCE_URL = "https://gothreads.${config.nixicle.domains.root}/mcp";
+              GOTHREADS_PRODUCT_PAGE_WEB_BOT_KEY_PATH = "/var/lib/gothreads/web-bot-auth.pem";
+              GOTHREADS_PRODUCT_PAGE_WEB_BOT_DIRECTORY_URL = "https://gothreads.${config.nixicle.domains.root}/.well-known/http-message-signatures-directory";
             };
             secretsFile = config.sops.secrets.gothreads.path;
             oauth = {
@@ -100,10 +104,6 @@
             s3 = {
               endpoint = "http://127.0.0.1:3900";
               region = "garage";
-            };
-            extraConfig = {
-              GOTHREADS_MCP_ENABLED = "true";
-              GOTHREADS_MCP_RESOURCE_URL = "https://gothreads.${config.nixicle.domains.root}/mcp";
             };
           };
 
