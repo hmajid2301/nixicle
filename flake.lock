@@ -1945,17 +1945,17 @@
     },
     "nixpkgs-pocket-id": {
       "locked": {
-        "lastModified": 1797005019,
-        "narHash": "sha256-pT6cCHldhAyjMxzar19Ru0fJiC1rZko7eFw2pzmNeec=",
+        "lastModified": 1797551437,
+        "narHash": "sha256-ywTR2yCSfuUgfO29Eek8psPKg5NGd9/v/Nxik6UJZpc=",
         "owner": "Eschguy",
         "repo": "nixpkgs",
-        "rev": "2c756f03631f78b4b30e784fc9f163481c176148",
+        "rev": "bf80acdde8f61bdb04bbb7de1784d3690f5a0ef8",
         "type": "github"
       },
       "original": {
         "owner": "Eschguy",
         "repo": "nixpkgs",
-        "rev": "2c756f03631f78b4b30e784fc9f163481c176148",
+        "rev": "bf80acdde8f61bdb04bbb7de1784d3690f5a0ef8",
         "type": "github"
       }
     },
