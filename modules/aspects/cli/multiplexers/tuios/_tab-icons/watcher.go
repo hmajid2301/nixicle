@@ -139,8 +139,7 @@ func (w *Watcher) save() error {
 		}
 	}
 	if err != nil {
-		w.active = false
-		w.diagnostic("cannot save ownership state; naming paused")
+		w.diagnostic("cannot save ownership state; retrying on next event")
 	}
 	return err
 }
@@ -227,9 +226,6 @@ func (w *Watcher) Reconcile(session string, now time.Time) error {
 			continue
 		}
 		w.owned.Sessions[session][key] = label
-		if err := w.save(); err != nil {
-			return err
-		}
 	}
 	for key := range w.owned.Sessions[session] {
 		if !live[key] {
@@ -292,9 +288,6 @@ func (w *Watcher) Handle(ev Event, now time.Time) {
 		}
 		w.active = true
 		w.lastSequence = ev.Sequence
-		if w.save() != nil {
-			return
-		}
 		for _, s := range sessions {
 			_ = w.Reconcile(s, now)
 		}

@@ -397,3 +397,26 @@ func TestAdoptsToolingNames(t *testing.T) {
 		})
 	}
 }
+func TestSaveFailureKeepsNaming(t *testing.T) {
+	w, f, log := fixture(t)
+	if err := os.Chmod(w.stateDir, 0500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(w.stateDir, 0700) })
+	w.Expire(epoch.Add(3 * time.Second))
+	expectLabel(t, f, "\uf36f Neovim")
+	if !strings.Contains(log.String(), "cannot save ownership state") {
+		t.Fatal("missing diagnostic")
+	}
+	f.windows[0].Prompt = flag(true)
+	event(w, "prompt", 4*time.Second)
+	expectLabel(t, f, "\uf120 Terminal")
+	if err := os.Chmod(w.stateDir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	event(w, "agent-state", 5*time.Second)
+	data, err := os.ReadFile(filepath.Join(w.stateDir, "ownership.json"))
+	if err != nil || !strings.Contains(string(data), "\uf120 Terminal") {
+		t.Fatalf("state not saved after recovery: %s %v", data, err)
+	}
+}
