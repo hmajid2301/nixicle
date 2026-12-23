@@ -26,6 +26,7 @@ func (f *fakeClient) Windows(string) ([]Window, error) {
 	}
 	return f.windows, nil
 }
+
 func (f *fakeClient) Workspaces(string) ([]Workspace, error) { return f.spaces, nil }
 func (f *fakeClient) Rename(s string, n int, label string) error {
 	if s != "work" {
@@ -43,6 +44,7 @@ func (f *fakeClient) Rename(s string, n int, label string) error {
 	}
 	return errors.New("unknown workspace")
 }
+
 func seq(n uint64) *uint64 { return &n }
 func flag(b bool) *bool    { return &b }
 
@@ -62,12 +64,14 @@ func fixture(t *testing.T) (*Watcher, *fakeClient, *bytes.Buffer) {
 	}
 	return w, f, log
 }
+
 func expectLabel(t *testing.T, f *fakeClient, want string) {
 	t.Helper()
 	if got := f.spaces[0].Name; got != want {
 		t.Fatalf("got %q want %q", got, want)
 	}
 }
+
 func event(w *Watcher, typ string, at time.Duration) {
 	w.Handle(Event{Type: typ, Session: "work", Window: "a", Workspace: 1}, epoch.Add(at))
 }
@@ -90,6 +94,7 @@ func TestDeadlines(t *testing.T) {
 		t.Fatal("idle deadline")
 	}
 }
+
 func TestRepeatedIconCountTracksEligibility(t *testing.T) {
 	w, f, _ := fixture(t)
 	f.windows[0].Foreground = "task"
@@ -138,6 +143,7 @@ func TestShortAndReplacementCommands(t *testing.T) {
 		expectLabel(t, f, " Terminal")
 	})
 }
+
 func TestLateMetadata(t *testing.T) {
 	w, f, _ := fixture(t)
 	f.windows[0].Prompt = flag(true)
@@ -151,6 +157,7 @@ func TestLateMetadata(t *testing.T) {
 	w.Expire(epoch.Add(3100 * time.Millisecond))
 	expectLabel(t, f, " Neovim")
 }
+
 func TestLateMetadataDoesNotObservePreviousSequence(t *testing.T) {
 	w, f, _ := fixture(t)
 	w.Handle(Event{Type: "command-started", Session: "work", Window: "a", CommandSequence: seq(2), Command: "git fetch SECRET"}, epoch.Add(time.Second))
@@ -196,6 +203,7 @@ func TestMissingMetadata(t *testing.T) {
 		t.Fatal("missing metadata deadline")
 	}
 }
+
 func TestPaneMovesAndExit(t *testing.T) {
 	w, f, _ := fixture(t)
 	f.windows = append(f.windows, Window{ID: "b", Index: 2, Workspace: 1, Foreground: "git"})
@@ -218,6 +226,7 @@ func TestPaneMovesAndExit(t *testing.T) {
 		t.Fatal("closed pane timer")
 	}
 }
+
 func TestOwnership(t *testing.T) {
 	w, f, log := fixture(t)
 	f.spaces[0].Name = "Manual"
@@ -258,6 +267,7 @@ func TestOwnership(t *testing.T) {
 		t.Fatal("new boot did not adopt its own label")
 	}
 }
+
 func TestCorruptAndMissingIdentity(t *testing.T) {
 	for _, state := range []string{"not json", `{"boot_id":"boot","sessions":{"work":null}}`, `{"boot_id":"boot","sessions":{"work":{"1":null}}}`, `null`} {
 		t.Run(state, func(t *testing.T) {
@@ -288,6 +298,7 @@ func TestCorruptAndMissingIdentity(t *testing.T) {
 		t.Fatal("write without daemon identity")
 	}
 }
+
 func TestFailures(t *testing.T) {
 	w, f, log := fixture(t)
 	f.denied = true
@@ -319,6 +330,7 @@ func TestFailures(t *testing.T) {
 		t.Fatal("failed snapshot deadline spins")
 	}
 }
+
 func TestReconnectAndPruning(t *testing.T) {
 	w, f, _ := fixture(t)
 	w.Handle(Event{Type: "gap", Boot: "boot"}, epoch.Add(time.Second))
@@ -341,6 +353,7 @@ func TestReconnectAndPruning(t *testing.T) {
 		t.Fatal("closed session ownership")
 	}
 }
+
 func TestPrivacyAndUnknownCommands(t *testing.T) {
 	for _, tt := range []struct{ cmd, want string }{
 		{"kubectl port-forward SECRET", " Terminal 󱃾"}, {"kubectl logs -f SECRET", " Terminal 󱃾"},
@@ -397,6 +410,7 @@ func TestAdoptsToolingNames(t *testing.T) {
 		})
 	}
 }
+
 func TestSaveFailureKeepsNaming(t *testing.T) {
 	w, f, log := fixture(t)
 	if err := os.Chmod(w.stateDir, 0500); err != nil {
@@ -420,6 +434,7 @@ func TestSaveFailureKeepsNaming(t *testing.T) {
 		t.Fatalf("state not saved after recovery: %s %v", data, err)
 	}
 }
+
 func TestUnchangedStateIsNotRewritten(t *testing.T) {
 	w, _, log := fixture(t)
 	if err := os.Chmod(w.stateDir, 0500); err != nil {
@@ -432,6 +447,7 @@ func TestUnchangedStateIsNotRewritten(t *testing.T) {
 		t.Fatal("unchanged state was rewritten")
 	}
 }
+
 func TestRepeatedDiagnosticsLoggedOnce(t *testing.T) {
 	w, f, log := fixture(t)
 	if err := os.Chmod(w.stateDir, 0500); err != nil {
@@ -460,6 +476,7 @@ func TestRepeatedDiagnosticsLoggedOnce(t *testing.T) {
 		t.Fatalf("recurrence after recovery logged %d times, want 2", n)
 	}
 }
+
 func TestBatchedEventsWaitForFlush(t *testing.T) {
 	w, f, _ := fixture(t)
 	w.Expire(epoch.Add(3 * time.Second))

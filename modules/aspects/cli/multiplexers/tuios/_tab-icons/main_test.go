@@ -21,6 +21,7 @@ func TestMain(m *testing.M) {
 	}
 	os.Exit(m.Run())
 }
+
 func helperCLI() int {
 	root := os.Getenv("TAB_ICONS_TEST_ROOT")
 	if len(os.Args) < 2 {
@@ -89,6 +90,7 @@ func helperCLI() int {
 	}
 	return 0
 }
+
 func cliFixture(t *testing.T) (cliClient, string, context.CancelFunc) {
 	t.Helper()
 	root := t.TempDir()
@@ -111,6 +113,7 @@ func cliFixture(t *testing.T) (cliClient, string, context.CancelFunc) {
 	}
 	return cliClient{ctx: ctx, bin: bin}, root, cancel
 }
+
 func TestCLIAdapter(t *testing.T) {
 	c, root, _ := cliFixture(t)
 	sessions, err := c.Sessions()
@@ -148,6 +151,7 @@ func TestCLIAdapter(t *testing.T) {
 		}
 	}
 }
+
 func waitFile(t *testing.T, path string, accept func([]byte) bool) []byte {
 	t.Helper()
 	deadline := time.Now().Add(10 * time.Second)
@@ -161,6 +165,7 @@ func waitFile(t *testing.T, path string, accept func([]byte) bool) []byte {
 	t.Fatalf("timed out waiting for %s", path)
 	return nil
 }
+
 func TestSilentStreamTimerAndCleanup(t *testing.T) {
 	c, root, cancel := cliFixture(t)
 	w, err := newWatcher(c, filepath.Join(root, "state"), io.Discard)
@@ -200,6 +205,7 @@ func TestSilentStreamTimerAndCleanup(t *testing.T) {
 		t.Fatalf("owned subscriber %d not reaped: %v", pid, err)
 	}
 }
+
 func TestReconnectBackoff(t *testing.T) {
 	c, root, cancel := cliFixture(t)
 	t.Setenv("TAB_ICONS_TEST_EOF", "1")
@@ -225,6 +231,7 @@ func TestReconnectBackoff(t *testing.T) {
 		t.Fatal("reconnected without backoff")
 	}
 }
+
 func TestEventBurstReconcilesOnce(t *testing.T) {
 	c, root, cancel := cliFixture(t)
 	t.Setenv("TAB_ICONS_TEST_BURST", "20")
@@ -252,6 +259,7 @@ func TestEventBurstReconcilesOnce(t *testing.T) {
 		t.Fatalf("burst of 20 events took %d snapshots, want 2", n)
 	}
 }
+
 func TestLogFileTruncatesWhenLarge(t *testing.T) {
 	dir := t.TempDir()
 	name := filepath.Join(dir, "tab-icons.log")

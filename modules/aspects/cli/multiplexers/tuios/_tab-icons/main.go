@@ -29,6 +29,7 @@ func (c cliClient) output(args ...string) ([]byte, error) {
 	}
 	return out, nil
 }
+
 func listField(data []byte, key string) ([]json.RawMessage, error) {
 	var obj map[string]json.RawMessage
 	if json.Unmarshal(data, &obj) != nil {
@@ -45,6 +46,7 @@ func listField(data []byte, key string) ([]json.RawMessage, error) {
 	}
 	return rows, nil
 }
+
 func (c cliClient) Sessions() ([]string, error) {
 	data, err := c.output("call", "list-sessions")
 	if err != nil {
@@ -68,6 +70,7 @@ func (c cliClient) Sessions() ([]string, error) {
 	}
 	return names, nil
 }
+
 func (c cliClient) Windows(session string) ([]Window, error) {
 	data, err := c.output("list-windows", "-s", session, "--json")
 	if err != nil {
@@ -89,6 +92,7 @@ func (c cliClient) Windows(session string) ([]Window, error) {
 	}
 	return windows, nil
 }
+
 func (c cliClient) Workspaces(session string) ([]Workspace, error) {
 	data, err := c.output("list-workspaces", "-s", session, "--json")
 	if err != nil {
@@ -113,6 +117,7 @@ func (c cliClient) Workspaces(session string) ([]Workspace, error) {
 	}
 	return spaces, nil
 }
+
 func (c cliClient) Rename(session string, number int, label string) error {
 	_, err := c.output("set-workspace-name", "-s", session, strconv.Itoa(number), label)
 	return err
@@ -194,6 +199,7 @@ func subscribe(ctx context.Context, c cliClient, w *Watcher) error {
 		}
 	}
 }
+
 func run(ctx context.Context, c cliClient, w *Watcher) error {
 	for ctx.Err() == nil {
 		err := subscribe(ctx, c, w)

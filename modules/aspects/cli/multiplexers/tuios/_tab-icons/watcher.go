@@ -121,6 +121,7 @@ func decodeOwnership(data []byte) (ownership, bool) {
 	}
 	return o, true
 }
+
 func (w *Watcher) diagnostic(text string) {
 	if text == w.lastLog {
 		return
@@ -128,6 +129,7 @@ func (w *Watcher) diagnostic(text string) {
 	w.lastLog = text
 	fmt.Fprintln(w.log, time.Now().Format(time.RFC3339)+" tab-icons: "+text)
 }
+
 func (w *Watcher) save() error {
 	data, err := json.Marshal(w.owned)
 	if err != nil {
@@ -401,6 +403,7 @@ func (w *Watcher) NextDeadline() (time.Time, bool) {
 	}
 	return nearest, !nearest.IsZero()
 }
+
 func (w *Watcher) Expire(now time.Time) {
 	for s, panes := range w.observed {
 		for _, obs := range panes {
