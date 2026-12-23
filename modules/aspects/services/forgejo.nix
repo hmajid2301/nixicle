@@ -171,6 +171,8 @@
             };
             script = ''
               set -euo pipefail
+              ${lib.getExe pkgs.curl} --fail --silent --show-error --retry 60 --retry-all-errors --retry-delay 2 --max-time 5 \
+                https://${config.nixicle.domains.sso}/.well-known/openid-configuration >/dev/null
               secret="$(cat ${config.sops.secrets.forgejo_oidc_client_secret.path})"
               args=(
                 --name ${oidcName}
