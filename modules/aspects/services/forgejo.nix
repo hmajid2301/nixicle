@@ -267,6 +267,11 @@
                 UPDATE_AVATAR = true;
               };
               actions.ENABLED = true;
+              "cron.delete_repo_archives" = {
+                ENABLED = true;
+                RUN_AT_START = true;
+                SCHEDULE = "@every 24h";
+              };
               "repository.pull-request".DEFAULT_MERGE_STYLE = "rebase";
               ui = {
                 DEFAULT_THEME = "catppuccin-mocha-lavender";
