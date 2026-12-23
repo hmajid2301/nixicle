@@ -141,6 +141,12 @@
       }
     },
     {
+      "description": "Keep the hand-picked pocket-id nixpkgs fork pin",
+      "matchManagers": ["nix"],
+      "matchDepNames": ["nixpkgs-pocket-id"],
+      "enabled": false
+    },
+    {
       "description": "Group all non-major Nix flake dependencies",
       "matchManagers": ["nix"],
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
