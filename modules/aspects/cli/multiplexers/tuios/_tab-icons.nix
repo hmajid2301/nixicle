@@ -5,7 +5,7 @@ let
     api = 1;
     id = "haseeb.tab-icons";
     name = "Tab icons";
-    version = "0.2.0";
+    version = "0.2.1";
     description = "Application labels and long-running command icons across workspace panes";
     permissions.grants = [ "admin" ];
     process = [
@@ -19,7 +19,7 @@ let
 in
 pkgs.buildGoModule {
   pname = "tuios-tab-icons";
-  version = "0.2.0";
+  version = "0.2.1";
   src = pkgs.lib.cleanSource ./_tab-icons;
   vendorHash = null;
   postInstall = ''

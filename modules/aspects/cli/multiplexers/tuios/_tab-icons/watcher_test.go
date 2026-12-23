@@ -420,3 +420,58 @@ func TestSaveFailureKeepsNaming(t *testing.T) {
 		t.Fatalf("state not saved after recovery: %s %v", data, err)
 	}
 }
+func TestUnchangedStateIsNotRewritten(t *testing.T) {
+	w, _, log := fixture(t)
+	if err := os.Chmod(w.stateDir, 0500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(w.stateDir, 0700) })
+	event(w, "agent-state", time.Second)
+	event(w, "window-focused", 2*time.Second)
+	if strings.Contains(log.String(), "cannot save") {
+		t.Fatal("unchanged state was rewritten")
+	}
+}
+func TestRepeatedDiagnosticsLoggedOnce(t *testing.T) {
+	w, f, log := fixture(t)
+	if err := os.Chmod(w.stateDir, 0500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(w.stateDir, 0700) })
+	w.Expire(epoch.Add(3 * time.Second))
+	f.windows[0].Prompt = flag(true)
+	event(w, "prompt", 4*time.Second)
+	if n := strings.Count(log.String(), "cannot save"); n != 1 {
+		t.Fatalf("logged %d times, want 1", n)
+	}
+	if err := os.Chmod(w.stateDir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	f.windows[0].Prompt = flag(false)
+	f.windows[0].Sequence = seq(2)
+	event(w, "command-started", 5*time.Second)
+	w.Expire(epoch.Add(8 * time.Second))
+	if err := os.Chmod(w.stateDir, 0500); err != nil {
+		t.Fatal(err)
+	}
+	f.windows[0].Prompt = flag(true)
+	event(w, "prompt", 9*time.Second)
+	if n := strings.Count(log.String(), "cannot save"); n != 2 {
+		t.Fatalf("recurrence after recovery logged %d times, want 2", n)
+	}
+}
+func TestBatchedEventsWaitForFlush(t *testing.T) {
+	w, f, _ := fixture(t)
+	w.Expire(epoch.Add(3 * time.Second))
+	expectLabel(t, f, "\uf36f Neovim")
+	w.dirty = map[string]bool{}
+	f.windows[0].Prompt = flag(true)
+	event(w, "prompt", 4*time.Second)
+	event(w, "agent-state", 4*time.Second)
+	expectLabel(t, f, "\uf36f Neovim")
+	w.Flush(epoch.Add(4 * time.Second))
+	expectLabel(t, f, "\uf120 Terminal")
+	if len(w.dirty) != 0 {
+		t.Fatal("dirty sessions not cleared")
+	}
+}

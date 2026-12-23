@@ -38,6 +38,10 @@ func helperCLI() int {
 		fmt.Fprintf(file, "%d %d\n", os.Getpid(), time.Now().UnixMilli())
 		file.Close()
 		fmt.Println(`{"type":"subscribed","boot_id":"boot","seq":1}`)
+		burst, _ := strconv.Atoi(os.Getenv("TAB_ICONS_TEST_BURST"))
+		for i := range burst {
+			fmt.Printf("{\"type\":\"agent-state\",\"boot_id\":\"boot\",\"seq\":%d,\"session\":\"work\",\"window\":\"a\"}\n", i+2)
+		}
 		if os.Getenv("TAB_ICONS_TEST_EOF") == "1" {
 			return 0
 		}
@@ -60,6 +64,9 @@ func helperCLI() int {
 		name := "windows.json"
 		if os.Args[1] == "list-workspaces" {
 			name = "workspaces.json"
+		} else if file, err := os.OpenFile(filepath.Join(root, "snapshots"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600); err == nil {
+			fmt.Fprintln(file, time.Now().UnixMilli())
+			file.Close()
 		}
 		data, err := os.ReadFile(filepath.Join(root, name))
 		if err != nil {
@@ -216,5 +223,49 @@ func TestReconnectBackoff(t *testing.T) {
 	second, _ := strconv.ParseInt(strings.Fields(rows[1])[1], 10, 64)
 	if second-first < 1900 {
 		t.Fatal("reconnected without backoff")
+	}
+}
+func TestEventBurstReconcilesOnce(t *testing.T) {
+	c, root, cancel := cliFixture(t)
+	t.Setenv("TAB_ICONS_TEST_BURST", "20")
+	w, err := newWatcher(c, filepath.Join(root, "state"), io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() { done <- run(c.ctx, c, w) }()
+	defer func() {
+		cancel()
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+			t.Error("subscriber did not stop")
+		}
+	}()
+	waitFile(t, filepath.Join(root, "snapshots"), func(data []byte) bool { return strings.Count(string(data), "\n") >= 2 })
+	time.Sleep(4 * flushDelay)
+	data, err := os.ReadFile(filepath.Join(root, "snapshots"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(string(data), "\n"); n != 2 {
+		t.Fatalf("burst of 20 events took %d snapshots, want 2", n)
+	}
+}
+func TestLogFileTruncatesWhenLarge(t *testing.T) {
+	dir := t.TempDir()
+	name := filepath.Join(dir, "tab-icons.log")
+	if err := os.WriteFile(name, make([]byte, maxLogSize+1), 0600); err != nil {
+		t.Fatal(err)
+	}
+	file, err := openLog(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fmt.Fprintln(file, "fresh")
+	file.Close()
+	data, _ := os.ReadFile(name)
+	if string(data) != "fresh\n" {
+		t.Fatalf("log not truncated: %d bytes", len(data))
 	}
 }

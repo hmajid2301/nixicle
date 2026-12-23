@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"strconv"
 	"syscall"
 	"time"
@@ -117,6 +118,8 @@ func (c cliClient) Rename(session string, number int, label string) error {
 	return err
 }
 
+const flushDelay = 150 * time.Millisecond
+
 const eventTypes = "command-started,command-finished,prompt,window-created,window-closed,window-exit,window-focused,window-moved,window-retitled,workspace-switched,workspace-renamed,session-created,session-closed,agent-state"
 
 func subscribe(ctx context.Context, c cliClient, w *Watcher) error {
@@ -152,6 +155,8 @@ func subscribe(ctx context.Context, c cliClient, w *Watcher) error {
 	defer func() { cancel(); _ = stdout.Close(); <-readerDone; _ = cmd.Wait() }()
 	timer := time.NewTimer(time.Hour)
 	defer timer.Stop()
+	w.dirty = map[string]bool{}
+	var flushAt time.Time
 	for {
 		if !timer.Stop() {
 			select {
@@ -159,8 +164,15 @@ func subscribe(ctx context.Context, c cliClient, w *Watcher) error {
 			default:
 			}
 		}
+		if len(w.dirty) > 0 && flushAt.IsZero() {
+			flushAt = time.Now().Add(flushDelay)
+		}
+		at, ok := w.NextDeadline()
+		if !flushAt.IsZero() && (!ok || flushAt.Before(at)) {
+			at, ok = flushAt, true
+		}
 		var deadline <-chan time.Time
-		if at, ok := w.NextDeadline(); ok {
+		if ok {
 			timer.Reset(max(time.Until(at), 0))
 			deadline = timer.C
 		}
@@ -173,7 +185,12 @@ func subscribe(ctx context.Context, c cliClient, w *Watcher) error {
 			}
 			w.Handle(ev, time.Now())
 		case <-deadline:
-			w.Expire(time.Now())
+			now := time.Now()
+			if !flushAt.IsZero() && !now.Before(flushAt) {
+				flushAt = time.Time{}
+				w.Flush(now)
+			}
+			w.Expire(now)
 		}
 	}
 }
@@ -198,6 +215,21 @@ func run(ctx context.Context, c cliClient, w *Watcher) error {
 	}
 	return nil
 }
+
+const maxLogSize = 1 << 20
+
+func openLog(dir string) (*os.File, error) {
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return nil, err
+	}
+	name := filepath.Join(dir, "tab-icons.log")
+	flags := os.O_CREATE | os.O_WRONLY | os.O_APPEND
+	if info, err := os.Stat(name); err == nil && info.Size() > maxLogSize {
+		flags |= os.O_TRUNC
+	}
+	return os.OpenFile(name, flags, 0600)
+}
+
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -207,7 +239,12 @@ func main() {
 		os.Exit(1)
 	}
 	c := cliClient{ctx: ctx, bin: bin}
-	w, err := newWatcher(c, dir, os.Stderr)
+	var log io.Writer = os.Stderr
+	if file, err := openLog(dir); err == nil {
+		defer file.Close()
+		log = io.MultiWriter(os.Stderr, file)
+	}
+	w, err := newWatcher(c, dir, log)
 	if err != nil {
 		io.WriteString(os.Stderr, "tab-icons: cannot initialize private state\n")
 		os.Exit(1)

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -70,6 +71,9 @@ type Watcher struct {
 	failed       map[string]map[int]string
 	active       bool
 	lastSequence uint64
+	saved        []byte
+	lastLog      string
+	dirty        map[string]bool
 }
 
 func newWatcher(client Client, dir string, log io.Writer) (*Watcher, error) {
@@ -117,11 +121,20 @@ func decodeOwnership(data []byte) (ownership, bool) {
 	}
 	return o, true
 }
-func (w *Watcher) diagnostic(text string) { fmt.Fprintln(w.log, "tab-icons: "+text) }
+func (w *Watcher) diagnostic(text string) {
+	if text == w.lastLog {
+		return
+	}
+	w.lastLog = text
+	fmt.Fprintln(w.log, time.Now().Format(time.RFC3339)+" tab-icons: "+text)
+}
 func (w *Watcher) save() error {
 	data, err := json.Marshal(w.owned)
 	if err != nil {
 		return err
+	}
+	if bytes.Equal(data, w.saved) {
+		return nil
 	}
 	file, err := os.CreateTemp(w.stateDir, ".ownership-*")
 	if err == nil {
@@ -140,8 +153,11 @@ func (w *Watcher) save() error {
 	}
 	if err != nil {
 		w.diagnostic("cannot save ownership state; retrying on next event")
+		return err
 	}
-	return err
+	w.saved = data
+	w.lastLog = ""
+	return nil
 }
 
 func (w *Watcher) Reconcile(session string, now time.Time) error {
@@ -306,6 +322,7 @@ func (w *Watcher) Handle(ev Event, now time.Time) {
 		delete(w.owned.Sessions, ev.Session)
 		delete(w.observed, ev.Session)
 		delete(w.failed, ev.Session)
+		delete(w.dirty, ev.Session)
 		_ = w.save()
 		return
 	}
@@ -352,7 +369,18 @@ func (w *Watcher) Handle(ev Event, now time.Time) {
 		}
 		delete(w.failed[ev.Session], number)
 	}
+	if w.dirty != nil {
+		w.dirty[ev.Session] = true
+		return
+	}
 	_ = w.Reconcile(ev.Session, now)
+}
+
+func (w *Watcher) Flush(now time.Time) {
+	for s := range w.dirty {
+		delete(w.dirty, s)
+		_ = w.Reconcile(s, now)
+	}
 }
 
 func (w *Watcher) NextDeadline() (time.Time, bool) {
