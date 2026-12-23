@@ -2,7 +2,7 @@
 {
   flake-file.inputs = {
     pi-claude-code = {
-      url = "github:earendil-works/pi-claude-code/d5b5e04c314d3452d357174d16d10dda34daa2d2";
+      url = "github:earendil-works/pi-claude-code/53f46bb5f05ac97c01f077b5bc7b6bb765ce415f";
       flake = false;
     };
     pi-vim = {

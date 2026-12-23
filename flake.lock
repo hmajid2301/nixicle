@@ -2507,17 +2507,17 @@
     "pi-claude-code": {
       "flake": false,
       "locked": {
-        "lastModified": 1793912427,
-        "narHash": "sha256-86zfGr9YoM+I/PmWHDJb8AbcxhYC1m8aOeghJjvN414=",
+        "lastModified": 1797923465,
+        "narHash": "sha256-a7D5xoe3qR78z4gm9hH2hTcVgMLyNrABTYtef21W4+k=",
         "owner": "earendil-works",
         "repo": "pi-claude-code",
-        "rev": "d5b5e04c314d3452d357174d16d10dda34daa2d2",
+        "rev": "53f46bb5f05ac97c01f077b5bc7b6bb765ce415f",
         "type": "github"
       },
       "original": {
         "owner": "earendil-works",
         "repo": "pi-claude-code",
-        "rev": "d5b5e04c314d3452d357174d16d10dda34daa2d2",
+        "rev": "53f46bb5f05ac97c01f077b5bc7b6bb765ce415f",
         "type": "github"
       }
     },
