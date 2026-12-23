@@ -40,10 +40,6 @@
       url = "git+https://gitlab.com/gitlab-org/ci-cd/gitlab-ci-skill.git";
       flake = false;
     };
-    glci = {
-      url = "git+https://gitlab.com/gitlab-org/ci-cd/runner-tools/glci.git";
-      flake = false;
-    };
     goroutinely = {
       url = "git+https://forgejo.haseebmajid.dev/hmajid2301/goroutinely?ref=fix-broken";
       inputs.nixpkgs.follows = "nixpkgs";

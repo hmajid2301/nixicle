@@ -3,10 +3,7 @@ _: {
     homeManager =
       { pkgs, lib, ... }:
       {
-        home.packages = [
-          pkgs.nixicle.glci
-        ]
-        ++ (with pkgs; [
+        home.packages = with pkgs; [
           gh-dash
           gum
           broot
@@ -56,7 +53,7 @@ _: {
           fontpreview
           unar
           poppler
-        ]);
+        ];
       };
   };
 }

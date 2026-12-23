@@ -1022,22 +1022,6 @@
         "url": "https://gitlab.com/gitlab-org/ci-cd/gitlab-ci-skill.git"
       }
     },
-    "glci": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1797008329,
-        "narHash": "sha256-tReFC2Guyr+gZThcQzyu8NOQ3KcKF+0VKhhH19phV/M=",
-        "ref": "refs/heads/main",
-        "rev": "3acb843ac6089bc1618cf8cc34b4c75aefa137ba",
-        "revCount": 1615,
-        "type": "git",
-        "url": "https://gitlab.com/gitlab-org/ci-cd/runner-tools/glci.git"
-      },
-      "original": {
-        "type": "git",
-        "url": "https://gitlab.com/gitlab-org/ci-cd/runner-tools/glci.git"
-      }
-    },
     "gnome-shell": {
       "flake": false,
       "locked": {
@@ -3058,7 +3042,6 @@
         "flake-parts": "flake-parts",
         "git-hooks-nix": "git-hooks-nix",
         "gitlab-ci-skill": "gitlab-ci-skill",
-        "glci": "glci",
         "goroutinely": "goroutinely",
         "gothreads": "gothreads",
         "gsesh": "gsesh",
