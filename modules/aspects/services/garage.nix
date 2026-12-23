@@ -78,6 +78,11 @@ _: {
             );
           };
 
+          systemd.services.garage.serviceConfig = {
+            Restart = "on-failure";
+            RestartSec = "5s";
+          };
+
           services.garage = {
             enable = true;
             package = pkgs.garage_2;
