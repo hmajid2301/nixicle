@@ -9,7 +9,7 @@ _: {
           enableFishIntegration = false;
           settings = {
             worktree-path = "~/.local/share/worktrunk/worktrees/{{ repo }}/{{ branch | sanitize }}";
-            pre-start.copy-ignored = "wt step copy-ignored --require-include";
+            pre-start.copy-ignored = "wt step copy-ignored --require-include && { [ ! -f .envrc ] || direnv allow; }";
           };
         };
 
