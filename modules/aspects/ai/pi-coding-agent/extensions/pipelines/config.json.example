@@ -9,6 +9,9 @@
   "widget": {
     "view": "collapsed"
   },
+  "tuios": {
+    "rail": false
+  },
   "stageTimeoutMinutes": 30,
   "panes": {
     "mode": "grouped",

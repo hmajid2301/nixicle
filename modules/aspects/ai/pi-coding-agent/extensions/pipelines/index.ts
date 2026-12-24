@@ -31,6 +31,7 @@ import { savePipeline } from "./store.ts";
 import type { CompletionResult, RunHandle } from "./types.ts";
 import { registerWidget, type WidgetModel } from "./widget.ts";
 import { registerTmlDashboard } from "./tml-dashboard.ts";
+import { createTuiosFeed } from "./tuios-feed.ts";
 import { applyDashboardAction } from "./dashboard-actions.ts";
 
 const EXT_DIR = dirname(fileURLToPath(import.meta.url));
@@ -441,8 +442,10 @@ export default function pipelinesExtension(pi: ExtensionAPI): void {
     })),
     sessions: stageSessions,
   });
+  const railFeed = cfg.tuios?.rail ? createTuiosFeed() : undefined;
   registerWidget(pi, widgetModel, {
     view: cfg.widget?.view ?? (cfg.widget?.collapsed === false ? "tree" : "collapsed"),
+    onTree: (tree) => railFeed?.(tree),
   });
   registerTmlDashboard(pi, widgetModel, (action, pipelineId, stageId, snapshot) => {
     applyDashboardAction(engine, {

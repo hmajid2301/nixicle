@@ -20,6 +20,7 @@ export interface PipelinesConfig {
   persistent?: { maxAgents?: number };
   supervision?: { stallGraceMs?: number };
   btw?: { tools?: string[] };
+  tuios?: { rail?: boolean };
 }
 
 export const DEFAULT_STALL_GRACE_MS = 5000;
