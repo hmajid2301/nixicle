@@ -231,4 +231,67 @@ end
 local weak = closed_window()
 collectgarbage("collect")
 assert(weak[1] == nil, "shared Review keeps a strong reference to its closed window")
+local R = require("ui.review")
+local rejected = {
+	key = "gone",
+	lines = { { sign = " ", text = "a", old = 3, new = 3 }, { sign = "-", text = "b", old = 4 } },
+}
+local notes = R.notes({ { path = "src/example.lua", hunks = { rejected, { key = "kept", lines = {} } } } }, {
+	marks = { gone = "rejected", kept = "accepted" },
+	comments = {
+		{ path = "src/example.lua", sign = "+", no = 7, label = "7", text = "rename" },
+		{ path = "src/example.lua", sign = "-", no = 9, label = "8-9", text = "keep this" },
+	},
+})
+assert(
+	vim.deep_equal(notes, {
+		{ path = "src/example.lua", line = 7, side = "new", text = "rename" },
+		{ path = "src/example.lua", line = 9, side = "old", text = "Lines 8-9: keep this" },
+		{ path = "src/example.lua", line = 4, side = "old", text = "Rejected: undo this hunk." },
+	}),
+	vim.inspect(notes)
+)
+
+local A = require("ui.agent_pick")
+local job, calls, result = T.job, {}, nil
+T.job = function(cmd, done)
+	calls[#calls + 1] = cmd
+	if #calls == 2 then
+		return done(nil, { stderr = "no such line\nmore" })
+	end
+	done("", {})
+end
+A.review({ session = "s", window = "w" }, notes, function(ok, e)
+	result = { ok, e }
+end)
+assert(
+	vim.deep_equal(calls, {
+		{ "tuios", "review", "note", "-s", "s", "-w", "w", "src/example.lua:7", "rename" },
+		{
+			"tuios",
+			"review",
+			"note",
+			"-s",
+			"s",
+			"-w",
+			"w",
+			"--side",
+			"old",
+			"src/example.lua:9",
+			"Lines 8-9: keep this",
+		},
+	}),
+	vim.inspect(calls)
+)
+assert(vim.deep_equal(result, { false, "no such line" }), vim.inspect(result))
+calls = {}
+T.job = function(cmd, done)
+	calls[#calls + 1] = cmd
+	done("", {})
+end
+A.review({ session = "s", window = "w" }, notes, function(ok)
+	result = ok
+end)
+assert(result == true and #calls == 4 and calls[4][3] == "send", vim.inspect(calls))
+T.job = job
 print("Shared Review and source fixtures passed")

@@ -73,4 +73,27 @@ function M.queue(a, body, done)
 	end)
 end
 
+function M.review(a, notes, done)
+	local function step(i)
+		local n = notes[i]
+		local cmd = { "tuios", "review", n and "note" or "send", "-s", a.session, "-w", a.window }
+		if n then
+			if n.side == "old" then
+				vim.list_extend(cmd, { "--side", "old" })
+			end
+			vim.list_extend(cmd, { n.path .. ":" .. n.line, n.text })
+		end
+		T.job(cmd, function(stdout, res)
+			if not stdout then
+				return done(false, (vim.trim(res.stderr or ""):gsub("\n.*", "")))
+			end
+			if n then
+				return step(i + 1)
+			end
+			done(true)
+		end)
+	end
+	step(1)
+end
+
 return M

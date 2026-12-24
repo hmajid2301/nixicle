@@ -148,6 +148,36 @@ local function markdown(root, files, state)
 	return table.concat(out, "\n")
 end
 
+function M.notes(files, state)
+	local out = {}
+	for _, c in ipairs(state.comments) do
+		out[#out + 1] = {
+			path = c.path,
+			line = c.no,
+			side = c.sign == "-" and "old" or "new",
+			text = c.label == tostring(c.no) and c.text or ("Lines %s: %s"):format(c.label, c.text),
+		}
+	end
+	for _, f in ipairs(files) do
+		for _, h in ipairs(f.hunks) do
+			if state.marks[h.key] == "rejected" then
+				for _, l in ipairs(h.lines) do
+					if l.sign ~= " " then
+						out[#out + 1] = {
+							path = f.path,
+							line = line_no(l),
+							side = l.sign == "-" and "old" or "new",
+							text = "Rejected: undo this hunk.",
+						}
+						break
+					end
+				end
+			end
+		end
+	end
+	return out
+end
+
 function M.open(opts)
 	opts = opts or {}
 	local ok_root, root_out = git(opts.cwd or vim.fn.getcwd(), { "rev-parse", "--show-toplevel" })
@@ -740,21 +770,16 @@ function M.open(opts)
 		if #comments() == 0 and rej == 0 then
 			return flash("Nothing to send: c comment, n reject", "yellow")
 		end
-		local body = table.concat({
-			("Address my review of the uncommitted changes in %s."):format(root),
-			"Each section is file:line, the code, then my comment. Undo anything under Rejected changes.",
-			"",
-			markdown(root, files(), { marks = marks(), comments = comments() }),
-		}, "\n")
+		local notes = M.notes(files(), { marks = marks(), comments = comments() })
 		A.with(root, function(a)
-			A.queue(a, body, function(ok, e)
+			A.review(a, notes, function(ok, e)
 				if not win:valid() then
 					return
 				end
 				if not ok then
-					return flash("✗  " .. (e ~= "" and e or "queue failed"), "red")
+					return flash("✗  " .. (e ~= "" and e or "review send failed"), "red")
 				end
-				flash(ic(0xf06a9) .. "  Sent " .. #comments() .. " comments to " .. a.name .. ", R reloads", "teal")
+				flash(ic(0xf06a9) .. "  Sent " .. #notes .. " notes to " .. a.name .. ", R reloads", "teal")
 			end)
 		end, function(e)
 			flash("✗  " .. e, "red")
