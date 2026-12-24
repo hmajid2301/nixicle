@@ -238,11 +238,11 @@
         "utils": "utils"
       },
       "locked": {
-        "lastModified": 1797272072,
-        "narHash": "sha256-KFW8PbTm27l0LlIF98I5TprjrFcnWW5trr3DjbMG04U=",
+        "lastModified": 1798042246,
+        "narHash": "sha256-kGDkmMIvKt7Kiq3tzIa+iHVVG2SPH+6tNcbm57sp65U=",
         "owner": "serokell",
         "repo": "deploy-rs",
-        "rev": "0dda8bf218e333833cb7490fab343f86c5e26237",
+        "rev": "0ce0cab976b2b9fad4ebbe21d366300830f4a67a",
         "type": "github"
       },
       "original": {
@@ -1226,11 +1226,11 @@
         "playwright": "playwright_3"
       },
       "locked": {
-        "lastModified": 1798058748,
-        "narHash": "sha256-jueKE1d8UrLL3koKQ5/iVA0iiIzFpJDoY7wJLPgZIc4=",
+        "lastModified": 1798071852,
+        "narHash": "sha256-j5Slnn20sJ4VgVpYEVj6fw3vmeMsPA+568Fv8EsOyEE=",
         "ref": "refs/heads/main",
-        "rev": "8128f45ead0cd05532b4800f9add2965456084e5",
-        "revCount": 794,
+        "rev": "39f30651fc828abaed065efc80a3edac24bd10b2",
+        "revCount": 822,
         "type": "git",
         "url": "https://forgejo.haseebmajid.dev/hmajid2301/gothreads"
       },
@@ -1323,11 +1323,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797947730,
-        "narHash": "sha256-k43TF/UcOVGea9bDjoanhevvhwjc2xe+JACCdN8cMys=",
+        "lastModified": 1798047849,
+        "narHash": "sha256-2i31FPtlkkKcV4AMkHLDzn9FttfS43mB614vQ1CWMcY=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "2bceff1495c3d01fd16f646361c7916b4c1a577c",
+        "rev": "ed41c13dd52700787c21d860c1a916e142d2bd44",
         "type": "github"
       },
       "original": {
@@ -1394,7 +1394,7 @@
     "jellyfin-replaygain": {
       "flake": false,
       "locked": {
-        "lastModified": 1790265040,
+        "lastModified": 1790268640,
         "narHash": "sha256-c3E3zsPaUGP+vJhyLCdfkeOfaKJ1s99HkzbvECCSX1M=",
         "type": "tarball",
         "url": "https://github.com/SKProCH/JellyfinReplayGain/releases/download/v12.0.1.1/replay-gain_12.0.1.1.zip"
@@ -1488,11 +1488,11 @@
     "matt-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1797670499,
-        "narHash": "sha256-4hKYMz0//J5qbnQK8kNRJ5Vf/4oVByDMbnRZwazRuGM=",
+        "lastModified": 1798036231,
+        "narHash": "sha256-UxnLdzz4tYBNmHkEO561veiUpxpR4iMlgHQL5dLLuTw=",
         "owner": "mattpocock",
         "repo": "skills",
-        "rev": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
+        "rev": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
         "type": "github"
       },
       "original": {
@@ -2397,11 +2397,11 @@
         "nixpkgs": "nixpkgs_18"
       },
       "locked": {
-        "lastModified": 1798023216,
-        "narHash": "sha256-xA+KlWuo9reO8R4qzMcOmOpWV/DujDcTJh+vbrdhKoY=",
+        "lastModified": 1798079345,
+        "narHash": "sha256-0DP15D6NHX4SqY7WpkSEZO8EvGvPZiX8zIdkg0Auh7k=",
         "owner": "nix-community",
         "repo": "NUR",
-        "rev": "8a9631759dfdc9b56c0eb63bd9810ffb3eaaf2e5",
+        "rev": "8d7f9752921e6194bdf01276b6d4ae721302d5ee",
         "type": "github"
       },
       "original": {
@@ -2438,11 +2438,11 @@
     "oxy2dev-nvim-scripts": {
       "flake": false,
       "locked": {
-        "lastModified": 1791735517,
-        "narHash": "sha256-3PmQ9lkDt4GUwpSC7yrtmYf2TvfiZKMdfUfR44Y/PUs=",
+        "lastModified": 1798024884,
+        "narHash": "sha256-76K+Vj/qtkXcmSnbplJ1Gs2R7Naz/Gk/GDko2IxM7Ew=",
         "owner": "OXY2DEV",
         "repo": "nvim",
-        "rev": "c5d55ef064d7fd673154d0fb9bea0c75f7e941b7",
+        "rev": "a52d2a8b81d903e5305971c44580dd30b48ee56f",
         "type": "github"
       },
       "original": {
@@ -2673,11 +2673,11 @@
     "plugins-diffbandit-nvim": {
       "flake": false,
       "locked": {
-        "lastModified": 1797964288,
-        "narHash": "sha256-nUgnrwrCQjgSvaC+W/rvmZnK0T1Vfwn18xltKSAnvHo=",
+        "lastModified": 1798033522,
+        "narHash": "sha256-wJrH+EUD7D57PzLWeUffJj2tr1ieHYLsgzrPVhbe6zA=",
         "owner": "CoreyKaylor",
         "repo": "diffbandit.nvim",
-        "rev": "a1bb6402359ce62e08f74d4b5ce6f10db8c4e819",
+        "rev": "886f0373f4b0dbdbf075370027a0ac0bebc3a72f",
         "type": "github"
       },
       "original": {
