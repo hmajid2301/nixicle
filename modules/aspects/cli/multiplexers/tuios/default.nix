@@ -214,6 +214,7 @@
             tabs = {
               style = "segmented";
               active_underline = false;
+              attention_fg = colors.base08;
               number_glyphs = lib.genList (_: "") 9;
               cap_colors = with colors; [
                 base07
