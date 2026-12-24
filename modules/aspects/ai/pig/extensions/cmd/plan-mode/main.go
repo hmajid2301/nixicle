@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	sdk "github.com/Pi-in-Go/PiG/extensions/sdk"
 )
@@ -46,7 +47,20 @@ func (p *planMode) set(fn func(s *state)) state {
 	return s
 }
 
+var cardsLive atomic.Bool
+
+func todosEvent(s state) map[string]any {
+	todos := s.Todos
+	if todos == nil {
+		todos = []todo{}
+	}
+	return map[string]any{"todos": todos, "executing": s.Executing}
+}
+
 func updateStatus(ctx sdk.Context, s state) {
+	if cardsLive.Load() {
+		safe(func() { _ = ctx.Events().Emit("plan-mode:todos", todosEvent(s)) })
+	}
 	safe(func() {
 		if !ctx.HasUI() {
 			return
@@ -148,6 +162,8 @@ func (p *planMode) agentEnd(ctx sdk.Context, data map[string]any) {
 		raw, _ := json.Marshal(msgs[i])
 		if text, ok := assistantText(raw); ok {
 			s = p.set(func(s *state) { s.Todos = extractTodos(text) })
+			cardsLive.Store(true)
+			updateStatus(ctx, s)
 			break
 		}
 	}

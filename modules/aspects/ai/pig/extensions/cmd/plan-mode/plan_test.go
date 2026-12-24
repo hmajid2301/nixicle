@@ -205,3 +205,14 @@ func TestRenderWidget(t *testing.T) {
 		t.Fatalf("todo widget %q", got)
 	}
 }
+
+func TestTodosEventPayload(t *testing.T) {
+	got, _ := json.Marshal(todosEvent(state{Executing: true, Todos: []todo{{Step: 1, Text: "Fix", Completed: true}}}))
+	if string(got) != `{"executing":true,"todos":[{"step":1,"text":"Fix","completed":true}]}` {
+		t.Fatalf("payload = %s", got)
+	}
+	empty, _ := json.Marshal(todosEvent(state{}))
+	if string(empty) != `{"executing":false,"todos":[]}` {
+		t.Fatalf("empty payload = %s", empty)
+	}
+}

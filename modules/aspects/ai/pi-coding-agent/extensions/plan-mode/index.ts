@@ -34,6 +34,7 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 	let planModeEnabled = false;
 	let executionMode = false;
 	let todoItems: TodoItem[] = [];
+	let cardsLive = false;
 
 	pi.registerFlag("plan", {
 		description: "Start in plan mode (read-only exploration)",
@@ -42,6 +43,7 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 	});
 
 	function updateStatus(ctx: ExtensionContext): void {
+		if (cardsLive) pi.events.emit("plan-mode:todos", { todos: todoItems, executing: executionMode });
 		if (!ctx.hasUI) return;
 
 		// Footer status
@@ -235,6 +237,8 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 		const lastAssistant = [...event.messages].reverse().find(isAssistantMessage);
 		if (lastAssistant) {
 			todoItems = extractTodoItems(getTextContent(lastAssistant));
+			cardsLive = true;
+			updateStatus(ctx);
 		}
 
 		// Show plan steps and prompt for next action
