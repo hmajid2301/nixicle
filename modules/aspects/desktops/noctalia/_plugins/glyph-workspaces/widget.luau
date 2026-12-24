@@ -102,14 +102,16 @@ local function render()
 
   local pills = {}
   for _, ws in ipairs(list) do
-    local accent = ws.active and "primary" or "primary/0.4"
-    local onAccent = ws.active and "on_primary" or "on_surface"
+    local urgent = ws.urgent and not ws.active
+    local fill = urgent and "error" or ws.active and "primary" or "surface_variant"
+    local accent = urgent and "error" or ws.active and "primary" or "primary/0.4"
+    local onAccent = (urgent and "on_error") or (ws.active and "on_primary") or "on_surface"
     local glyphText = #ws.apps > 0 and table.concat(ws.apps, " ") or FALLBACK
     pills[#pills + 1] = ui.row({
       key = tostring(ws.id),
       align = "center",
       radius = 6,
-      fill = ws.active and "primary" or "surface_variant",
+      fill = fill,
       onClick = function() switchTo(ws) end,
       tooltip = "Workspace " .. ws.label,
     }, {
@@ -120,7 +122,7 @@ local function render()
         ui.label({
           text = ws.label,
           fontWeight = "bold",
-          color = ws.active and "on_primary" or "on_surface",
+          color = onAccent,
         }),
       }),
     })
@@ -161,6 +163,7 @@ local function niriWorkspace(ws)
     label = name or tostring(ws.idx),
     output = ws.output or "",
     active = ws.is_active == true,
+    urgent = ws.is_urgent == true,
     activeWindow = ws.active_window_id,
   }
 end
@@ -199,6 +202,11 @@ local function onNiri(event, data)
           ws.active = ws == target
         end
       end
+    end
+  elseif event == "WorkspaceUrgencyChanged" then
+    local ws = workspaces[data.id]
+    if ws then
+      ws.urgent = data.urgent == true
     end
   elseif event == "WorkspaceActiveWindowChanged" then
     local ws = workspaces[data.workspace_id]
