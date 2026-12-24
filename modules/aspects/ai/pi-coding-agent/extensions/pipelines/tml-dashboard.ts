@@ -1,8 +1,16 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import type { ExtensionAPI, ExtensionContext } from "@mariozechner/pi-coding-agent";
-import { FINISHED_GRACE_MS, type WidgetModel } from "./widget-render.ts";
+import { createStatsReader } from "./session-stats.ts";
+import { buildTree, FINISHED_GRACE_MS, type TreeDeps, type WidgetModel } from "./tree.ts";
+import { render, type Role } from "./tree-render.ts";
 
 type Action = "resume" | "cancel-stage" | "cancel-pipeline";
+type PanelView = "tree" | "timeline";
+interface PanelLine { segs: { r: string; t: string }[] }
+
+const PANEL_WIDTH = 96;
+const MAX_LINES = 200;
+const TML_ROLE: Record<Role, string> = { text: "fg", title: "fg", muted: "mute", dim: "dim", border: "dim", accent: "accent", success: "success", warning: "warning", error: "error" };
 interface DashboardRow {
   title: string;
   status: string;
@@ -16,15 +24,24 @@ interface DashboardRow {
   value: { pipelineId: string; stageId?: string; status?: string; attempt?: number };
 }
 
-const patchFor = (rows: DashboardRow[]) => JSON.stringify([{ op: "replace", path: "/rows", value: rows }]);
+const patchFor = (rows: DashboardRow[], lines: PanelLine[] = []) => JSON.stringify([{ op: "replace", path: "/rows", value: rows }, { op: "replace", path: "/lines", value: lines }]);
+
+export function panelLines(model: WidgetModel, view: PanelView = "tree", deps: TreeDeps = {}): PanelLine[] {
+  const tree = buildTree(model, deps);
+  if (tree.groups.length === 0) return [];
+  return render(view, tree, PANEL_WIDTH, deps.now ?? Date.now())
+    .slice(0, MAX_LINES)
+    .map((line) => ({ segs: line.filter((s) => s.text).map((s) => ({ r: TML_ROLE[s.role], t: s.text })) }));
+}
 const clip = (value = "") => value.length > 2000 ? `${value.slice(0, 1999)}…` : value;
 
-export function buildTmlDocument(model: WidgetModel) {
+export function buildTmlDocument(model: WidgetModel, view: PanelView = "tree", deps: TreeDeps = {}) {
   const rows: DashboardRow[] = [];
   const add = (row: DashboardRow): boolean => {
+    if (!row.resume && !row.cancelStage && !row.cancelPipeline) return true;
     if (rows.length >= 100) return false;
     rows.push(row);
-    if (Buffer.byteLength(patchFor(rows)) > 64 * 1024) { rows.pop(); return false; }
+    if (Buffer.byteLength(patchFor(rows)) > 32 * 1024) { rows.pop(); return false; }
     return true;
   };
   const empty = { task: "", result: "", error: "", context: "", resume: false, cancelStage: false, cancelPipeline: false };
@@ -40,20 +57,23 @@ export function buildTmlDocument(model: WidgetModel) {
       })) break;
     }
   }
-  for (const { handle, stageLabel } of model.runs) {
-    if (stageLabel !== undefined) continue;
-    if (!add({ ...empty, title: clip(handle.name), status: "running", value: { pipelineId: "" } })) break;
-  }
+  let lines = panelLines(model, view, deps);
+  while (lines.length && Buffer.byteLength(patchFor(rows, lines)) > 64 * 1024) lines = lines.slice(0, -1);
   return {
-    type: "tml", version: 1, title: "Pipelines", state: { rows },
+    type: "tml", version: 1, title: "Pipelines", state: { rows, lines },
     children: [{ type: "scroll", h: "fill", children: [{ type: "col", pad: 1, gap: 1, children: [
-      { type: "text", if: "len(state.rows) == 0", children: ["No pipelines or runs"] },
+      { type: "text", if: "len(state.lines) == 0", children: ["No pipelines or runs"] },
+      { type: "row", gap: 1, children: [
+        { type: "button", key: "t", "on-press": "emit('view', 'tree')", children: ["Tree"] },
+        { type: "button", key: "l", "on-press": "emit('view', 'timeline')", children: ["Timeline"] },
+      ] },
+      { type: "col", children: [
+        { type: "row", each: "state.lines", as: "line", children: [{ type: "text", each: "line.segs", as: "s", role: "{s.r}", wrap: "none", children: ["{s.t}"] }] },
+      ] },
       { type: "col", each: "state.rows", as: "entry", gap: 1, children: [
         { type: "heading", children: ["{entry.title} · {entry.status}"] },
-        { type: "text", if: "entry.task != ''", children: ["Task: {entry.task}"] },
-        { type: "text", if: "entry.context != ''", children: ["Context: {entry.context}"] },
-        { type: "text", if: "entry.result != ''", children: ["Result: {entry.result}"] },
-        { type: "text", if: "entry.error != ''", children: ["Error: {entry.error}"] },
+        { type: "text", if: "entry.resume && entry.context != ''", children: ["Context: {entry.context}"] },
+        { type: "text", if: "entry.resume && entry.error != ''", children: ["Error: {entry.error}"] },
         { type: "row", gap: 1, children: [
           { type: "button", if: "entry.resume", "on-press": "emit('resume', entry.value)", children: ["Resume"] },
           { type: "button", if: "entry.cancelStage", "on-press": "emit('cancel-stage', entry.value)", children: ["Cancel stage"] },
@@ -72,6 +92,8 @@ export function registerTmlDashboard(
   let shutdown: (() => Promise<void>) | undefined;
   let reopen: (() => void) | undefined;
   let warned = false;
+  let view: PanelView = "tree";
+  const deps: TreeDeps = { stats: createStatsReader() };
 
   pi.registerCommand("pipeline-dashboard", {
     description: "Open the live pipelines dashboard popup",
@@ -140,8 +162,8 @@ export function registerTmlDashboard(
       if (stopped || suppressed || busy) return;
       busy = true;
       try {
-        const doc = buildTmlDocument(getModel());
-        const nextRows = patchFor(doc.state.rows);
+        const doc = buildTmlDocument(getModel(), view, { ...deps, contextWindow: (provider, model) => (provider && model ? ctx.modelRegistry?.find?.(provider, model)?.contextWindow : undefined) ?? ctx.model?.contextWindow });
+        const nextRows = patchFor(doc.state.rows, doc.state.lines);
         if (surface) {
           if (nextRows !== lastRows) {
             pending = command(["patch", surface, "-"], nextRows);
@@ -194,7 +216,10 @@ export function registerTmlDashboard(
                 if (stopped || suppressed) void closeOwned();
               } else if (event.type === "tml-event" && event.tml?.surface === surface) {
                 const { name, value } = event.tml;
-                if (name === "close") {
+                if (name === "view" && (value === "tree" || value === "timeline")) {
+                  view = value;
+                  void tick();
+                } else if (name === "close") {
                   suppressed = true;
                   surface = undefined;
                   void closeOwned();

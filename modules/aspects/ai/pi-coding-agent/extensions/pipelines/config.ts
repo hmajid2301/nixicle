@@ -14,7 +14,7 @@ export interface PaneConfig {
 
 export interface PipelinesConfig {
   models?: { default?: string; agents?: Record<string, string> };
-  widget?: { collapsed?: boolean };
+  widget?: { collapsed?: boolean; view?: "collapsed" | "tree" | "timeline" };
   stageTimeoutMinutes?: number;
   panes?: { mode?: PaneMode; direction?: PaneDirection; maxPerTab?: number };
   persistent?: { maxAgents?: number };

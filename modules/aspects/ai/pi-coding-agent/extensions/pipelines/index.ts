@@ -107,6 +107,7 @@ interface RunMeta {
   req: ResolvedSpawn;
   stageLabel?: string; // `${pipelineId}:${stageId}` when spawned by a pipeline
   retained?: boolean; // settled and kept (pinged, or idle persistent specialist)
+  ping?: string;
 }
 
 export default function pipelinesExtension(pi: ExtensionAPI): void {
@@ -120,6 +121,7 @@ export default function pipelinesExtension(pi: ExtensionAPI): void {
   pi.on("model_select", (event, ctx) => sessionModel.observe(event?.model ?? safeModelFrom(ctx)));
   const byName = new Map(agents.map((agent) => [agent.name, agent]));
   const runs = new Map<string, RunMeta>();
+  const stageSessions = new Map<string, string>();
   pi.on("session_shutdown", () => {
     closeBtw();
     const ids = new Set([...runs.keys(), ...listRuns().map((run) => run.handle.id)]);
@@ -218,6 +220,7 @@ export default function pipelinesExtension(pi: ExtensionAPI): void {
     standaloneSteer: StandaloneSteer = "pane-only",
   ): void {
     runs.set(handle.id, { handle, req, stageLabel });
+    if (stageLabel && handle.sessionPath) stageSessions.set(stageLabel, handle.sessionPath);
     handle.completion
       .then((result) => {
         if (runs.get(handle.id)?.handle !== handle) return;
@@ -241,13 +244,13 @@ export default function pipelinesExtension(pi: ExtensionAPI): void {
         }
         if (!stageLabel) {
           if (shouldSteerStandalone(standaloneSteer, handle)) steerResultStandalone(handle.id, handle, result);
-          if (result.reason === "ping" || req.retainPane) runs.set(handle.id, { handle, req, retained: true });
+          if (result.reason === "ping" || req.retainPane) runs.set(handle.id, { handle, req, retained: true, ping: result.reason === "ping" ? (result.ping?.message ?? "") : undefined });
           else runs.delete(handle.id);
           return;
         }
         const split = stageLabel.indexOf(":");
         if (split > 0) engine.complete(stageLabel.slice(0, split), stageLabel.slice(split + 1), result);
-        if (result.reason === "ping") runs.set(handle.id, { handle, req, stageLabel, retained: true });
+        if (result.reason === "ping") runs.set(handle.id, { handle, req, stageLabel, retained: true, ping: result.ping?.message ?? "" });
         else runs.delete(handle.id);
       })
       .catch((error) => {
@@ -427,9 +430,20 @@ export default function pipelinesExtension(pi: ExtensionAPI): void {
 
   const widgetModel = (): WidgetModel => ({
     pipelines: engine.list(),
-    runs: [...runs.values()].filter((run) => !run.retained).map((run) => ({ handle: run.handle, stageLabel: run.stageLabel })),
+    runs: [...runs.values()].map((run) => ({
+      handle: run.handle,
+      stageLabel: run.stageLabel,
+      agentName: run.req.agentName,
+      task: run.req.task,
+      cwd: run.req.cwd,
+      retained: run.retained,
+      ping: run.ping,
+    })),
+    sessions: stageSessions,
   });
-  registerWidget(pi, widgetModel, { collapsedDefault: cfg.widget?.collapsed ?? true });
+  registerWidget(pi, widgetModel, {
+    view: cfg.widget?.view ?? (cfg.widget?.collapsed === false ? "tree" : "collapsed"),
+  });
   registerTmlDashboard(pi, widgetModel, (action, pipelineId, stageId, snapshot) => {
     applyDashboardAction(engine, {
       cancelPipeline,

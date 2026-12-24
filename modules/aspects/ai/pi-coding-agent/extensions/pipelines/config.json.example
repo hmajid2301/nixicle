@@ -7,7 +7,7 @@
     }
   },
   "widget": {
-    "collapsed": true
+    "view": "collapsed"
   },
   "stageTimeoutMinutes": 30,
   "panes": {

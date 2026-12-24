@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, chmodSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { WidgetModel } from "./widget-render.ts";
+import type { WidgetModel } from "./tree.ts";
 import { buildTmlDocument, registerTmlDashboard } from "./tml-dashboard.ts";
 
 const fixture = (): WidgetModel => ({ pipelines: [{ id: "pipe'unsafe", name: "Release {not an action}", status: "active", createdAt: Date.now(), stages: [
@@ -103,6 +103,16 @@ describe("TML document", () => {
     model.pipelines = [{ ...model.pipelines[0], status: "complete", finishedAt: Date.now() - 61000 }];
     expect(buildTmlDocument(model).state.rows).toHaveLength(0);
   });
+});
+
+test("panel draws the tree or timeline as styled lines", () => {
+  const tree = buildTmlDocument(fixture());
+  const text = (doc: any) => doc.state.lines.map((l: any) => l.segs.map((s: any) => s.t).join("")).join("\n");
+  expect(text(tree)).toContain("◈ pipelines");
+  expect(text(tree)).toContain("◐ approve");
+  expect(text(buildTmlDocument(fixture(), "timeline"))).toContain("◈ timeline");
+  expect(tree.state.rows.map((r: any) => r.value.stageId)).toEqual([undefined, "approve", "help"]);
+  expect(tree.state.lines.flatMap((l: any) => l.segs.map((s: any) => s.r))).toContain("warning");
 });
 
 describe("TML lifecycle", () => {
