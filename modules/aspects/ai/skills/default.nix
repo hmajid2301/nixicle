@@ -173,6 +173,11 @@ _: {
                 path = "atomic-committer";
               };
 
+              address-review = {
+                from = "nixicle";
+                path = "address-review";
+              };
+
               session-summary = {
                 from = "nixicle";
                 path = "session-summary";
