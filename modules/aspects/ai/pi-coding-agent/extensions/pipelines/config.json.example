@@ -10,7 +10,8 @@
     "view": "collapsed"
   },
   "tuios": {
-    "rail": false
+    "rail": false,
+    "tasks": false
   },
   "stageTimeoutMinutes": 30,
   "panes": {

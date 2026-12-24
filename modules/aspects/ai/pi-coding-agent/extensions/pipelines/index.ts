@@ -31,6 +31,8 @@ import { savePipeline } from "./store.ts";
 import type { CompletionResult, RunHandle } from "./types.ts";
 import { registerWidget, type WidgetModel } from "./widget.ts";
 import { registerTmlDashboard } from "./tml-dashboard.ts";
+import { createCardSync, pipelineCards } from "./tuios-cards.ts";
+import { isPlanTodosEvent, PLAN_TODOS_EVENT, planCards } from "./plan-cards.ts";
 import { createTuiosFeed } from "./tuios-feed.ts";
 import { applyDashboardAction } from "./dashboard-actions.ts";
 
@@ -443,9 +445,22 @@ export default function pipelinesExtension(pi: ExtensionAPI): void {
     sessions: stageSessions,
   });
   const railFeed = cfg.tuios?.rail ? createTuiosFeed() : undefined;
+  const cardSync = cfg.tuios?.tasks ? createCardSync() : undefined;
+  if (cardSync) {
+    let planKeys = new Set<string>();
+    pi.events.on(PLAN_TODOS_EVENT, (data: unknown) => {
+      if (!isPlanTodosEvent(data)) return;
+      const { specs, keys } = planCards(data.todos, data.executing, planKeys);
+      planKeys = keys;
+      cardSync(specs);
+    });
+  }
   registerWidget(pi, widgetModel, {
     view: cfg.widget?.view ?? (cfg.widget?.collapsed === false ? "tree" : "collapsed"),
-    onTree: (tree) => railFeed?.(tree),
+    onTree: (tree) => {
+      railFeed?.(tree);
+      cardSync?.(pipelineCards(tree));
+    },
   });
   registerTmlDashboard(pi, widgetModel, (action, pipelineId, stageId, snapshot) => {
     applyDashboardAction(engine, {
