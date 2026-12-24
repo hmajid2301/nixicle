@@ -20,13 +20,47 @@ let
           arg
       ) entry.command;
     };
-  autosave = pkgs.writeShellScript "tuios-resurrect-autosave" ''
-    cd "$HERDR_PLUGIN_ROOT"
-    while true; do
-      ${lib.getExe pkgs.nodejs} bin/on-event.js
-      ${lib.getExe' pkgs.coreutils "sleep"} 30
-    done
-  '';
+  autosave = pkgs.writeShellApplication {
+    name = "tuios-resurrect-autosave";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.findutils
+      pkgs.gawk
+      pkgs.procps
+      pkgs.nodejs
+    ];
+    text = ''
+      cd "$HERDR_PLUGIN_ROOT"
+      daemon=$(ps -o ppid= -p "$PPID" | tr -d ' ')
+      state=''${HERDR_PLUGIN_STATE_DIR:-$HOME/.local/state/herdr-resurrect}
+
+      fingerprint() {
+        local shell child
+        for shell in $(ps -o pid=,comm= --ppid "$daemon" | awk '$2 != "exe" { print $1 }'); do
+          echo "$shell $(readlink "/proc/$shell/cwd")"
+          for child in $(pgrep -P "$shell"); do
+            echo "$child $(tr '\0' ' ' < "/proc/$child/cmdline") $(readlink "/proc/$child/cwd")"
+          done
+        done 2>/dev/null | md5sum
+      }
+
+      saved() {
+        find "$state/sessions" -name last.json -printf '%T@\n' 2>/dev/null | sort | tail -n1 || true
+      }
+
+      last=
+      while true; do
+        current=$(fingerprint)
+        recent=$(find "$state/sessions" -name last.json -mmin -10 2>/dev/null || true)
+        if [[ $current != "$last" || -z $recent ]]; then
+          before=$(saved)
+          node bin/on-event.js || true
+          [[ $(saved) != "$before" ]] && last=$current
+        fi
+        sleep 30
+      done
+    '';
+  };
   manifest = toml.generate "herdr-plugin.toml" (
     upstream
     // {
@@ -35,10 +69,7 @@ let
       panes = map pinCommand upstream.panes;
       startup = [
         {
-          command = [
-            (lib.getExe pkgs.bash)
-            autosave
-          ];
+          command = [ (lib.getExe autosave) ];
         }
       ];
     }
