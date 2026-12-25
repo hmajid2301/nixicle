@@ -64,11 +64,13 @@
           after = [
             "garage-bootstrap.service"
             "network-online.target"
+            "ollama.service"
             "pocket-id.service"
             "traefik.service"
           ];
           wants = [
             "network-online.target"
+            "ollama.service"
             "pocket-id.service"
             "traefik.service"
           ];
@@ -79,6 +81,8 @@
         };
 
         services = {
+          ollama.loadModels = [ "embeddinggemma-2:440m" ];
+
           gothreads = {
             enable = true;
             package = inputs.gothreads.packages.${pkgs.stdenv.hostPlatform.system}.default;
@@ -90,6 +94,7 @@
               GOTHREADS_AI_BASE_URL = "https://ollama.com";
               GOTHREADS_AI_TEXT_MODEL = "glm-5.3";
               GOTHREADS_AI_VISION_MODEL = "glm-5.4";
+              GOTHREADS_EMBED_BASE_URL = "http://127.0.0.1:11434";
               GOTHREADS_MCP_ENABLED = "true";
               GOTHREADS_MCP_RESOURCE_URL = "https://gothreads.${config.nixicle.domains.root}/mcp";
               GOTHREADS_PRODUCT_PAGE_WEB_BOT_KEY_PATH = "/var/lib/gothreads/web-bot-auth.pem";
