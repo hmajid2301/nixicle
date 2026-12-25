@@ -57,6 +57,21 @@
     },
     {
       "customType": "regex",
+      "description": "Track claude-swap releases",
+      "managerFilePatterns": [
+        "/^flake\\.nix$/",
+        "/^modules/flake-outputs\\.nix$/"
+      ],
+      "matchStrings": [
+        "url = \"github:realiti4/claude-swap/(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)\";"
+      ],
+      "depNameTemplate": "claude-swap",
+      "packageNameTemplate": "realiti4/claude-swap",
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
       "description": "Track pi-claude-code commits",
       "managerFilePatterns": [
         "/^flake\\.nix$/",
@@ -101,6 +116,20 @@
       "postUpgradeTasks": {
         "commands": [
           "nix --extra-experimental-features 'nix-command flakes' flake update {{{depName}}}"
+        ],
+        "installTools": { "nix": {} },
+        "fileFilters": ["flake.lock"],
+        "executionMode": "update"
+      }
+    },
+    {
+      "description": "Update claude-swap release pin and refresh its lock entry",
+      "matchManagers": ["custom.regex"],
+      "matchDepNames": ["claude-swap"],
+      "automerge": false,
+      "postUpgradeTasks": {
+        "commands": [
+          "nix --extra-experimental-features 'nix-command flakes' flake update claude-swap"
         ],
         "installTools": { "nix": {} },
         "fileFilters": ["flake.lock"],

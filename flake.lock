@@ -188,6 +188,23 @@
         "type": "github"
       }
     },
+    "claude-swap": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798136032,
+        "narHash": "sha256-Cxi0bJFiQA+P9o5O79I9ynvDrydKvZ6Ck5g7lLusM54=",
+        "owner": "realiti4",
+        "repo": "claude-swap",
+        "rev": "b01817b4a3e5045179c65ace61d072b661f48df6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "realiti4",
+        "ref": "v1.8.0",
+        "repo": "claude-swap",
+        "type": "github"
+      }
+    },
     "crane": {
       "locked": {
         "lastModified": 1793836618,
@@ -1230,11 +1247,11 @@
         "playwright": "playwright_3"
       },
       "locked": {
-        "lastModified": 1798160640,
-        "narHash": "sha256-EsN+b+eO2NOeXRwqHG4Iyicp5T7Mndc8cah+PNxXXRU=",
+        "lastModified": 1798219856,
+        "narHash": "sha256-ycLToF0oS5a8Ny5P1VTsnccCJyph1wTBvdmVKAwxuvc=",
         "ref": "refs/heads/main",
-        "rev": "a25314b293c4ab257e300eeaaf0c4b4a51217300",
-        "revCount": 946,
+        "rev": "b6faaed885e325e18c8da475c9fb6014c8a10263",
+        "revCount": 1035,
         "type": "git",
         "url": "https://forgejo.haseebmajid.dev/hmajid2301/gothreads"
       },
@@ -1398,7 +1415,7 @@
     "jellyfin-replaygain": {
       "flake": false,
       "locked": {
-        "lastModified": 1790268640,
+        "lastModified": 1790265040,
         "narHash": "sha256-c3E3zsPaUGP+vJhyLCdfkeOfaKJ1s99HkzbvECCSX1M=",
         "type": "tarball",
         "url": "https://github.com/SKProCH/JellyfinReplayGain/releases/download/v12.0.1.1/replay-gain_12.0.1.1.zip"
@@ -1457,11 +1474,11 @@
         "playwright": "playwright_4"
       },
       "locked": {
-        "lastModified": 1798078905,
-        "narHash": "sha256-k9o6fAASL79qW73U8GSR0vsffKWCWBm8ptTALtQiqHY=",
+        "lastModified": 1798165232,
+        "narHash": "sha256-/ecwfLPD23a7YdoQ0LCV0Gyp0Hb1QK2YA1+mZem3Dkw=",
         "ref": "refs/heads/main",
-        "rev": "ae79f6b5d4b78ac22c6374c1cbf17758d9fdca89",
-        "revCount": 303,
+        "rev": "6fb567874134cdb7f8629bbc3d8d05e4ddb98171",
+        "revCount": 304,
         "type": "git",
         "url": "https://forgejo.haseebmajid.dev/hmajid2301/lettucego"
       },
@@ -3039,6 +3056,7 @@
         "casper": "casper",
         "catppuccin": "catppuccin",
         "caveman": "caveman",
+        "claude-swap": "claude-swap",
         "den": "den",
         "deploy-rs": "deploy-rs",
         "disko": "disko",
@@ -3118,6 +3136,7 @@
         "sure-nix": "sure-nix",
         "treefmt-nix": "treefmt-nix_3",
         "tuios": "tuios_2",
+        "tuios-agent-floor": "tuios-agent-floor",
         "umbriel": "umbriel",
         "visual-explainer": "visual-explainer",
         "zjstatus": "zjstatus"
@@ -3694,6 +3713,23 @@
         "owner": "Gaurav-Gosain",
         "repo": "tuios",
         "rev": "850335c0c08bb8b802406fcc7f254355c89af04a",
+        "type": "github"
+      }
+    },
+    "tuios-agent-floor": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796939829,
+        "narHash": "sha256-gWhpLBtMiI9yRYPRVScfFgnhTqlQzJG0aF6risOu57I=",
+        "owner": "markis",
+        "repo": "tuios-agent-floor",
+        "rev": "41bdc275eb34911454a20a1b52ed31a06686d48b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "markis",
+        "repo": "tuios-agent-floor",
+        "rev": "41bdc275eb34911454a20a1b52ed31a06686d48b",
         "type": "github"
       }
     },

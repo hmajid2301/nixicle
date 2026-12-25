@@ -73,6 +73,10 @@ in
       url = "github:oddlama/nix-topology";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    claude-swap = {
+      url = "github:realiti4/claude-swap/v1.8.0";
+      flake = false;
+    };
   };
 
   perSystem = _: {

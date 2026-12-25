@@ -18,6 +18,10 @@
       url = "github:JuliusBrussee/caveman";
       flake = false;
     };
+    claude-swap = {
+      url = "github:realiti4/claude-swap/v1.8.0";
+      flake = false;
+    };
     den.url = "github:denful/den";
     deploy-rs = {
       url = "github:serokell/deploy-rs";
@@ -280,6 +284,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     tuios.url = "github:Gaurav-Gosain/tuios/v0.13.3";
+    tuios-agent-floor = {
+      url = "github:markis/tuios-agent-floor/41bdc275eb34911454a20a1b52ed31a06686d48b";
+      flake = false;
+    };
     umbriel.url = "github:noctalia-dev/umbriel/v1.1.0";
     visual-explainer = {
       url = "github:nicobailon/visual-explainer";

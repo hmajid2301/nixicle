@@ -15,6 +15,7 @@
       den.aspects.video
       den.aspects.helix
       den.aspects.firefoxCatppuccinRounded
+      den.aspects.claude-swap
     ];
 
     homeManager =
