@@ -8,34 +8,34 @@ _: {
         ...
       }:
       let
-        # Catppuccin Frappe palette (soft, pastel, light-warm)
+        # Catppuccin Mocha palette (soft, pastel dark)
         c = {
-          rosewater = "#f2d5cf";
-          flamingo = "#eebebe";
-          pink = "#f4b8e4";
-          mauve = "#ca9ee6";
-          red = "#e78284";
-          maroon = "#ea999c";
-          peach = "#ef9f76";
-          yellow = "#e5c890";
-          green = "#a6d189";
-          teal = "#81c8be";
-          sky = "#99d1db";
-          sapphire = "#85c1dc";
-          blue = "#8caaee";
-          lavender = "#babbf1";
-          text = "#c6d0f5";
-          subtext1 = "#b5bfe2";
-          subtext0 = "#a5adce";
-          overlay2 = "#949cbb";
-          overlay1 = "#838ba7";
-          overlay0 = "#737994";
-          surface2 = "#626880";
-          surface1 = "#51576d";
-          surface0 = "#414559";
-          base = "#303446";
-          mantle = "#292c3c";
-          crust = "#232634";
+          rosewater = "#f5e0dc";
+          flamingo = "#f2cdcd";
+          pink = "#f5c2e7";
+          mauve = "#cba6f7";
+          red = "#f38ba8";
+          maroon = "#eba0ac";
+          peach = "#fab387";
+          yellow = "#f9e2af";
+          green = "#a6e3a1";
+          teal = "#94e2d5";
+          sky = "#89dceb";
+          sapphire = "#74c7ec";
+          blue = "#89b4fa";
+          lavender = "#b4befe";
+          text = "#cdd6f4";
+          subtext1 = "#bac2de";
+          subtext0 = "#a6adc8";
+          overlay2 = "#9399b2";
+          overlay1 = "#7f849c";
+          overlay0 = "#6c7086";
+          surface2 = "#585b70";
+          surface1 = "#45475a";
+          surface0 = "#313244";
+          base = "#1e1e2e";
+          mantle = "#181825";
+          crust = "#11111b";
         };
 
         userChrome = pkgs.writeText "userChrome-catppuccin-rounded.css" ''
@@ -284,8 +284,8 @@ _: {
           /* Style Firefox's internal about:home / about:newtab with the same soft palette */
           @-moz-document url("about:home"), url("about:newtab") {
             body {
-              background-color: #303446 !important;
-              color: #c6d0f5 !important;
+              background-color: ${c.base} !important;
+              color: ${c.text} !important;
               font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
             }
 
@@ -295,33 +295,33 @@ _: {
 
             .search-handoff-button,
             .search-wrapper input {
-              background-color: #414559 !important;
+              background-color: ${c.surface0} !important;
               border: 2px solid transparent !important;
               border-radius: 20px !important;
-              color: #c6d0f5 !important;
+              color: ${c.text} !important;
               box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2) !important;
               transition: border-color 150ms ease !important;
             }
 
             .search-handoff-button:hover,
             .search-wrapper input:focus {
-              border-color: #ef9f76 !important;
+              border-color: ${c.peach} !important;
             }
 
             .top-site-outer .tile {
-              background-color: #414559 !important;
+              background-color: ${c.surface0} !important;
               border-radius: 16px !important;
               box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
               transition: transform 150ms ease, background 150ms ease !important;
             }
 
             .top-site-outer .tile:hover {
-              background-color: #51576d !important;
+              background-color: ${c.surface1} !important;
               transform: translateY(-3px) !important;
             }
 
             .top-site-outer .title {
-              color: #c6d0f5 !important;
+              color: ${c.text} !important;
             }
           }
         '';
