@@ -326,6 +326,53 @@ _: {
           }
         '';
 
+        mkFirefoxAddon =
+          {
+            id,
+            name,
+            url,
+            hash,
+          }:
+          let
+            xpi = pkgs.fetchFirefoxAddon {
+              inherit name url;
+              sha256 = hash;
+              fixedExtid = id;
+            };
+          in
+          pkgs.runCommand "firefox-addon-${name}" { passthru.addonId = id; } ''
+            install -Dm444 ${xpi}/${id}.xpi \
+              $out/share/mozilla/extensions/{ec8030f7-c20a-464f-9b0e-13a3a9e97384}/${id}.xpi
+          '';
+
+        sidebery = mkFirefoxAddon {
+          id = "{3c078156-979c-498b-8990-85f7987dd929}";
+          name = "sidebery";
+          url = "https://addons.mozilla.org/firefox/downloads/latest/%7B3c078156-979c-498b-8990-85f7987dd929%7D/latest.xpi";
+          hash = "19agyh83zhbi8aivnv6lalb4za5fz22f12hl9dcdwzzbh16j6vx0";
+        };
+
+        bonjourr = mkFirefoxAddon {
+          id = "{4f391a9e-8717-4ba6-a5b1-488a34931fcb}";
+          name = "bonjourr";
+          url = "https://addons.mozilla.org/firefox/downloads/latest/%7B4f391a9e-8717-4ba6-a5b1-488a34931fcb%7D/latest.xpi";
+          hash = "1mbliyhxsq89zqik6n089mhnawgfrpwwwq01fa4b440ib8wc2394";
+        };
+
+        darkReader = mkFirefoxAddon {
+          id = "addon@darkreader.org";
+          name = "darkreader";
+          url = "https://addons.mozilla.org/firefox/downloads/latest/addon%40darkreader.org/latest.xpi";
+          hash = "1523qbl03y1s5gc67vibmp8v82211iybylwkm70vvqixdrjrrp50";
+        };
+
+        stylus = mkFirefoxAddon {
+          id = "{7a7a4a92-a2a0-41d1-9fd7-1e92480d612d}";
+          name = "stylus";
+          url = "https://addons.mozilla.org/firefox/downloads/latest/%7B7a7a4a92-a2a0-41d1-9fd7-1e92480d612d%7D/latest.xpi";
+          hash = "0bv3xw63vcs77z8ghqfpsj237c4239z05smvig6l1raw8zg8xn0w";
+        };
+
         profileName = "catppuccin-rounded";
         profileDir = "${
           config.programs.firefox.configPath or "${config.xdg.configHome}/mozilla/firefox"
@@ -353,6 +400,7 @@ _: {
             "browser.urlbar.suggest.pocket" = false;
             "extensions.pocket.enabled" = false;
             "signon.rememberSignons" = false;
+            "extensions.autoDisableScopes" = 0;
           };
           userChrome = lib.mkAfter (builtins.readFile userChrome);
           userContent = lib.mkAfter (builtins.readFile userContent);
@@ -377,6 +425,12 @@ _: {
               };
             };
           };
+          extensions.packages = [
+            sidebery
+            bonjourr
+            darkReader
+            stylus
+          ];
         };
 
         home.packages = [
