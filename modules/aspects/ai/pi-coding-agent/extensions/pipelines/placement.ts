@@ -167,7 +167,7 @@ export function createGroupedPane(name: string, cwd: string, maxPerTab: number, 
   const callerWorkspaceId = currentPaneInfo().workspaceId;
   let workspaceId = callerWorkspaceId;
   try {
-    workspaceId = matchWorkspace(parseWorktreeList(herdrExec(["worktree", "list"])), callerWorkspaceId, cwd);
+    workspaceId = matchWorkspace(parseWorktreeList(herdrExec(["worktree", "list", "--cwd", cwd])), callerWorkspaceId, cwd);
   } catch {
     // no worktree info (e.g. a non-git cwd) — fall back to the caller's workspace
   }
