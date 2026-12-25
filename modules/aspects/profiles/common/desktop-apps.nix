@@ -69,6 +69,7 @@
               "browser.startup.page" = 3;
               "browser.toolbars.bookmarks.visibility" = "never";
               "signon.rememberSignons" = false;
+              "network.manage-offline-status" = false;
               "privacy.trackingprotection.enabled" = true;
               "privacy.trackingprotection.emailtracking.enabled" = true;
               "privacy.trackingprotection.socialtracking.enabled" = true;
