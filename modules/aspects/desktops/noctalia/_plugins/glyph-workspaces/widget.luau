@@ -44,7 +44,7 @@ local function switchTo(ws)
     noctalia.umbriel.action({
       action = "workspace-switch",
       workspace = ws.named and ws.name or ws.idx,
-      output = ws.output,
+      output = not ws.named and ws.output or nil,
     })
   else
     local function focusWorkspace()
