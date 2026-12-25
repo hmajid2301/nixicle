@@ -1,0 +1,144 @@
+diff --git a/assets/themes/study-room/theme.toml b/assets/themes/study-room/theme.toml
+index 7cefcc9..51accf3 100644
+--- a/assets/themes/study-room/theme.toml
++++ b/assets/themes/study-room/theme.toml
+@@ -16,7 +16,7 @@
+ base = "office"
+ layout = "study-room"
+ # The variants in picker order; the first is the default.
+-variants = ["day", "night"]
++variants = ["day", "night", "catppuccin"]
+ 
+ # Honey oak planks, laid from the floor's top-left both ways.
+ [parts.floor]
+diff --git a/assets/themes/study-room/variants/catppuccin.toml b/assets/themes/study-room/variants/catppuccin.toml
+new file mode 100644
+index 0000000..c5f4195
+--- /dev/null
++++ b/assets/themes/study-room/variants/catppuccin.toml
+@@ -0,0 +1,125 @@
++# The study room in catppuccin mocha: every shared key takes the office
++# theme's catppuccin variant's colour, the sky and the lamp light as the
++# office catppuccin's, and only the walnut goes its own way: crust for the
++# skirting, mantle for the window frames, under a base plaster wall.
++display_name = "Study Room (catppuccin)"
++kind = "dark"
++
++[surface]
++wall = "#1e1e2e"
++wall_trim = "#11111b"
++carpet_base = "#313244"
++carpet_light = "#3b3c50"
++carpet_dark = "#272737"
++window_frame = "#181825"
++bg_fallback = "#1e1e2e"
++
++[office]
++room_wall_trim_light = "#45475a"
++room_wall_trim_dark = "#181825"
++runner_base = "#373241"
++runner_stripe = "#413a4e"
++runner_edge = "#272432"
++neon_panel_bg = "#181825"
++building_dark = "#141420"
++building_light = "#46485f"
++city_lit_windows = ["#f9e2af", "#f5c2e7", "#94e2d5"]
++city_dark_window = "#181825"
++clock_rim = "#b4befe"
++clock_face = "#cdd6f4"
++clock_hand = "#1e1e2e"
++shadow = "#11111b"
++
++[lighting]
++day_sky_a = "#6e7396"
++day_sky_b = "#878caf"
++night_sky_a = "#11111b"
++night_sky_b = "#181825"
++twilight_a = "#fab387"
++twilight_b = "#f5c2e7"
++sun_spill = "#f9e2af"
++floor_lamp_halo = "#f9e2af"
++desk_lamp = "#f9e2af"
++night_tint = "#11111b"
++sun_core = "#fab387"
++moon_core = "#b4befe"
++
++[furniture]
++wood_top = "#45475a"
++wood_trim = "#313244"
++rug_field = "#3c2d41"
++rug_trim = "#2a2030"
++rug_accent = "#cba6f7"
++magazine = "#89b4fa"
++magazine_trim = "#445a7d"
++chair_trim = "#272737"
++coffee_cup = "#7f849c"
++coffee_cup_shadow = "#6c7086"
++tank_water = "#45647e"
++tank_water_line = "#89dceb"
++tank_fish = "#fab387"
++tank_fish_alt = "#f38ba8"
++tank_plant = "#a6e3a1"
++paper = "#f2e9de"
++paper_shade = "#c4baa8"
++
++[effects]
++monitor_frame_lit = "#45475a"
++monitor_idle = "#566896"
++sleep_z = "#89dceb"
++coffee_steam = "#cba6f7"
++walking_dust = "#3b3c50"
++requires_action_bubble = "#f9e2af"
++
++[ui]
++label_running = "#a6e3a1"
++label_ok = "#a6e3a1"
++label_requires_action = "#f9e2af"
++label_warn = "#f9e2af"
++label_idle = "#9399b2"
++label_exiting = "#7f849c"
++tooltip_bg = "#181825"
++tooltip_title = "#cdd6f4"
++tooltip_text = "#a6adc8"
++tooltip_dim = "#6c7086"
++neon_brand = "#89b4fa"
++neon_star = "#f5c2e7"
++neon_alert = "#f9e2af"
++
++[tool_glow]
++edit = "#89b4fa"
++read = "#74c7ec"
++bash = "#fab387"
++agent = "#cba6f7"
++grep = "#a6e3a1"
++default = "#94e2d5"
++
++[appliance]
++vending_body = "#37384a"
++vending_panel = "#89b4fa"
++vending_drinks = ["#fab387", "#74c7ec", "#a6e3a1", "#cba6f7"]
++vending_trim = "#d2b4a0"
++vending_dark = "#181825"
++printer_body = "#cdd6f4"
++printer_top = "#45475a"
++printer_glass = "#94e2d5"
++printer_paper = "#f5f0eb"
++printer_tray = "#898ca5"
++coats = ["#fab387", "#89b4fa", "#cba6f7"]
++
++[source]
++claude_code = "#fab387"
++codex = "#89dceb"
++reasonix = "#cba6f7"
++antigravity = "#a6e3a1"
++codewhale = "#33c0ac"
++opencode = "#f38ba8"
++copilot = "#e0609c"
++cursor = "#96a2be"
++openclaw = "#ffaa30"
++hermes = "#6858e0"
++omp = "#8ac832"
++grok = "#30d0e8"
++kimi = "#c446fe"
++dsh = "#4d6bfe"
++jcode = "#60c080"
