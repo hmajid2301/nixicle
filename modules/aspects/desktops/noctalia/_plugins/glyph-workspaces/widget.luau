@@ -83,17 +83,43 @@ local function appsOn(ws)
   return apps
 end
 
+local function rankLabels(shown)
+  local numbered = {}
+  for _, ws in ipairs(shown) do
+    if ws.num then
+      numbered[#numbered + 1] = ws
+    end
+  end
+  table.sort(numbered, function(a, b)
+    return a.num < b.num
+  end)
+  for rank, ws in ipairs(numbered) do
+    ws.rank = rank
+    ws.label = tostring(rank)
+  end
+end
+
 local function render()
-  local list = {}
+  local shown = {}
   for _, ws in pairs(workspaces) do
+    ws.apps = appsOn(ws)
+    if #ws.apps > 0 or ws.active then
+      shown[#shown + 1] = ws
+    end
+  end
+  if compositor == "umbriel" then
+    rankLabels(shown)
+  end
+  local list = {}
+  for _, ws in ipairs(shown) do
     if output == nil or ws.output == output then
-      ws.apps = appsOn(ws)
-      if #ws.apps > 0 or ws.active then
-        list[#list + 1] = ws
-      end
+      list[#list + 1] = ws
     end
   end
   table.sort(list, function(a, b)
+    if a.rank or b.rank then
+      return (a.rank or math.huge) < (b.rank or math.huge)
+    end
     if a.output ~= b.output then
       return a.output < b.output
     end
@@ -141,6 +167,7 @@ local function setUmbrielWorkspaces(data)
       idx = idx,
       name = name,
       named = named,
+      num = named and tonumber(name) or nil,
       label = named and name or tostring(idx),
       output = ws.output or "",
       active = ws.active == true,

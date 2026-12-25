@@ -17,7 +17,19 @@
     };
 
     homeManager =
-      { config, lib, ... }:
+      {
+        config,
+        lib,
+        pkgs,
+        ...
+      }:
+      let
+        umbrielWs = pkgs.writeShellApplication {
+          name = "umbriel-ws";
+          runtimeInputs = [ pkgs.jq ];
+          text = builtins.readFile ./_umbriel-ws.sh;
+        };
+      in
       {
         imports = [ inputs.umbriel.homeModules.default ];
 
@@ -126,6 +138,13 @@
             keybinds =
               let
                 spawn = args: "spawn ${lib.escapeShellArgs args}";
+                wsCmd =
+                  cmd: n:
+                  spawn [
+                    (lib.getExe umbrielWs)
+                    cmd
+                    n
+                  ];
                 noctalia =
                   args:
                   spawn (
@@ -155,9 +174,9 @@
                       ws = toString n;
                     in
                     [
-                      (lib.nameValuePair "Mod+${key}" "workspace-switch ${ws} --create")
-                      (lib.nameValuePair "Mod+Shift+${key}" "window-move-to-workspace-silent ${ws} --create")
-                      (lib.nameValuePair "Mod+Ctrl+Shift+${key}" "column-move-to-workspace ${ws} --create")
+                      (lib.nameValuePair "Mod+${key}" (wsCmd "goto" ws))
+                      (lib.nameValuePair "Mod+Shift+${key}" (wsCmd "move" ws))
+                      (lib.nameValuePair "Mod+Ctrl+Shift+${key}" (wsCmd "column" ws))
                     ]
                   ) (lib.range 1 10)
                 );
@@ -226,7 +245,7 @@
                 "Mod+Shift+Equal" = "window-modify-secondary-extent +0.1";
 
                 "Mod+H" = "window-focus-or-output-left";
-                "Mod+J" = "window-focus-or-workspace-down";
+                "Mod+J" = wsCmd "down" "";
                 "Mod+K" = "window-focus-or-workspace-up";
                 "Mod+L" = "window-focus-or-output-right";
 
