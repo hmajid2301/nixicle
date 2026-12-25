@@ -1,6 +1,6 @@
 { inputs, ... }:
 {
-  flake-file.inputs.luciole.url = "github:noctalia-dev/luciole/v1.2.0";
+  flake-file.inputs.luciole.url = "github:noctalia-dev/luciole/v1.3.0";
 
   den.aspects.luciole = {
     nixos =
