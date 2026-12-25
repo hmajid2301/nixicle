@@ -28,6 +28,20 @@
           packages = [ pkgs.mutagen ];
         };
 
+        programs.umbriel.settings =
+          let
+            gigabyte = "GIGA-BYTE TECHNOLOGY CO., LTD. Gigabyte M32U 21351B000087";
+          in
+          {
+            output.${gigabyte}.focus_at_startup = true;
+            workspace = [
+              {
+                name = "1";
+                home_output = gigabyte;
+              }
+            ];
+          };
+
         programs.noctalia.settings.idle = {
           pre_action_fade_seconds = 5.0;
           behavior = {
