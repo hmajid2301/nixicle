@@ -1,0 +1,389 @@
+_: {
+  den.aspects.firefoxCatppuccinRounded = {
+    homeManager =
+      {
+        config,
+        lib,
+        pkgs,
+        ...
+      }:
+      let
+        # Catppuccin Frappe palette (soft, pastel, light-warm)
+        c = {
+          rosewater = "#f2d5cf";
+          flamingo = "#eebebe";
+          pink = "#f4b8e4";
+          mauve = "#ca9ee6";
+          red = "#e78284";
+          maroon = "#ea999c";
+          peach = "#ef9f76";
+          yellow = "#e5c890";
+          green = "#a6d189";
+          teal = "#81c8be";
+          sky = "#99d1db";
+          sapphire = "#85c1dc";
+          blue = "#8caaee";
+          lavender = "#babbf1";
+          text = "#c6d0f5";
+          subtext1 = "#b5bfe2";
+          subtext0 = "#a5adce";
+          overlay2 = "#949cbb";
+          overlay1 = "#838ba7";
+          overlay0 = "#737994";
+          surface2 = "#626880";
+          surface1 = "#51576d";
+          surface0 = "#414559";
+          base = "#303446";
+          mantle = "#292c3c";
+          crust = "#232634";
+        };
+
+        userChrome = pkgs.writeText "userChrome-catppuccin-rounded.css" ''
+          :root {
+            --ctp-rosewater: ${c.rosewater};
+            --ctp-flamingo: ${c.flamingo};
+            --ctp-pink: ${c.pink};
+            --ctp-mauve: ${c.mauve};
+            --ctp-red: ${c.red};
+            --ctp-maroon: ${c.maroon};
+            --ctp-peach: ${c.peach};
+            --ctp-yellow: ${c.yellow};
+            --ctp-green: ${c.green};
+            --ctp-teal: ${c.teal};
+            --ctp-sky: ${c.sky};
+            --ctp-sapphire: ${c.sapphire};
+            --ctp-blue: ${c.blue};
+            --ctp-lavender: ${c.lavender};
+            --ctp-text: ${c.text};
+            --ctp-subtext1: ${c.subtext1};
+            --ctp-subtext0: ${c.subtext0};
+            --ctp-overlay2: ${c.overlay2};
+            --ctp-overlay1: ${c.overlay1};
+            --ctp-overlay0: ${c.overlay0};
+            --ctp-surface2: ${c.surface2};
+            --ctp-surface1: ${c.surface1};
+            --ctp-surface0: ${c.surface0};
+            --ctp-base: ${c.base};
+            --ctp-mantle: ${c.mantle};
+            --ctp-crust: ${c.crust};
+
+            --toolbar-bgcolor: var(--ctp-mantle) !important;
+            --tab-selected-bgcolor: var(--ctp-base) !important;
+            --tab-selected-textcolor: var(--ctp-text) !important;
+            --tab-loading-fill: var(--ctp-peach) !important;
+            --lwt-toolbar-field-focus: var(--ctp-surface0) !important;
+            --toolbar-field-focus-border-color: var(--ctp-peach) !important;
+            --arrowpanel-background: var(--ctp-base) !important;
+            --arrowpanel-color: var(--ctp-text) !important;
+            --panel-separator-color: var(--ctp-surface0) !important;
+          }
+
+          /* Main browser chrome background */
+          #navigator-toolbox {
+            background: var(--ctp-crust) !important;
+            border: none !important;
+          }
+
+          /* Nav bar: rounded, floating appearance */
+          #nav-bar {
+            background: var(--ctp-mantle) !important;
+            border-radius: 14px 14px 0 0 !important;
+            margin: 6px 6px 0 6px !important;
+            padding: 4px 8px !important;
+            box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.15) !important;
+            border: none !important;
+          }
+
+          /* Tabs toolbar */
+          #TabsToolbar {
+            background: var(--ctp-crust) !important;
+            padding: 6px 6px 0 6px !important;
+          }
+
+          /* Tab container spacing */
+          #tabbrowser-tabs {
+            --tab-min-height: 34px !important;
+            gap: 6px !important;
+            padding: 0 6px !important;
+          }
+
+          /* Individual tabs: rounded pills */
+          .tabbrowser-tab {
+            border-radius: 12px 12px 0 0 !important;
+            overflow: hidden !important;
+            margin: 0 !important;
+          }
+
+          .tabbrowser-tab .tab-background {
+            background: var(--ctp-surface0) !important;
+            border-radius: 12px 12px 0 0 !important;
+            border: none !important;
+            transition: background 150ms ease, transform 150ms ease !important;
+          }
+
+          .tabbrowser-tab:not([selected]):hover .tab-background {
+            background: var(--ctp-surface1) !important;
+          }
+
+          .tabbrowser-tab[selected] .tab-background {
+            background: var(--ctp-base) !important;
+            box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.12) !important;
+          }
+
+          .tabbrowser-tab .tab-content {
+            color: var(--ctp-subtext1) !important;
+            padding: 0 12px !important;
+          }
+
+          .tabbrowser-tab[selected] .tab-content {
+            color: var(--ctp-text) !important;
+          }
+
+          .tabbrowser-tab .tab-close-button {
+            border-radius: 50% !important;
+            margin-inline-end: 2px !important;
+          }
+
+          .tabbrowser-tab .tab-close-button:hover {
+            background: var(--ctp-red) !important;
+            color: var(--ctp-crust) !important;
+          }
+
+          /* New tab button */
+          #tabs-newtab-button,
+          #TabsToolbar #new-tab-button {
+            border-radius: 10px !important;
+            fill: var(--ctp-overlay1) !important;
+          }
+
+          #tabs-newtab-button:hover,
+          #TabsToolbar #new-tab-button:hover {
+            background: var(--ctp-surface0) !important;
+            fill: var(--ctp-text) !important;
+          }
+
+          /* URL / search bar: rounded pill */
+          #urlbar,
+          #searchbar {
+            background: var(--ctp-surface0) !important;
+            border-radius: 16px !important;
+            border: 2px solid transparent !important;
+            color: var(--ctp-text) !important;
+            transition: border-color 150ms ease, background 150ms ease !important;
+          }
+
+          #urlbar[focused],
+          #searchbar:focus-within {
+            background: var(--ctp-base) !important;
+            border-color: var(--ctp-peach) !important;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--ctp-peach) 25%, transparent) !important;
+          }
+
+          #urlbar-input-container {
+            border-radius: 16px !important;
+          }
+
+          #urlbar-background {
+            background: transparent !important;
+            border: none !important;
+          }
+
+          /* Toolbar buttons: rounded squares */
+          .toolbarbutton-1,
+          .toolbarbutton-icon,
+          #nav-bar toolbarbutton {
+            border-radius: 10px !important;
+            color: var(--ctp-subtext1) !important;
+          }
+
+          .toolbarbutton-1:hover,
+          #nav-bar toolbarbutton:hover {
+            background: var(--ctp-surface0) !important;
+            color: var(--ctp-text) !important;
+          }
+
+          /* Bookmarks toolbar */
+          #PersonalToolbar {
+            background: var(--ctp-crust) !important;
+            padding: 4px 6px !important;
+          }
+
+          #PersonalToolbar toolbarbutton {
+            border-radius: 10px !important;
+            color: var(--ctp-subtext1) !important;
+            padding: 4px 10px !important;
+          }
+
+          #PersonalToolbar toolbarbutton:hover {
+            background: var(--ctp-surface0) !important;
+            color: var(--ctp-text) !important;
+          }
+
+          /* Menus, panels, popups */
+          menupopup,
+          panel {
+            --panel-background: var(--ctp-base) !important;
+            --panel-color: var(--ctp-text) !important;
+            --panel-border-color: var(--ctp-surface0) !important;
+            border-radius: 12px !important;
+          }
+
+          menuitem,
+          menupopup menu {
+            border-radius: 8px !important;
+            color: var(--ctp-text) !important;
+          }
+
+          menuitem:hover,
+          menupopup menu:hover {
+            background: var(--ctp-surface0) !important;
+            color: var(--ctp-peach) !important;
+          }
+
+          /* Sidebar (vertical tabs / bookmarks) */
+          #sidebar-box {
+            background: var(--ctp-crust) !important;
+            border-inline-end: 1px solid var(--ctp-surface0) !important;
+          }
+
+          #sidebar-header {
+            background: var(--ctp-mantle) !important;
+            border-bottom: 1px solid var(--ctp-surface0) !important;
+          }
+
+          #sidebar-search-container input {
+            background: var(--ctp-surface0) !important;
+            border-radius: 10px !important;
+            border: none !important;
+            color: var(--ctp-text) !important;
+          }
+
+          /* Downloads panel */
+          #downloadsPanel-mainView {
+            background: var(--ctp-base) !important;
+            color: var(--ctp-text) !important;
+          }
+
+          /* Remove the top window drag strip / compact feel */
+          .titlebar-spacer[type="pre-tabs"] {
+            display: none !important;
+          }
+
+          /* Scrollbar theming for chrome */
+          scrollbar {
+            background: var(--ctp-crust) !important;
+          }
+
+          scrollbar thumb {
+            background: var(--ctp-surface0) !important;
+            border-radius: 6px !important;
+          }
+        '';
+
+        userContent = pkgs.writeText "userContent-catppuccin-rounded.css" ''
+          /* Style Firefox's internal about:home / about:newtab with the same soft palette */
+          @-moz-document url("about:home"), url("about:newtab") {
+            body {
+              background-color: #303446 !important;
+              color: #c6d0f5 !important;
+              font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+            }
+
+            .search-wrapper {
+              padding-top: 20vh !important;
+            }
+
+            .search-handoff-button,
+            .search-wrapper input {
+              background-color: #414559 !important;
+              border: 2px solid transparent !important;
+              border-radius: 20px !important;
+              color: #c6d0f5 !important;
+              box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2) !important;
+              transition: border-color 150ms ease !important;
+            }
+
+            .search-handoff-button:hover,
+            .search-wrapper input:focus {
+              border-color: #ef9f76 !important;
+            }
+
+            .top-site-outer .tile {
+              background-color: #414559 !important;
+              border-radius: 16px !important;
+              box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+              transition: transform 150ms ease, background 150ms ease !important;
+            }
+
+            .top-site-outer .tile:hover {
+              background-color: #51576d !important;
+              transform: translateY(-3px) !important;
+            }
+
+            .top-site-outer .title {
+              color: #c6d0f5 !important;
+            }
+          }
+        '';
+
+        profileName = "catppuccin-rounded";
+        profileDir = "${
+          config.programs.firefox.configPath or "${config.xdg.configHome}/mozilla/firefox"
+        }/${profileName}";
+      in
+      {
+        programs.firefox.profiles.${profileName} = {
+          name = "Catppuccin Rounded";
+          id = 1;
+          isDefault = false;
+          settings = {
+            "browser.startup.page" = 1;
+            "browser.startup.homepage" = "about:home";
+            "browser.toolbars.bookmarks.visibility" = "never";
+            "browser.tabs.firefox-view" = false;
+            "browser.uidensity" = 0;
+            "browser.theme.content-theme" = 2;
+            "browser.theme.toolbar-theme" = 2;
+            "toolkit.legacyUserProfileCustomizations.stylesheets" = true;
+            "browser.compactmode.show" = true;
+            "widget.disable-native-themes" = false;
+            "svg.context-properties.content.enabled" = true;
+            "layers.acceleration.force-enabled" = true;
+            "browser.urlbar.suggest.topsites" = false;
+            "browser.urlbar.suggest.pocket" = false;
+            "extensions.pocket.enabled" = false;
+            "signon.rememberSignons" = false;
+          };
+          userChrome = lib.mkAfter (builtins.readFile userChrome);
+          userContent = lib.mkAfter (builtins.readFile userContent);
+          search = {
+            force = true;
+            default = "Kagi";
+            order = [ "Kagi" ];
+            engines = {
+              "Kagi" = {
+                urls = [
+                  {
+                    template = "https://kagi.com/search";
+                    params = [
+                      {
+                        name = "q";
+                        value = "{searchTerms}";
+                      }
+                    ];
+                  }
+                ];
+                metaData.hideOneOffButton = true;
+              };
+            };
+          };
+        };
+
+        home.packages = [
+          (pkgs.writeShellScriptBin "firefox-catppuccin-rounded" ''
+            exec ${config.programs.firefox.package}/bin/firefox --profile ${profileDir} "$@"
+          '')
+        ];
+      };
+  };
+}

@@ -14,6 +14,7 @@
       den.aspects.social
       den.aspects.video
       den.aspects.helix
+      den.aspects.firefoxCatppuccinRounded
     ];
 
     homeManager =
