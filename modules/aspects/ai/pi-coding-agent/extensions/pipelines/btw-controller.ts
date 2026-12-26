@@ -24,7 +24,7 @@ export interface BtwDeps {
   makeRequest(id: string, question: string, systemPromptAppend: string, tools: string[] | undefined): ResolvedSpawn;
   spawn(req: ResolvedSpawn): RunHandle;
   sendMerge(message: string, prompt: string): void;
-  closePane(paneId: string): void;
+  stop(id: string): Promise<boolean>;
   tools?: string[];
 }
 
@@ -35,7 +35,6 @@ export interface BtwController {
 
 interface Active {
   id: string;
-  handle: RunHandle;
   mergeFile: string;
 }
 
@@ -46,18 +45,7 @@ export function createBtwController(deps: BtwDeps): BtwController {
     if (!active) return false;
     const current = active;
     active = undefined;
-    try {
-      void current.handle.interrupt().catch(() => {});
-    } catch {
-      // best effort — the side thread may already be gone
-    }
-    if (current.handle.paneId) {
-      try {
-        deps.closePane(current.handle.paneId);
-      } catch {
-        // best effort
-      }
-    }
+    void deps.stop(current.id);
     clearMergeRequest(current.mergeFile);
     return true;
   }
@@ -89,7 +77,7 @@ export function createBtwController(deps: BtwDeps): BtwController {
     const mergeFile = mergeFileFor(join(deps.exitDir, `${id}.json`));
     clearMergeRequest(mergeFile);
     const handle = deps.spawn(req);
-    active = { id, handle, mergeFile };
+    active = { id, mergeFile };
     void handle.completion
       .then((result) => settle(id, handle, mergeFile, result))
       .catch(() => {

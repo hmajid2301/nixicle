@@ -58,8 +58,9 @@ function makeHarness(available = true): Harness {
         interrupt: async () => {},
       };
     },
-    closePane: (paneId) => {
-      closed.push(paneId);
+    stop: async (id) => {
+      closed.push(id);
+      return true;
     },
     sendMerge: (message, prompt) => {
       sends.push({ message, prompt });
@@ -127,7 +128,7 @@ describe("createBtwController", () => {
     const h = makeHarness();
     const id = h.controller.start("q", sessionFile);
     expect(h.controller.close()).toBe(true);
-    expect(h.closed).toEqual([`pane-${id}`]);
+    expect(h.closed).toEqual([id]);
     writeMergeRequest(mergePath(id), "late");
     await h.settle(id, { reason: "done", exitCode: 0 });
     expect(h.sends).toHaveLength(0);
@@ -137,7 +138,7 @@ describe("createBtwController", () => {
     const h = makeHarness();
     const first = h.controller.start("one", sessionFile);
     const second = h.controller.start("two", sessionFile);
-    expect(h.closed).toEqual([`pane-${first}`]);
+    expect(h.closed).toEqual([first]);
     expect(second).not.toBe(first);
   });
 

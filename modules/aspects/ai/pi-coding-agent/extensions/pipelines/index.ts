@@ -7,7 +7,6 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { discoverAgents } from "./agents.ts";
 import { currentBackend, getRun, listRuns, resumePaneRun, spawnRun, stopRun, type ResolvedSpawn } from "./backends.ts";
-import { paneClose } from "./herdr.ts";
 import { registerCommands } from "./commands.ts";
 import {
   loadConfig,
@@ -125,11 +124,12 @@ export default function pipelinesExtension(pi: ExtensionAPI): void {
   const byName = new Map(agents.map((agent) => [agent.name, agent]));
   const runs = new Map<string, RunMeta>();
   const stageSessions = new Map<string, string>();
-  pi.on("session_shutdown", () => {
-    closeBtw();
+  pi.on("session_shutdown", async () => {
     const ids = new Set([...runs.keys(), ...listRuns().map((run) => run.handle.id)]);
     runs.clear();
-    for (const id of ids) stopRun(id);
+    const stopping = [...ids].map(stopRun);
+    closeBtw();
+    await Promise.all(stopping);
   });
 
   function steer(kind: string, text: string, details?: Record<string, unknown>): void {
@@ -348,7 +348,7 @@ export default function pipelinesExtension(pi: ExtensionAPI): void {
     const live = findStageRunMeta(pipelineId, stageId);
     if (!live) return;
     runs.delete(live[0]);
-    stopRun(live[0]);
+    void stopRun(live[0]);
   }
 
   function findRun(idOrName: string | undefined): [string, RunMeta] | undefined {
@@ -378,7 +378,7 @@ export default function pipelinesExtension(pi: ExtensionAPI): void {
     makeRequest: (id, question, systemPromptAppend, tools) =>
       makeResolved(id, { name: "btw", task: question, autoExit: false, systemPromptAppend, tools }),
     spawn: spawnRun,
-    closePane: paneClose,
+    stop: stopRun,
     sendMerge: (message, prompt) => {
       pi.sendMessage({ customType: "pipelines-btw", content: message, display: true }, { triggerTurn: false });
       pi.sendUserMessage(prompt);
@@ -395,7 +395,7 @@ export default function pipelinesExtension(pi: ExtensionAPI): void {
     for (const [runId, meta] of runs.entries()) {
       if (!meta.stageLabel?.startsWith(prefix)) continue;
       runs.delete(runId);
-      stopRun(runId);
+      void stopRun(runId);
     }
     engine.cancel(id);
     return true;
@@ -750,6 +750,9 @@ export default function pipelinesExtension(pi: ExtensionAPI): void {
             return { content: [{ type: "text" as const, text: `Relaunched orphaned stage "${stage.id}".` }] };
           }
           const [runId, meta] = live;
+          if (meta.handle.backend === "pane" && !meta.handle.paneId) {
+            return { content: [{ type: "text" as const, text: `Stage "${stage.id}" is still opening its pane.` }], isError: true };
+          }
           const resumed = resumePaneRun(runId, params.message ?? "continue");
           if (resumed) {
             runs.delete(runId);
@@ -780,6 +783,9 @@ export default function pipelinesExtension(pi: ExtensionAPI): void {
 
       if (params.id) {
         const meta = runs.get(params.id);
+        if (meta?.handle.backend === "pane" && !meta.handle.paneId) {
+          return { content: [{ type: "text" as const, text: `Run ${params.id} is still opening its pane.` }], isError: true };
+        }
         const resumed = meta ? resumeStandalone(params.id, meta, params.message ?? "continue") : null;
         if (resumed) {
           return { content: [{ type: "text" as const, text: `Resumed "${resumed.name}" in its pane (${resumed.id}).` }] };
@@ -808,6 +814,9 @@ export default function pipelinesExtension(pi: ExtensionAPI): void {
       }
       if (params.id) {
         const rec = getRun(params.id);
+        if (rec?.handle.backend === "pane" && !rec.handle.paneId) {
+          return { content: [{ type: "text" as const, text: `Run ${params.id} is still opening its pane.` }], isError: true };
+        }
         if (rec?.handle.sessionPath) {
           const req: ResolvedSpawn = {
             ...rec.req,
@@ -833,7 +842,7 @@ export default function pipelinesExtension(pi: ExtensionAPI): void {
     send: (runId, run, message) => resumeStandalone(runId, run, message),
     stop: (runId) => {
       runs.delete(runId);
-      stopRun(runId);
+      void stopRun(runId);
     },
   });
 

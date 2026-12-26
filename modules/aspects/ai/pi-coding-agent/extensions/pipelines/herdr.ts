@@ -1,7 +1,10 @@
 // extensions/pipelines/herdr.ts
 // Thin herdr CLI seam: availability, exec, and pane/tab primitives.
 // Placement policy and ownership live in placement.ts.
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
+import { promisify } from "node:util";
+
+const exec = promisify(execFile);
 
 let availableCache: boolean | null = null;
 
@@ -27,8 +30,9 @@ function hasBinary(cmd: string): boolean {
   }
 }
 
-export function herdrExec(args: string[]): string {
-  return execFileSync(herdrBinary(), args, { encoding: "utf8" });
+export async function herdrExec(args: string[]): Promise<string> {
+  const { stdout } = await exec(herdrBinary(), args, { encoding: "utf8", timeout: 10_000, killSignal: "SIGKILL" });
+  return stdout;
 }
 
 export function parseJson(value: string): any {
@@ -54,12 +58,12 @@ export function extractRootPaneId(output: string): string {
   return paneId;
 }
 
-export function currentPaneInfo(): { paneId: string; tabId: string; workspaceId: string } {
+export async function currentPaneInfo(): Promise<{ paneId: string; tabId: string; workspaceId: string }> {
   // Resolve the calling pane fresh: inherited HERDR_* IDs go stale after a
   // pane moves, and `--current` keeps us on the caller rather than the
   // UI-focused pane (which may belong to another client/workspace).
   try {
-    const pane = parseJson(herdrExec(["pane", "current", "--current"]))?.result?.pane;
+    const pane = parseJson(await herdrExec(["pane", "current", "--current"]))?.result?.pane;
     if (pane?.pane_id && pane?.tab_id && pane?.workspace_id) {
       return { paneId: pane.pane_id, tabId: pane.tab_id, workspaceId: pane.workspace_id };
     }
@@ -83,46 +87,32 @@ export function parsePaneGet(output: string, paneId: string): PaneState {
   return "unavailable";
 }
 
-export function createPane(name: string, cwd: string): string {
-  const { workspaceId } = currentPaneInfo();
-  const paneId = extractRootPaneId(herdrExec(buildTabCreateArgs(name, cwd, workspaceId)));
+export async function createPane(name: string, cwd: string): Promise<string> {
+  const { workspaceId } = await currentPaneInfo();
+  const paneId = extractRootPaneId(await herdrExec(buildTabCreateArgs(name, cwd, workspaceId)));
   try {
-    herdrExec(["pane", "rename", paneId, name]);
+    await herdrExec(["pane", "rename", paneId, name]);
   } catch {
     // cosmetic — pane label is optional
   }
   return paneId;
 }
 
-export function paneRun(paneId: string, command: string): void {
-  herdrExec(["pane", "run", paneId, command]);
+export async function paneRun(paneId: string, command: string): Promise<void> {
+  await herdrExec(["pane", "run", paneId, command]);
 }
 
-export function paneSendKeys(paneId: string, keys: string): void {
-  herdrExec(["pane", "send-keys", paneId, keys]);
-}
-
-export function paneRead(paneId: string, lines = 50): string {
-  return herdrExec(["pane", "read", paneId, "--source", "visible", "--lines", String(lines)]);
+export async function paneSendKeys(paneId: string, keys: string): Promise<void> {
+  await herdrExec(["pane", "send-keys", paneId, keys]);
 }
 
 export async function paneReadAsync(paneId: string, lines = 50): Promise<string> {
-  const { execFile } = await import("node:child_process");
-  const { promisify } = await import("node:util");
-  const { stdout } = await promisify(execFile)(
-    herdrBinary(),
-    ["pane", "read", paneId, "--source", "visible", "--lines", String(lines)],
-    { encoding: "utf8" },
-  );
-  return stdout;
+  return herdrExec(["pane", "read", paneId, "--source", "visible", "--lines", String(lines)]);
 }
 
 export async function paneGet(paneId: string): Promise<PaneState> {
-  const { execFile } = await import("node:child_process");
-  const { promisify } = await import("node:util");
   try {
-    const { stdout } = await promisify(execFile)(herdrBinary(), ["pane", "get", paneId], { encoding: "utf8" });
-    return parsePaneGet(stdout, paneId);
+    return parsePaneGet(await herdrExec(["pane", "get", paneId]), paneId);
   } catch (e: any) {
     for (const raw of [e?.stderr, e?.stdout]) {
       if (typeof raw !== "string" || !raw.trim()) continue;
@@ -133,6 +123,6 @@ export async function paneGet(paneId: string): Promise<PaneState> {
   }
 }
 
-export function paneClose(paneId: string): void {
-  herdrExec(["pane", "close", paneId]);
+export async function paneClose(paneId: string): Promise<void> {
+  await herdrExec(["pane", "close", paneId]);
 }

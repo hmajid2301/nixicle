@@ -79,16 +79,16 @@ export function listRuns(): RunRecord[] {
 }
 
 /** Stop a retained run: interrupt, close its pane, and forget it. */
-export function stopRun(id: string): boolean {
+export async function stopRun(id: string): Promise<boolean> {
   const rec = runs.get(id);
   if (!rec) return false;
   runs.delete(id);
-  try {
-    void rec.handle.interrupt().catch(() => {});
-  } catch {
-    // best effort — the process may already be gone
+  rec.controller?.abort();
+  if (rec.handle.backend === "pane" && !rec.handle.paneId) {
+    await rec.handle.completion.catch(() => {});
+  } else {
+    await closePaneIfAny(rec.handle);
   }
-  closePaneIfAny(rec.handle);
   return true;
 }
 
@@ -207,21 +207,30 @@ function writeLaunchScript(o: LaunchOpts): string {
   return path;
 }
 
-function spawnPane(req: ResolvedSpawn, o: LaunchOpts): RunHandle {
-  const paneId = placePane(req.name, req.cwd, req.panePlacement ?? DEFAULT_PANE_CONFIG);
+function spawnPane(req: ResolvedSpawn, o: LaunchOpts, reusePaneId?: string): RunHandle {
   clearExitFile(o.exitFile);
   const scriptPath = writeLaunchScript(o);
-  paneRun(paneId, `bash ${shellQuote(scriptPath)}`);
-
   const controller = new AbortController();
   const sessionFile = o.sessionFile;
+  let paneId: string | undefined;
 
   const completion = (async (): Promise<CompletionResult> => {
-    const result = await waitForCompletion(controller.signal, paneWaitOptions(req, o, paneId));
+    const placed = reusePaneId ?? await placePane(req.name, req.cwd, req.panePlacement ?? DEFAULT_PANE_CONFIG, controller.signal);
+    try {
+      controller.signal.throwIfAborted();
+      // Clear any old exit sentinel before reusing a pane.
+      await paneRun(placed, `${reusePaneId ? "clear; " : ""}bash ${shellQuote(scriptPath)}`);
+      controller.signal.throwIfAborted();
+    } catch (error) {
+      await paneClose(placed).catch(() => {});
+      throw error;
+    }
+    paneId = placed;
+    const result = await waitForCompletion(controller.signal, paneWaitOptions(req, o, placed));
     if (result.reason === "ping") return result;
     const output = result.output ?? (sessionFile
-      ? (readSessionTail(sessionFile)?.lastText || (await paneOutputOf(paneId)))
-      : await paneOutputOf(paneId));
+      ? (readSessionTail(sessionFile)?.lastText || (await paneOutputOf(placed)))
+      : await paneOutputOf(placed));
     return { ...result, output: clip(output) };
   })();
 
@@ -229,12 +238,13 @@ function spawnPane(req: ResolvedSpawn, o: LaunchOpts): RunHandle {
     id: req.id,
     name: req.name,
     backend: "pane",
-    paneId,
+    get paneId() { return paneId; },
     sessionPath: sessionFile,
     startedAt: Date.now(),
     completion,
     async interrupt() {
-      paneSendKeys(paneId, "Escape");
+      if (paneId) await paneSendKeys(paneId, "Escape");
+      else controller.abort();
     },
   };
   register(req, handle, completion, controller);
@@ -249,44 +259,15 @@ export function resumePaneRun(
 ): RunHandle | null {
   const rec = runs.get(id);
   if (!rec || rec.handle.backend !== "pane" || !rec.handle.paneId) return null;
-  runs.delete(id);
-  rec.controller?.abort();
   const req = buildResumedSpawn(
     rec.req,
     message,
     `${rec.req.id}-r${Date.now().toString(36)}-${++resumeCounter}`,
     opts,
   );
-  const o = buildOpts(req, "pane");
-  clearExitFile(o.exitFile);
-  const scriptPath = writeLaunchScript(o);
-  // Clear the screen first so the previous run's exit sentinel lingering in
-  // scrollback cannot false-complete this run's screen-based wait.
-  paneRun(rec.handle.paneId, `clear; bash ${shellQuote(scriptPath)}`);
-
-  const controller = new AbortController();
-  const completion = (async (): Promise<CompletionResult> => {
-    const result = await waitForCompletion(controller.signal, paneWaitOptions(req, o, rec.handle.paneId!));
-    if (result.reason === "ping") return result;
-    const output = result.output ?? (o.sessionFile
-      ? (readSessionTail(o.sessionFile)?.lastText || (await paneOutputOf(rec.handle.paneId!)))
-      : await paneOutputOf(rec.handle.paneId!));
-    return { ...result, output: clip(output) };
-  })();
-
-  const handle: RunHandle = {
-    id: req.id,
-    name: req.name,
-    backend: "pane",
-    paneId: rec.handle.paneId,
-    sessionPath: o.sessionFile,
-    startedAt: Date.now(),
-    completion,
-    async interrupt() {
-      paneSendKeys(rec.handle.paneId!, "Escape");
-    },
-  };
-  register(req, handle, completion, controller);
+  const handle = spawnPane(req, buildOpts(req, "pane"), rec.handle.paneId);
+  runs.delete(id);
+  rec.controller?.abort();
   return handle;
 }
 
@@ -346,10 +327,10 @@ function spawnHeadless(req: ResolvedSpawn, o: LaunchOpts): RunHandle {
   return handle;
 }
 
-function closePaneIfAny(handle: RunHandle): void {
+async function closePaneIfAny(handle: RunHandle): Promise<void> {
   if (handle.backend === "pane" && handle.paneId) {
     try {
-      paneClose(handle.paneId);
+      await paneClose(handle.paneId);
     } catch {
       // best effort — pane may already be gone
     }
@@ -380,7 +361,7 @@ export function register(
       }
       if (!req.retainPane && result.reason !== "ping" && runs.get(handle.id)?.handle === handle) {
         runs.delete(handle.id);
-        closePaneIfAny(handle);
+        void closePaneIfAny(handle);
       }
     })
     .catch((error) => {
@@ -397,7 +378,7 @@ export function register(
       }
       if (runs.get(handle.id)?.handle === handle) {
         runs.delete(handle.id);
-        closePaneIfAny(handle);
+        void closePaneIfAny(handle);
       }
     });
 }

@@ -12,6 +12,9 @@ writeFileSync(cli, `#!/bin/sh
 case "$1 $2" in
   'pane current')
     printf '%s\\n' '{"result":{"pane":{"pane_id":"child","tab_id":"child-tab","workspace_id":"child-workspace"}}}' ;;
+  'pane run')
+    "${Bun.which("sleep")}" 0.1
+    printf '%s\\n' "$@" ;;
   'pane read')
     printf '%s\\n' "$@" ;;
   'pane get')
@@ -55,11 +58,16 @@ function available(env: Record<string, string>): boolean {
 }
 
 describe("TUIOS compatibility CLI", () => {
-  test("sync execution honors the shim and preserves arguments", () => withCli(() => {
-    expect(herdrExec(["pane", "run", "child", "echo 'two words'"])).toBe("pane\nrun\nchild\necho 'two words'\n");
+  test("slow pane commands let Pi service timers and preserve arguments", () => withCli(async () => {
+    const order: string[] = [];
+    const heartbeat = new Promise<void>((resolve) => setTimeout(() => { order.push("heartbeat"); resolve(); }, 0));
+    expect(await herdrExec(["pane", "run", "child", "echo 'two words'"])).toBe("pane\nrun\nchild\necho 'two words'\n");
+    order.push("pane launched");
+    await heartbeat;
+    expect(order).toEqual(["heartbeat", "pane launched"]);
   }));
-  test("current identity comes from the destination, not inherited IDs", () => withCli(() => {
-    expect(currentPaneInfo()).toEqual({ paneId: "child", tabId: "child-tab", workspaceId: "child-workspace" });
+  test("current identity comes from the destination, not inherited IDs", () => withCli(async () => {
+    expect(await currentPaneInfo()).toEqual({ paneId: "child", tabId: "child-tab", workspaceId: "child-workspace" });
   }));
   test("async screen reads honor the shim and positional pane ID", () => withCli(async () => {
     expect(await paneReadAsync("child", 12)).toBe("pane\nread\nchild\n--source\nvisible\n--lines\n12\n");

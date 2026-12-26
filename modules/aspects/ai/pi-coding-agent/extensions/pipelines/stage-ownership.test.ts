@@ -21,9 +21,14 @@ case "$1 $2" in
   'pane current') printf '%s\\n' '{"result":{"pane":{"pane_id":"parent","tab_id":"tab","workspace_id":"workspace"}}}' ;;
   'worktree list') printf '%s\\n' '{"result":{"type":"worktree_list","worktrees":[]}}' ;;
   'pane list') printf '%s\\n' '{"result":{"type":"pane_list","panes":[]}}' ;;
-  'tab create') printf '%s\\n' '{"result":{"root_pane":{"pane_id":"child"},"tab":{"tab_id":"agents"}}}' ;;
+  'tab create')
+    n=0
+    if [ -f "$FIXTURE_CLOSE_LOG.count" ]; then read -r n < "$FIXTURE_CLOSE_LOG.count"; fi
+    n=$((n + 1))
+    printf '%s\\n' "$n" > "$FIXTURE_CLOSE_LOG.count"
+    printf '{"result":{"root_pane":{"pane_id":"child-%s"},"tab":{"tab_id":"agents-%s"}}}\\n' "$n" "$n" ;;
   'pane run') /bin/sh -c "$4" ;;
-  'pane get') printf '%s\\n' '{"result":{"pane":{"pane_id":"child"}}}' ;;
+  'pane get') printf '{"result":{"pane":{"pane_id":"%s"}}}\\n' "$3" ;;
   'pane close') printf '%s\\n' "$3" >> "$FIXTURE_CLOSE_LOG" ;;
 esac
 `, { mode: 0o755 });
@@ -40,7 +45,7 @@ if (args[1] === 'show') {
     try {
       const output = execFileSync(process.execPath, ["--eval", `
         import assert from "node:assert/strict";
-        import { readFileSync, writeFileSync } from "node:fs";
+        import { existsSync, readFileSync } from "node:fs";
         import extension from ${JSON.stringify(join(import.meta.dir, "index.ts"))};
         import { listRuns, stopRun } from ${JSON.stringify(join(import.meta.dir, "backends.ts"))};
         const tools = new Map();
@@ -58,7 +63,6 @@ if (args[1] === 'show') {
         assert.equal(waiting, true, "stage should reach waiting-help");
         const retained = listRuns().find((run) => run.req.name === "help");
         assert.ok(retained, "backend should retain the pinged run");
-        if (${creditGated}) writeFileSync(process.env.FIXTURE_CLOSE_LOG, "");
         if (${JSON.stringify(action)}.startsWith("dashboard")) {
           process.env.TUIOS_ENV = "1";
           process.env.TUIOS_SESSION = "fixture";
@@ -75,8 +79,13 @@ if (args[1] === 'show') {
           assert.ok(status.content[0].text.includes("help: queued"), "credit-gated help stage must stay queued");
           assert.equal(listRuns().length, 0, "credit gate must prevent a replacement run");
         }
-        if (${JSON.stringify(mode)} === "pane") assert.equal(readFileSync(process.env.FIXTURE_CLOSE_LOG, "utf8"), "child\\n", "retained pane must close exactly once");
-        for (const run of listRuns()) stopRun(run.handle.id);
+        if (${JSON.stringify(mode)} === "pane") {
+          const log = process.env.FIXTURE_CLOSE_LOG;
+          const closeCount = () => existsSync(log) ? readFileSync(log, "utf8").split("\\n").filter((id) => id === retained.handle.paneId).length : 0;
+          for (let i = 0; i < 100 && !closeCount(); i++) await Bun.sleep(20);
+          assert.equal(closeCount(), 1, "retained pane must close exactly once");
+        }
+        await Promise.all(listRuns().map((run) => stopRun(run.handle.id)));
         console.log("released");
       `], {
         encoding: "utf8", timeout: 10000,
@@ -90,14 +99,23 @@ if (args[1] === 'show') {
 }
 }
 
-test("session teardown closes every live subagent pane", () => {
+test("concurrent pane launches keep Pi responsive, share an Agents tab, and close on teardown", () => {
   const dir = mkdtempSync(join(tmpdir(), "pipeline-teardown-"));
   writeFileSync(join(dir, "herdr"), `#!/bin/sh
 case "$1 $2" in
   'pane current') printf '%s\\n' '{"result":{"pane":{"pane_id":"parent","tab_id":"tab","workspace_id":"workspace"}}}' ;;
   'worktree list') printf '%s\\n' '{"result":{"type":"worktree_list","worktrees":[]}}' ;;
-  'pane list') printf '%s\\n' '{"result":{"type":"pane_list","panes":[]}}' ;;
-  'tab create') printf '%s\\n' '{"result":{"root_pane":{"pane_id":"child"},"tab":{"tab_id":"agents"}}}' ;;
+  'pane list')
+    if [ -f "$FIXTURE_CLOSE_LOG.tab" ]; then
+      printf '%s\\n' '{"result":{"type":"pane_list","panes":[{"pane_id":"child","tab_id":"agents","workspace_id":"workspace"}]}}'
+    else
+      printf '%s\\n' '{"result":{"type":"pane_list","panes":[]}}'
+    fi ;;
+  'tab create')
+    : > "$FIXTURE_CLOSE_LOG.tab"
+    printf '%s\\n' '{"result":{"root_pane":{"pane_id":"child"},"tab":{"tab_id":"agents"}}}' ;;
+  'pane split') printf '%s\\n' '{"result":{"pane":{"pane_id":"split"}}}' ;;
+  'pane run') sleep 0.1 ;;
   'pane get') printf '%s\\n' '{"result":{"pane":{"pane_id":"child"}}}' ;;
   'pane close') printf '%s\\n' "$3" >> "$FIXTURE_CLOSE_LOG" ;;
 esac
@@ -114,9 +132,15 @@ esac
       await tools.get("pipeline").execute("", { name: "Busy", stages: [{ id: "work", agent: "scout", task: "Work" }] });
       await tools.get("subagent_spawn").execute("", { agent: "scout", task: "Solo" });
       assert.equal(listRuns().length, 2);
+      await Bun.sleep(0);
+      assert.ok(listRuns().every((run) => !run.handle.paneId), "Pi must service timers while the panes are opening");
+      for (let i = 0; i < 100 && listRuns().some((run) => !run.handle.paneId); i++) await Bun.sleep(20);
+      assert.deepEqual(listRuns().map((run) => run.handle.paneId), ["child", "split"]);
+      await tools.get("subagent_spawn").execute("", { agent: "scout", task: "Still opening" });
+      assert.equal(listRuns().at(-1)?.handle.paneId, undefined);
       for (const handler of handlers.filter((h) => h.name === "session_" + "shutdown")) await handler.fn({ reason: "quit" });
       assert.equal(listRuns().length, 0);
-      assert.deepEqual(readFileSync(process.env.FIXTURE_CLOSE_LOG, "utf8").trim().split("\\n"), ["child", "child"]);
+      assert.deepEqual(readFileSync(process.env.FIXTURE_CLOSE_LOG, "utf8").trim().split("\\n").sort(), ["child", "split"]);
       console.log("closed");
       process.exit(0);
     `], {
