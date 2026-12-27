@@ -5,12 +5,21 @@ workspaces=$(umbriel workspaces --json)
 
 next=$(jq '[.[] | select(.named and (.name | test("^[0-9]+$"))) | .name | tonumber] | (max // 0) + 1' <<<"$workspaces")
 
-target() {
-  local name
-  name=$(jq -r --argjson n "$1" '
-    [.[] | select(.named and (.name | test("^[0-9]+$")) and (.window_count > 0 or .active)) | .name | tonumber]
-    | sort | .[$n - 1] // empty' <<<"$workspaces")
-  echo "${name:-$next}"
+to_workspace() {
+  local args
+  local -a target
+  args=$(jq -r --argjson n "$n" --arg next "$next" '
+    map(select(.window_count > 0 or .active or .persistent))
+    | [.[] | select(.named | not)] as $unnamed
+    | [.[] | select(.named and (.name | test("^[0-9]+$")))]
+    | sort_by((.name | tonumber), .output, .index) + ($unnamed | sort_by(.output, .index))
+    | .[$n - 1]
+    | if . == null then [$next, "--create"]
+      elif .named then [.name, "--create"]
+      else ["--index", .index, "--output", .output]
+      end | .[]' <<<"$workspaces")
+  mapfile -t target <<<"$args"
+  umbriel msg "$1" "${target[@]}"
 }
 
 state() {
@@ -18,9 +27,9 @@ state() {
 }
 
 case $cmd in
-goto) umbriel msg workspace-switch "$(target "$n")" --create ;;
-move) umbriel msg window-move-to-workspace-silent "$(target "$n")" --create ;;
-column) umbriel msg column-move-to-workspace "$(target "$n")" --create ;;
+goto) to_workspace workspace-switch ;;
+move) to_workspace window-move-to-workspace-silent ;;
+column) to_workspace column-move-to-workspace ;;
 down)
   before=$(state)
   umbriel msg window-focus-or-workspace-down

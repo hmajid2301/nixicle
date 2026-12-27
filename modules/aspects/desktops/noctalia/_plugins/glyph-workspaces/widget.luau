@@ -86,12 +86,19 @@ end
 local function rankLabels(shown)
   local numbered = {}
   for _, ws in ipairs(shown) do
-    if ws.num then
+    if ws.num or not ws.named then
       numbered[#numbered + 1] = ws
     end
   end
   table.sort(numbered, function(a, b)
-    return a.num < b.num
+    local aNum, bNum = a.num or math.huge, b.num or math.huge
+    if aNum ~= bNum then
+      return aNum < bNum
+    end
+    if a.output ~= b.output then
+      return a.output < b.output
+    end
+    return a.idx < b.idx
   end)
   for rank, ws in ipairs(numbered) do
     ws.rank = rank
@@ -103,7 +110,7 @@ local function render()
   local shown = {}
   for _, ws in pairs(workspaces) do
     ws.apps = appsOn(ws)
-    if #ws.apps > 0 or ws.active then
+    if ws.active or ws.persistent or ws.occupied or (ws.occupied == nil and #ws.apps > 0) then
       shown[#shown + 1] = ws
     end
   end
@@ -167,10 +174,12 @@ local function setUmbrielWorkspaces(data)
       idx = idx,
       name = name,
       named = named,
-      num = named and tonumber(name) or nil,
+      num = named and string.match(name, "^[0-9]+$") and tonumber(name) or nil,
       label = named and name or tostring(idx),
       output = ws.output or "",
       active = ws.active == true,
+      persistent = ws.persistent == true,
+      occupied = (tonumber(ws.window_count) or 0) > 0,
     }
   end
 end
