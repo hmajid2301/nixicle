@@ -44,7 +44,7 @@
         services.displayManager.noctalia-greeter = {
           enable = config.nixicle.desktop.greeter.enable;
           settings = {
-            session.default = "niri";
+            session.default = if config.programs.umbriel.enable or false then "umbriel" else "niri";
             appearance = {
               scheme = "Synced";
               theme_mode = "dark";
