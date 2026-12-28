@@ -86,6 +86,53 @@ _: {
           };
         };
 
+        mcpRequest = "evt.Meta.http_path matches '^/mcp([/?]|$)'";
+
+        authBf = status: {
+          type = "leaky";
+          name = "LePresidente/http-generic-${status}-bf";
+          description = "Detect generic ${status} authorization error brute force";
+          filter = "evt.Meta.log_type == 'http_access-log' && evt.Parsed.verb == 'POST' && evt.Meta.http_status == '${status}'";
+          groupby = "evt.Meta.source_ip";
+          capacity = 5;
+          leakspeed = "10s";
+          blackhole = "1m";
+          labels = {
+            confidence = 3;
+            spoofable = 0;
+            classification = [ "attack.T1110" ];
+            behavior = "http:bruteforce";
+            label = "HTTP Bruteforce";
+            service = "http";
+            remediation = true;
+          };
+        };
+
+        tunedHttpGenericBf = pkgs.writeText "http-generic-bf.yaml" (
+          lib.concatMapStringsSep "\n---\n" builtins.toJSON [
+            (
+              authBf "401"
+              // {
+                name = "crowdsecurity/http-generic-bf";
+                description = "Detect generic http brute force";
+                filter = "evt.Meta.service == 'http' && evt.Meta.sub_type == 'auth_fail'";
+              }
+            )
+            (authBf "401" // { filter = "${(authBf "401").filter} && !(${mcpRequest})"; })
+            (authBf "403" // { filter = "${(authBf "403").filter} && !(${mcpRequest})"; })
+          ]
+        );
+        mcpAuthBf = yaml.generate "mcp-auth-bf.yaml" (
+          authBf "401"
+          // {
+            name = "nixicle/mcp-auth-bf";
+            description = "Detect MCP authorization brute force, allowing OAuth handshake bursts";
+            filter = "evt.Meta.log_type == 'http_access-log' && evt.Parsed.verb == 'POST' && evt.Meta.http_status in ['401', '403'] && ${mcpRequest}";
+            capacity = 50;
+            leakspeed = "1s";
+          }
+        );
+
         tunedHttpProbing = yaml.generate "http-probing.yaml" (
           httpProbing // { filter = "${httpProbing.filter} && !${atticCacheRequest}"; }
         );
@@ -144,6 +191,7 @@ _: {
             "crowdsec/parsers/s02-enrich/nixicle-allowlist.yaml".source = allowlistYaml;
             "crowdsec/scenarios/nixicle-attic-probing.yaml".source = atticHttpProbing;
             "crowdsec/scenarios/nixicle-attic-crawl.yaml".source = atticHttpCrawl;
+            "crowdsec/scenarios/nixicle-mcp-auth-bf.yaml".source = mcpAuthBf;
           };
           systemd = {
             services = {
@@ -154,6 +202,8 @@ _: {
                   tunedHttpCrawl
                   atticHttpProbing
                   atticHttpCrawl
+                  tunedHttpGenericBf
+                  mcpAuthBf
                 ];
                 serviceConfig = {
                   NoNewPrivileges = true;
@@ -174,6 +224,8 @@ _: {
                         ${tunedHttpProbing} /var/lib/crowdsec/state/hub/scenarios/crowdsecurity/http-probing.yaml
                       ${lib.getExe' pkgs.coreutils "install"} -m 600 \
                         ${tunedHttpCrawl} /var/lib/crowdsec/state/hub/scenarios/crowdsecurity/http-crawl-non_statics.yaml
+                      ${lib.getExe' pkgs.coreutils "install"} -m 600 \
+                        ${tunedHttpGenericBf} /var/lib/crowdsec/state/hub/scenarios/crowdsecurity/http-generic-bf.yaml
                     '')
                   ];
                 };
