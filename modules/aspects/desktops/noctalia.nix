@@ -41,6 +41,14 @@
 
         fonts.packages = [ pkgs.noto-fonts ];
 
+        boot = {
+          extraModulePackages = [ config.boot.kernelPackages.v4l2loopback ];
+          kernelModules = [ "v4l2loopback" ];
+          extraModprobeConfig = ''
+            options v4l2loopback video_nr=10 card_label="scrcpy-panel" exclusive_caps=0
+          '';
+        };
+
         services.displayManager.noctalia-greeter = {
           enable = config.nixicle.desktop.greeter.enable;
           settings = {

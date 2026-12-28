@@ -10,7 +10,7 @@ let
   noctaliaPluginsDir = pkgs.runCommand "noctalia-plugins-nix" { } ''
     mkdir -p $out
     ln -s ${inputs.noctalia-community-plugins}/niri-displays $out/niri-displays
-    ln -s ${inputs.noctalia-community-plugins}/phone-connect $out/phone-connect
+    ln -s ${inputs.noctalia-community-plugins}/androidconnect $out/androidconnect
     ln -s ${inputs.noctalia-community-plugins}/battery-power-management $out/battery-power-management
     ln -s ${inputs.noctalia-official-plugins}/bitwarden $out/bitwarden
     ln -s ${./_plugins/glyph-workspaces} $out/glyph-workspaces
@@ -18,7 +18,18 @@ let
 in
 {
   config = {
-    home.packages = with pkgs; [ bitwarden-cli ];
+    home.packages = with pkgs; [
+      bitwarden-cli
+      python3
+      android-tools
+      scrcpy
+      ffmpeg
+      psmisc
+      qrencode
+      avahi
+      xdg-utils
+      xdg-user-dirs
+    ];
 
     xdg.dataFile.wallpapers.source = "${pkgs.nixicle.wallpapers}/share/wallpapers";
 
@@ -93,6 +104,7 @@ in
             "caffeine"
           ];
           end = [
+            "androidconnect"
             "tray"
             "notifications"
             "network"
@@ -109,6 +121,7 @@ in
         };
         widget = {
           glyph_workspaces.type = "nixicle/glyph-workspaces:workspaces";
+          androidconnect.type = "demencia89/androidconnect:bar";
           clock.format = "{:%H:%M:%S %a, %b %d}";
           notifications.hide_when_no_unread = true;
           network.show_label = false;
@@ -135,7 +148,7 @@ in
             "raycursive/niri-displays"
             "noctalia/bitwarden"
             "nixicle/glyph-workspaces"
-            "icefish/phone-connect"
+            "demencia89/androidconnect"
             "piero-93/battery-power-management"
           ];
           auto_update = "none";

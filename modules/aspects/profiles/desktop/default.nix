@@ -90,10 +90,7 @@
         };
         qt.enable = true;
 
-        services.kdeconnect = {
-          enable = true;
-          indicator = true;
-        };
+        services.kdeconnect.enable = true;
 
         xdg = {
           desktopEntries = {
