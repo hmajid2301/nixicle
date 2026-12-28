@@ -1244,14 +1244,15 @@
         "nixpkgs": [
           "nixpkgs"
         ],
-        "playwright": "playwright_3"
+        "playwright": "playwright_3",
+        "playwright-cli": "playwright-cli"
       },
       "locked": {
-        "lastModified": 1798403127,
-        "narHash": "sha256-We2zI0B7YSrPRj3OohqzmAWnfa9BmEiv1Fj/lwJSCgg=",
+        "lastModified": 1798411275,
+        "narHash": "sha256-VIKslRlP7tUg9A+EMSAuR5jFcuh0WTXEPJOXBPC5MFk=",
         "ref": "refs/heads/main",
-        "rev": "b33c01059363531eb631fe021810d5a3b82bd829",
-        "revCount": 541,
+        "rev": "4cde8e8bffa878f4856785818503757ed3d71093",
+        "revCount": 560,
         "type": "git",
         "url": "https://forgejo.haseebmajid.dev/hmajid2301/gothreads"
       },
@@ -2580,6 +2581,27 @@
         "owner": "pietdevries94",
         "ref": "1.62.1",
         "repo": "playwright-web-flake",
+        "type": "github"
+      }
+    },
+    "playwright-cli": {
+      "inputs": {
+        "nixpkgs": [
+          "gothreads",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797590826,
+        "narHash": "sha256-+PAdPrzICstobhEaX1pkSSa2mxN5vfYoTXepedEv9nM=",
+        "owner": "takeaship",
+        "repo": "playwright-cli-nix",
+        "rev": "6399d31b74547a07fa4026a03120b81f774bed3a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "takeaship",
+        "repo": "playwright-cli-nix",
         "type": "github"
       }
     },
