@@ -3136,7 +3136,6 @@
         "sure-nix": "sure-nix",
         "treefmt-nix": "treefmt-nix_3",
         "tuios": "tuios_2",
-        "tuios-agent-floor": "tuios-agent-floor",
         "umbriel": "umbriel",
         "visual-explainer": "visual-explainer",
         "zjstatus": "zjstatus"
@@ -3713,23 +3712,6 @@
         "owner": "Gaurav-Gosain",
         "repo": "tuios",
         "rev": "850335c0c08bb8b802406fcc7f254355c89af04a",
-        "type": "github"
-      }
-    },
-    "tuios-agent-floor": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796939829,
-        "narHash": "sha256-gWhpLBtMiI9yRYPRVScfFgnhTqlQzJG0aF6risOu57I=",
-        "owner": "markis",
-        "repo": "tuios-agent-floor",
-        "rev": "41bdc275eb34911454a20a1b52ed31a06686d48b",
-        "type": "github"
-      },
-      "original": {
-        "owner": "markis",
-        "repo": "tuios-agent-floor",
-        "rev": "41bdc275eb34911454a20a1b52ed31a06686d48b",
         "type": "github"
       }
     },

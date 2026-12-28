@@ -284,10 +284,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     tuios.url = "github:Gaurav-Gosain/tuios/v0.13.3";
-    tuios-agent-floor = {
-      url = "github:markis/tuios-agent-floor/41bdc275eb34911454a20a1b52ed31a06686d48b";
-      flake = false;
-    };
     umbriel.url = "github:noctalia-dev/umbriel/v1.1.0";
     visual-explainer = {
       url = "github:nicobailon/visual-explainer";

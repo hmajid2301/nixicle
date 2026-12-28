@@ -2,10 +2,6 @@
 {
   flake-file.inputs = {
     tuios.url = "github:Gaurav-Gosain/tuios/v0.13.3";
-    tuios-agent-floor = {
-      url = "github:markis/tuios-agent-floor/41bdc275eb34911454a20a1b52ed31a06686d48b";
-      flake = false;
-    };
   };
   flake.homeModules.tuios = ./_home-manager.nix;
 
@@ -23,10 +19,6 @@
         src = inputs.plugins-herdr-resurrect;
       };
       tabIcons = import ./_tab-icons.nix { inherit pkgs; };
-      agentFloor = import ./_agent-floor.nix {
-        inherit pkgs lib;
-        src = inputs.tuios-agent-floor;
-      };
       midpoint =
         a: b:
         let
@@ -53,12 +45,6 @@
           agentResume = false;
         };
         "tuios/plugin-config/ntindle.herdr-resurrect/allowlist.txt".text = "*\n";
-
-        "tuios-agent-floor/config.toml".source =
-          (pkgs.formats.toml { }).generate "tuios-agent-floor-config.toml"
-            {
-              theme = "study-room/catppuccin";
-            };
       };
 
       programs.tuios = {
@@ -102,12 +88,10 @@
             dirs = [
               "${resurrect}"
               "${tabIcons}"
-              "${agentFloor}"
             ];
             enabled = [
               "ntindle.herdr-resurrect"
               "haseeb.tab-icons"
-              "haseeb.agent-floor"
             ];
           };
           startup = {
@@ -140,15 +124,7 @@
                     key = "p";
                     name = "restore-preview";
                   }
-                ]
-              ++ [
-                {
-                  key = "prefix+alt+o";
-                  type = "plugin_action";
-                  command = "haseeb.agent-floor.open";
-                  description = "Office";
-                }
-              ];
+                ];
             prefix_mode =
               let
                 digits = map toString (lib.range 0 9);
@@ -218,7 +194,6 @@
             center = [ ];
             right = [
               "custom/pipelines"
-              "plugin/haseeb.agent-floor/office"
               "session"
             ];
             custom.pipelines = {
