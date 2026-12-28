@@ -246,7 +246,7 @@
 
                 "Mod+H" = "window-focus-or-output-left";
                 "Mod+J" = wsCmd "down" "";
-                "Mod+K" = "window-focus-or-workspace-up";
+                "Mod+K" = wsCmd "up" "";
                 "Mod+L" = "window-focus-or-output-right";
 
                 "Mod+Alt+H" = "column-move-left";

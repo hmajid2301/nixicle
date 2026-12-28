@@ -166,21 +166,23 @@ end
 local function setUmbrielWorkspaces(data)
   workspaces = {}
   for _, ws in ipairs(data) do
-    local idx = tonumber(ws.index) or 0
-    local name = str(ws.name)
-    local named = ws.named == true and name ~= nil
-    workspaces[ws.id] = {
-      id = ws.id,
-      idx = idx,
-      name = name,
-      named = named,
-      num = named and string.match(name, "^[0-9]+$") and tonumber(name) or nil,
-      label = named and name or tostring(idx),
-      output = ws.output or "",
-      active = ws.active == true,
-      persistent = ws.persistent == true,
-      occupied = (tonumber(ws.window_count) or 0) > 0,
-    }
+    if type(ws.output) == "string" then
+      local idx = tonumber(ws.index) or 0
+      local name = str(ws.name)
+      local named = ws.named == true and name ~= nil
+      workspaces[ws.id] = {
+        id = ws.id,
+        idx = idx,
+        name = name,
+        named = named,
+        num = named and string.match(name, "^[0-9]+$") and tonumber(name) or nil,
+        label = named and name or tostring(idx),
+        output = ws.output,
+        active = ws.active == true,
+        persistent = ws.persistent == true,
+        occupied = (tonumber(ws.window_count) or 0) > 0,
+      }
+    end
   end
 end
 

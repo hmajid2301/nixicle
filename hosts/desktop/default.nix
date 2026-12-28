@@ -32,7 +32,10 @@
             gigabyte = "GIGA-BYTE TECHNOLOGY CO., LTD. Gigabyte M32U 21351B000087";
           in
           {
-            output.${gigabyte}.focus_at_startup = true;
+            output.${gigabyte} = {
+              focus_at_startup = true;
+              workspaces = "global";
+            };
             workspace = [
               {
                 name = "1";
