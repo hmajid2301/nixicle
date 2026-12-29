@@ -241,7 +241,8 @@
               inherit (runner) capacity;
               labels = labelsFor name runner;
               timeout = "1h";
-            };
+            }
+            // lib.optionalAttrs isVps { fetch_interval = "30s"; };
             cache.enabled = true;
             container = {
               force_pull = false;
