@@ -1,6 +1,8 @@
 {
   pkgs,
   lib,
+  outputsJsonCmd,
+  externalFilter,
   lockSuspendArgs,
   ...
 }:
@@ -11,7 +13,7 @@ pkgs.writeShellScript "desktop-shell-lid-guard" ''
     [ "$ac" = "1" ] && exit 0
   done
 
-  external=$(${pkgs.niri}/bin/niri msg --json outputs | ${pkgs.jq}/bin/jq '[.[] | select(.name != "eDP-1" and .current_mode != null)] | length')
+  external=$(${outputsJsonCmd} | ${pkgs.jq}/bin/jq '${externalFilter}')
   [ "$external" -gt 0 ] && exit 0
 
   exec ${lib.escapeShellArgs lockSuspendArgs}
