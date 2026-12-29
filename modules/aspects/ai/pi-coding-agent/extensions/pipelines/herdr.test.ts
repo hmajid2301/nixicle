@@ -4,12 +4,44 @@ import { execFileSync } from "node:child_process";
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildTabCreateArgs, currentPaneInfo, extractRootPaneId, herdrExec, paneGet, paneReadAsync, parsePaneGet } from "./herdr.ts";
+import {
+  buildTabCreateArgs,
+  createPane,
+  currentPaneInfo,
+  extractRootPaneId,
+  herdrExec,
+  herdrTimeouts,
+  paneGet,
+  paneReadAsync,
+  parsePaneGet,
+} from "./herdr.ts";
+import { createSplitPane } from "./placement.ts";
 
 const fixtureDir = mkdtempSync(join(tmpdir(), "pipelines herdr "));
 const cli = join(fixtureDir, "herdr shim");
+const sleep = Bun.which("sleep");
+const touch = Bun.which("touch");
+const marker = join(fixtureDir, "created");
 writeFileSync(cli, `#!/bin/sh
+pane() { printf '{"pane_id":"%s","tab_id":"%s","workspace_id":"child-workspace"}' "$1" "$2"; }
 case "$1 $2" in
+  'pane list')
+    panes="$(pane child child-tab)"
+    if [ -e "${marker}" ]; then
+      case "$CREATE_MODE" in
+        tab-*) panes="$panes,$(pane orphan new-tab)" ;;
+        twin-*) panes="$panes,$(pane orphan child-tab),$(pane other child-tab)" ;;
+        *) panes="$panes,$(pane orphan child-tab)" ;;
+      esac
+    fi
+    printf '{"result":{"type":"pane_list","panes":[%s]}}\n' "$panes" ;;
+  'pane split'|'tab create')
+    case "$CREATE_MODE" in
+      slow) "${sleep}" 0.4 ;;
+      *hang) "${touch}" "${marker}"; exec "${sleep}" 5 ;;
+      fail) printf '%s\n' 'split refused: hidden tab' >&2; exit 3 ;;
+    esac
+    printf '%s\n' '{"result":{"pane":{"pane_id":"made"},"root_pane":{"pane_id":"made"},"tab":{"tab_id":"made-tab"}}}' ;;
   'pane current')
     printf '%s\\n' '{"result":{"pane":{"pane_id":"child","tab_id":"child-tab","workspace_id":"child-workspace"}}}' ;;
   'pane run')
@@ -33,14 +65,19 @@ chmodSync(cli, 0o755);
 writeFileSync(join(fixtureDir, "herdr"), "#!/bin/sh\nexit 99\n", { mode: 0o755 });
 afterAll(() => rmSync(fixtureDir, { recursive: true, force: true }));
 
-async function withCli(check: () => void | Promise<void>): Promise<void> {
+async function withCli(check: () => void | Promise<void>, mode = ""): Promise<void> {
   const previous = process.env.HERDR_BIN_PATH;
   const previousPath = process.env.PATH;
+  const timeouts = { ...herdrTimeouts };
   process.env.HERDR_BIN_PATH = cli;
   process.env.PATH = fixtureDir;
+  process.env.CREATE_MODE = mode;
+  rmSync(marker, { force: true });
   try {
     await check();
   } finally {
+    Object.assign(herdrTimeouts, timeouts);
+    delete process.env.CREATE_MODE;
     if (previous === undefined) delete process.env.HERDR_BIN_PATH;
     else process.env.HERDR_BIN_PATH = previous;
     if (previousPath === undefined) delete process.env.PATH;
@@ -80,6 +117,37 @@ describe("TUIOS compatibility CLI", () => {
     expect(await paneGet("disconnected")).toBe("unavailable");
     expect(await paneGet("malformed")).toBe("unavailable");
   }));
+});
+
+describe("pane-creating calls", () => {
+  test("defaults keep cheap calls short and give creates 30s", () => {
+    expect(herdrTimeouts).toEqual({ default: 10_000, create: 30_000 });
+  });
+  test("a slow create outlives the cheap timeout and succeeds", () => withCli(async () => {
+    Object.assign(herdrTimeouts, { default: 200, create: 2_000 });
+    expect(await createSplitPane("scout", "down", "/repo")).toBe("made");
+    expect(await createPane("scout", "/repo")).toBe("made");
+    await expect(herdrExec(["pane", "split", "child"])).rejects.toThrow(/timed out after 0.2s/);
+  }, "slow"));
+  test("a timed-out split adopts the pane herdr created", () => withCli(async () => {
+    Object.assign(herdrTimeouts, { create: 300 });
+    expect(await createSplitPane("scout", "down", "/repo")).toBe("orphan");
+  }, "hang"));
+  test("a timed-out tab create adopts the new tab's pane", () => withCli(async () => {
+    Object.assign(herdrTimeouts, { create: 300 });
+    expect(await createPane("scout", "/repo")).toBe("orphan");
+  }, "tab-hang"));
+  test("an ambiguous leftover is not adopted and the timeout surfaces", () => withCli(async () => {
+    Object.assign(herdrTimeouts, { create: 300 });
+    await expect(createSplitPane("scout", "down", "/repo")).rejects.toThrow(
+      /failed to run herdr pane split: .* \(timed out after 0.3s\)/,
+    );
+  }, "twin-hang"));
+  test("failures carry herdr's stderr and exit code", () => withCli(async () => {
+    await expect(createSplitPane("scout", "down", "/repo")).rejects.toThrow(
+      "failed to run herdr pane split: split refused: hidden tab (exit 3)",
+    );
+  }, "fail"));
 });
 
 describe("buildTabCreateArgs", () => {

@@ -30,9 +30,29 @@ function hasBinary(cmd: string): boolean {
   }
 }
 
-export async function herdrExec(args: string[]): Promise<string> {
-  const { stdout } = await exec(herdrBinary(), args, { encoding: "utf8", timeout: 10_000, killSignal: "SIGKILL" });
-  return stdout;
+export const herdrTimeouts = { default: 10_000, create: 30_000 };
+
+export async function herdrExec(args: string[], options: { timeoutMs?: number } = {}): Promise<string> {
+  const timeout = options.timeoutMs ?? herdrTimeouts.default;
+  try {
+    const { stdout } = await exec(herdrBinary(), args, { encoding: "utf8", timeout, killSignal: "SIGKILL" });
+    return stdout;
+  } catch (e: any) {
+    throw herdrError(args, e, timeout);
+  }
+}
+
+function herdrError(args: string[], cause: any, timeout: number): Error {
+  const stderr = typeof cause?.stderr === "string" ? cause.stderr.trim() : "";
+  const status = cause?.killed && cause?.signal
+    ? `timed out after ${timeout / 1000}s`
+    : typeof cause?.code === "number" ? `exit ${cause.code}` : String(cause?.code ?? cause?.signal ?? "unknown");
+  const detail = stderr || cause?.message || "no stderr";
+  const error: any = new Error(`failed to run herdr ${args.slice(0, 2).join(" ")}: ${detail} (${status})`, { cause });
+  error.stdout = cause?.stdout;
+  error.stderr = cause?.stderr;
+  error.code = cause?.code;
+  return error;
 }
 
 export function parseJson(value: string): any {
@@ -41,6 +61,83 @@ export function parseJson(value: string): any {
   } catch {
     return null;
   }
+}
+
+export interface PaneEntry {
+  paneId: string;
+  tabId: string;
+  workspaceId: string;
+}
+
+function recordOf(value: unknown): Record<string, unknown> | null {
+  return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : null;
+}
+
+export function parsePaneList(output: string): PaneEntry[] {
+  const parsed = parseJson(output);
+  const panes = parsed?.result?.panes;
+  if (parsed?.result?.type !== "pane_list" || !Array.isArray(panes)) {
+    throw new Error(`Unexpected herdr pane list output: ${output.trim() || "(empty)"}`);
+  }
+  return panes.map((raw: unknown): PaneEntry => {
+    const pane = recordOf(raw);
+    const paneId = pane?.pane_id;
+    const tabId = pane?.tab_id;
+    const workspaceId = pane?.workspace_id;
+    if (typeof paneId !== "string" || typeof tabId !== "string" || typeof workspaceId !== "string") {
+      throw new Error("Unexpected herdr pane list entry");
+    }
+    return { paneId, tabId, workspaceId };
+  });
+}
+
+export async function listPanes(): Promise<PaneEntry[]> {
+  return parsePaneList(await herdrExec(["pane", "list"]));
+}
+
+export interface CreatedPane {
+  paneId: string;
+  tabId?: string;
+}
+
+/**
+ * Run a pane-creating herdr call with the long timeout. herdr may create the
+ * pane even when the call times out or fails, so on failure adopt the single
+ * new pane matching `isCandidate` instead of leaving an orphan shell behind.
+ */
+export async function execCreate(
+  args: string[],
+  extract: (output: string) => CreatedPane,
+  isCandidate: (pane: PaneEntry, before: PaneEntry[]) => boolean,
+  before?: PaneEntry[],
+): Promise<CreatedPane> {
+  let baseline = before;
+  if (!baseline) {
+    try {
+      baseline = await listPanes();
+    } catch {
+      baseline = undefined;
+    }
+  }
+  try {
+    return extract(await herdrExec(args, { timeoutMs: herdrTimeouts.create }));
+  } catch (error) {
+    if (!baseline) throw error;
+    const known = new Set(baseline.map((pane) => pane.paneId));
+    let after: PaneEntry[];
+    try {
+      after = await listPanes();
+    } catch {
+      throw error;
+    }
+    const fresh = after.filter((pane) => !known.has(pane.paneId) && isCandidate(pane, baseline));
+    if (fresh.length !== 1) throw error;
+    return { paneId: fresh[0].paneId, tabId: fresh[0].tabId };
+  }
+}
+
+export function newTabIn(workspaceId: string): (pane: PaneEntry, before: PaneEntry[]) => boolean {
+  return (pane, before) => pane.workspaceId === workspaceId && !before.some((old) => old.tabId === pane.tabId);
 }
 
 export function buildTabCreateArgs(name: string, cwd: string, workspaceId: string): string[] {
@@ -89,7 +186,11 @@ export function parsePaneGet(output: string, paneId: string): PaneState {
 
 export async function createPane(name: string, cwd: string): Promise<string> {
   const { workspaceId } = await currentPaneInfo();
-  const paneId = extractRootPaneId(await herdrExec(buildTabCreateArgs(name, cwd, workspaceId)));
+  const { paneId } = await execCreate(
+    buildTabCreateArgs(name, cwd, workspaceId),
+    (output) => ({ paneId: extractRootPaneId(output) }),
+    newTabIn(workspaceId),
+  );
   try {
     await herdrExec(["pane", "rename", paneId, name]);
   } catch {

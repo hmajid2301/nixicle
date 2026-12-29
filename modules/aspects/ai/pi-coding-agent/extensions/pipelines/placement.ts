@@ -2,7 +2,20 @@
 // Subagent pane placement policy: grouped Agents tabs, splits, and ownership.
 import { realpathSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
-import { buildTabCreateArgs, createPane, currentPaneInfo, extractRootPaneId, herdrExec, parseJson } from "./herdr.ts";
+import {
+  buildTabCreateArgs,
+  createPane,
+  currentPaneInfo,
+  execCreate,
+  extractRootPaneId,
+  herdrExec,
+  newTabIn,
+  parseJson,
+  parsePaneList,
+  type PaneEntry,
+} from "./herdr.ts";
+
+export { parsePaneList, type PaneEntry };
 
 export type PaneDirection = "right" | "down";
 
@@ -10,12 +23,6 @@ export interface PanePlacement {
   mode: "grouped" | "tab" | "split";
   direction: PaneDirection;
   maxPerTab: number;
-}
-
-export interface PaneEntry {
-  paneId: string;
-  tabId: string;
-  workspaceId: string;
 }
 
 export interface WorktreeEntry {
@@ -43,28 +50,6 @@ export function extractTabId(output: string): string {
   return tabId;
 }
 
-function recordOf(value: unknown): Record<string, unknown> | null {
-  return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : null;
-}
-
-export function parsePaneList(output: string): PaneEntry[] {
-  const parsed = parseJson(output);
-  const panes = parsed?.result?.panes;
-  if (parsed?.result?.type !== "pane_list" || !Array.isArray(panes)) {
-    throw new Error(`Unexpected herdr pane list output: ${output.trim() || "(empty)"}`);
-  }
-  return panes.map((raw: unknown): PaneEntry => {
-    const pane = recordOf(raw);
-    const paneId = pane?.pane_id;
-    const tabId = pane?.tab_id;
-    const workspaceId = pane?.workspace_id;
-    if (typeof paneId !== "string" || typeof tabId !== "string" || typeof workspaceId !== "string") {
-      throw new Error("Unexpected herdr pane list entry");
-    }
-    return { paneId, tabId, workspaceId };
-  });
-}
-
 /** Open worktree workspaces from `herdr worktree list` (only open ones have a workspace). */
 export function parseWorktreeList(output: string): WorktreeEntry[] {
   const parsed = parseJson(output);
@@ -74,7 +59,7 @@ export function parseWorktreeList(output: string): WorktreeEntry[] {
   }
   const entries: WorktreeEntry[] = [];
   for (const raw of worktrees) {
-    const worktree = recordOf(raw);
+    const worktree = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : null;
     const workspaceId = worktree?.open_workspace_id;
     const checkoutPath = worktree?.path;
     if (typeof workspaceId === "string" && workspaceId && typeof checkoutPath === "string" && checkoutPath) {
@@ -151,10 +136,19 @@ export function selectOwnedTab(
   return null;
 }
 
+function splitInto(parentPaneId: string, tabId: string, direction: PaneDirection, cwd: string, before?: PaneEntry[]) {
+  return execCreate(
+    buildPaneSplitArgs(parentPaneId, direction, cwd),
+    (output) => ({ paneId: extractPaneId(output) }),
+    (pane) => pane.tabId === tabId,
+    before,
+  );
+}
+
 /** Split the caller's current pane, returning the new child pane ID. */
 export async function createSplitPane(name: string, direction: PaneDirection, cwd: string): Promise<string> {
-  const { paneId: parentPaneId } = await currentPaneInfo();
-  const paneId = extractPaneId(await herdrExec(buildPaneSplitArgs(parentPaneId, direction, cwd)));
+  const { paneId: parentPaneId, tabId } = await currentPaneInfo();
+  const { paneId } = await splitInto(parentPaneId, tabId, direction, cwd);
   await renameQuiet(paneId, name);
   return paneId;
 }
@@ -178,14 +172,19 @@ async function createGroupedPane(name: string, cwd: string, maxPerTab: number, d
   const reusable = selectOwnedTab(agentsTabs, panes, workspaceId, maxPerTab);
   let paneId: string;
   if (reusable) {
-    paneId = extractPaneId(await herdrExec(buildPaneSplitArgs(reusable.anchorPaneId, direction, cwd)));
+    paneId = (await splitInto(reusable.anchorPaneId, reusable.tabId, direction, cwd, panes)).paneId;
     agentsTabs.get(reusable.tabId)?.panes.add(paneId);
   } else {
     const count = [...agentsTabs.values()].filter((tab) => tab.workspaceId === workspaceId).length;
     const label = count === 0 ? "Agents" : `Agents ${count + 1}`;
-    const output = await herdrExec(buildTabCreateArgs(label, cwd, workspaceId));
-    paneId = extractRootPaneId(output);
-    agentsTabs.set(extractTabId(output), { workspaceId, panes: new Set([paneId]) });
+    const created = await execCreate(
+      buildTabCreateArgs(label, cwd, workspaceId),
+      (output) => ({ paneId: extractRootPaneId(output), tabId: extractTabId(output) }),
+      newTabIn(workspaceId),
+      panes,
+    );
+    paneId = created.paneId;
+    agentsTabs.set(created.tabId as string, { workspaceId, panes: new Set([paneId]) });
   }
   await renameQuiet(paneId, name);
   return paneId;
