@@ -19,7 +19,7 @@
       flake = false;
     };
     claude-swap = {
-      url = "github:realiti4/claude-swap/v1.8.0";
+      url = "github:realiti4/claude-swap/v1.9.0";
       flake = false;
     };
     den.url = "github:denful/den";

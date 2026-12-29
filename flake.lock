@@ -191,16 +191,16 @@
     "claude-swap": {
       "flake": false,
       "locked": {
-        "lastModified": 1798136032,
-        "narHash": "sha256-Cxi0bJFiQA+P9o5O79I9ynvDrydKvZ6Ck5g7lLusM54=",
+        "lastModified": 1798390510,
+        "narHash": "sha256-DrPH+qz5W9iWlq+CGiS7K+zhevUODag5ijAeChprmiE=",
         "owner": "realiti4",
         "repo": "claude-swap",
-        "rev": "b01817b4a3e5045179c65ace61d072b661f48df6",
+        "rev": "972d17231d3d6a05a6672433003ded782f95e348",
         "type": "github"
       },
       "original": {
         "owner": "realiti4",
-        "ref": "v1.8.0",
+        "ref": "v1.9.0",
         "repo": "claude-swap",
         "type": "github"
       }
