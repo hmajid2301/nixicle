@@ -21,13 +21,21 @@
         config,
         lib,
         pkgs,
+        hostIsLaptop,
         ...
       }:
       let
+        shell = config.nixicle.desktop.shell;
         umbrielWs = pkgs.writeShellApplication {
           name = "umbriel-ws";
           runtimeInputs = [ pkgs.jq ];
           text = builtins.readFile ./_umbriel-ws.sh;
+        };
+        lidGuard = import ./_lid-guard.nix {
+          inherit pkgs lib;
+          outputsJsonCmd = "${config.programs.umbriel.package}/bin/umbriel outputs --json";
+          externalFilter = ''[.[] | select(.name != "eDP-1" and .enabled)] | length'';
+          lockSuspendArgs = shell.lockSuspend.args;
         };
       in
       {
@@ -39,6 +47,9 @@
             general.autostart = lib.optional config.nixicle.desktop.shell.enable (
               lib.escapeShellArgs config.nixicle.desktop.shell.startup.args
             );
+            events = lib.optionalAttrs (hostIsLaptop && shell.lockSuspend.args != null) {
+              lid_close = "${lidGuard}";
+            };
             input = {
               keyboard = {
                 layout = "gb";
