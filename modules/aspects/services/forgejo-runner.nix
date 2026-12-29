@@ -68,11 +68,13 @@
           "-v /nix/var/nix/daemon-socket:/nix/var/nix/daemon-socket:ro"
         ];
         goCacheMount = dir: "-v /var/lib/forgejo-runner/${dir}:/go-cache";
-        desktopCaps = lib.optionals (!isVps) [
-          "--cpus=3"
-          "--memory=12g"
-          "--memory-swap=16g"
-        ];
+        desktopCaps =
+          cpus:
+          lib.optionals (!isVps) [
+            "--cpus=${toString cpus}"
+            "--memory=12g"
+            "--memory-swap=16g"
+          ];
         vpsDindCaps = lib.optionals isVps [
           "--cpus=4"
           "--memory=5g"
@@ -103,7 +105,7 @@
                 [ "--user ${images.jobUid}:${images.jobUid}" ]
                 ++ nixMounts
                 ++ [ (goCacheMount "go-cache") ]
-                ++ desktopCaps
+                ++ desktopCaps 3
               );
             };
             dind = {
@@ -121,7 +123,7 @@
                   "-v /var/lib/docker"
                   "-v ${images.dindCacheDir}:${images.dindCacheDir}:ro"
                 ]
-                ++ desktopCaps
+                ++ desktopCaps 6
                 ++ vpsDindCaps
               );
             };
