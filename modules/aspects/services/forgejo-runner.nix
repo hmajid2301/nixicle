@@ -106,7 +106,8 @@
                 "/nix/store"
                 "/nix/var/nix/daemon-socket"
                 "/var/lib/forgejo-runner/go-cache-dind"
-              ];
+              ]
+              ++ lib.optional (!isVps) images.dindCacheDir;
               options = lib.concatStringsSep " " (
                 nixMounts
                 ++ [
