@@ -39,8 +39,10 @@
           "postgres:18"
           "gomicro/goose:3.26.0"
           "dxflrs/garage:v1.3.1"
+          "dxflrs/garage:v2.6.0"
           "alpine:3.25"
           "ghcr.io/navikt/mock-oauth2-server:2.3.0"
+          "ghcr.io/navikt/mock-oauth2-server:8.1.0"
           "ghcr.io/smocker-dev/smocker:latest"
         ];
         isVps = host == "vps";
