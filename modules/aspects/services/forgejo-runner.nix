@@ -73,6 +73,10 @@
           "--memory=12g"
           "--memory-swap=16g"
         ];
+        vpsDindCaps = lib.optionals isVps [
+          "--cpus=4"
+          "--memory=5g"
+        ];
 
         labelsFor =
           name: runner:
@@ -118,6 +122,7 @@
                 ]
                 ++ lib.optional (!isVps) "-v ${images.dindCacheDir}:${images.dindCacheDir}:ro"
                 ++ desktopCaps
+                ++ vpsDindCaps
               );
             };
             node = { };
