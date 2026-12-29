@@ -69,7 +69,7 @@ export interface PaneEntry {
   workspaceId: string;
 }
 
-function recordOf(value: unknown): Record<string, unknown> | null {
+export function recordOf(value: unknown): Record<string, unknown> | null {
   return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : null;
 }
 
@@ -100,24 +100,34 @@ export interface CreatedPane {
   tabId?: string;
 }
 
+let createLock: Promise<unknown> = Promise.resolve();
+
 /**
  * Run a pane-creating herdr call with the long timeout. herdr may create the
  * pane even when the call times out or fails, so on failure adopt the single
  * new pane matching `isCandidate` instead of leaving an orphan shell behind.
+ * Creates are serialized so a failed create never adopts a concurrent one's pane.
  */
-export async function execCreate(
+export function execCreate(
   args: string[],
   extract: (output: string) => CreatedPane,
   isCandidate: (pane: PaneEntry, before: PaneEntry[]) => boolean,
-  before?: PaneEntry[],
 ): Promise<CreatedPane> {
-  let baseline = before;
-  if (!baseline) {
-    try {
-      baseline = await listPanes();
-    } catch {
-      baseline = undefined;
-    }
+  const run = createLock.then(() => createAdopting(args, extract, isCandidate));
+  createLock = run.catch(() => {});
+  return run;
+}
+
+async function createAdopting(
+  args: string[],
+  extract: (output: string) => CreatedPane,
+  isCandidate: (pane: PaneEntry, before: PaneEntry[]) => boolean,
+): Promise<CreatedPane> {
+  let baseline: PaneEntry[] | undefined;
+  try {
+    baseline = await listPanes();
+  } catch {
+    baseline = undefined;
   }
   try {
     return extract(await herdrExec(args, { timeoutMs: herdrTimeouts.create }));

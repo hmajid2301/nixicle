@@ -12,6 +12,7 @@ import {
   newTabIn,
   parseJson,
   parsePaneList,
+  recordOf,
   type PaneEntry,
 } from "./herdr.ts";
 
@@ -59,7 +60,7 @@ export function parseWorktreeList(output: string): WorktreeEntry[] {
   }
   const entries: WorktreeEntry[] = [];
   for (const raw of worktrees) {
-    const worktree = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : null;
+    const worktree = recordOf(raw);
     const workspaceId = worktree?.open_workspace_id;
     const checkoutPath = worktree?.path;
     if (typeof workspaceId === "string" && workspaceId && typeof checkoutPath === "string" && checkoutPath) {
@@ -136,12 +137,11 @@ export function selectOwnedTab(
   return null;
 }
 
-function splitInto(parentPaneId: string, tabId: string, direction: PaneDirection, cwd: string, before?: PaneEntry[]) {
+function splitInto(parentPaneId: string, tabId: string, direction: PaneDirection, cwd: string) {
   return execCreate(
     buildPaneSplitArgs(parentPaneId, direction, cwd),
     (output) => ({ paneId: extractPaneId(output) }),
     (pane) => pane.tabId === tabId,
-    before,
   );
 }
 
@@ -172,7 +172,7 @@ async function createGroupedPane(name: string, cwd: string, maxPerTab: number, d
   const reusable = selectOwnedTab(agentsTabs, panes, workspaceId, maxPerTab);
   let paneId: string;
   if (reusable) {
-    paneId = (await splitInto(reusable.anchorPaneId, reusable.tabId, direction, cwd, panes)).paneId;
+    paneId = (await splitInto(reusable.anchorPaneId, reusable.tabId, direction, cwd)).paneId;
     agentsTabs.get(reusable.tabId)?.panes.add(paneId);
   } else {
     const count = [...agentsTabs.values()].filter((tab) => tab.workspaceId === workspaceId).length;
@@ -181,7 +181,6 @@ async function createGroupedPane(name: string, cwd: string, maxPerTab: number, d
       buildTabCreateArgs(label, cwd, workspaceId),
       (output) => ({ paneId: extractRootPaneId(output), tabId: extractTabId(output) }),
       newTabIn(workspaceId),
-      panes,
     );
     paneId = created.paneId;
     agentsTabs.set(created.tabId as string, { workspaceId, panes: new Set([paneId]) });

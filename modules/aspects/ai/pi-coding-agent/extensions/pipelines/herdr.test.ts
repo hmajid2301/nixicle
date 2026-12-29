@@ -30,12 +30,17 @@ case "$1 $2" in
     if [ -e "${marker}" ]; then
       case "$CREATE_MODE" in
         tab-*) panes="$panes,$(pane orphan new-tab)" ;;
+        race) panes="$panes,$(pane made race-tab)" ;;
         twin-*) panes="$panes,$(pane orphan child-tab),$(pane other child-tab)" ;;
         *) panes="$panes,$(pane orphan child-tab)" ;;
       esac
     fi
     printf '{"result":{"type":"pane_list","panes":[%s]}}\n' "$panes" ;;
   'pane split'|'tab create')
+    case "$CREATE_MODE $6" in
+      'race quick') "${touch}" "${marker}" ;;
+      'race '*) exec "${sleep}" 5 ;;
+    esac
     case "$CREATE_MODE" in
       slow) "${sleep}" 0.4 ;;
       *hang) "${touch}" "${marker}"; exec "${sleep}" 5 ;;
@@ -143,6 +148,13 @@ describe("pane-creating calls", () => {
       /failed to run herdr pane split: .* \(timed out after 0.3s\)/,
     );
   }, "twin-hang"));
+  test("a timed-out create never adopts a concurrent create's pane", () => withCli(async () => {
+    Object.assign(herdrTimeouts, { create: 300 });
+    const [slow, quick] = await Promise.allSettled([createPane("hang", "/repo"), createPane("quick", "/repo")]);
+    expect(slow.status).toBe("rejected");
+    expect((slow as PromiseRejectedResult).reason.message).toMatch(/failed to run herdr tab create: .*timed out after 0.3s/);
+    expect(quick).toEqual({ status: "fulfilled", value: "made" });
+  }, "race"));
   test("failures carry herdr's stderr and exit code", () => withCli(async () => {
     await expect(createSplitPane("scout", "down", "/repo")).rejects.toThrow(
       "failed to run herdr pane split: split refused: hidden tab (exit 3)",
