@@ -112,15 +112,15 @@
                 "/nix/store"
                 "/nix/var/nix/daemon-socket"
                 "/var/lib/forgejo-runner/go-cache-dind"
-              ]
-              ++ lib.optional (!isVps) images.dindCacheDir;
+                images.dindCacheDir
+              ];
               options = lib.concatStringsSep " " (
                 nixMounts
                 ++ [
                   (goCacheMount "go-cache-dind")
                   "-v /var/lib/docker"
+                  "-v ${images.dindCacheDir}:${images.dindCacheDir}:ro"
                 ]
-                ++ lib.optional (!isVps) "-v ${images.dindCacheDir}:${images.dindCacheDir}:ro"
                 ++ desktopCaps
                 ++ vpsDindCaps
               );
@@ -156,10 +156,10 @@
         systemd = {
           tmpfiles.rules = [
             "Z /var/lib/forgejo-runner/go-cache - forgejo-ci forgejo-ci -"
-          ]
-          ++ lib.optional (!isVps) "d ${images.dindCacheDir} 0700 root root -";
+            "d ${images.dindCacheDir} 0700 root root -"
+          ];
 
-          timers.forgejo-dind-cache = lib.mkIf (!isVps) {
+          timers.forgejo-dind-cache = {
             wantedBy = [ "timers.target" ];
             timerConfig = {
               OnBootSec = "5min";
@@ -185,8 +185,6 @@
                 docker load < ${images.dind}
               '';
             };
-          }
-          // lib.optionalAttrs (!isVps) {
             forgejo-dind-cache = {
               description = "Refresh the Forgejo DIND image archive";
               after = [
