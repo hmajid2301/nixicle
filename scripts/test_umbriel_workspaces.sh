@@ -16,7 +16,10 @@ export WORKSPACES='[
 
 umbriel() {
   case $1 in
-    workspaces) printf '%s\n' "$WORKSPACES" ;;
+    workspaces)
+      if [[ ${TRACE_QUERIES:-} ]]; then printf 'workspaces\n' >&2; fi
+      printf '%s\n' "$WORKSPACES"
+      ;;
     msg)
       printf '%s\n' "${*:2}"
       [[ $2 != window-focus-* ]]
@@ -28,7 +31,7 @@ export -f umbriel
 
 check_action() {
   local actual
-  actual=$(bash -euo pipefail modules/aspects/desktops/_umbriel-ws.sh "$1" "$2")
+  actual=$(bash -euo pipefail modules/aspects/desktops/_umbriel-ws.sh "$1" "$2" 2>&1)
   if [[ $actual != "$3" ]]; then
     printf '%s %s: expected %s, got %s\n' "$1" "$2" "$3" "$actual" >&2
     return 1
@@ -53,7 +56,7 @@ focus() {
   focus local
   check_action up '' $'window-focus-up\nworkspace-switch 5 --create' || exit 1
   focus second
-  check_action up '' $'window-focus-up\nworkspace-switch 1 --create' || exit 1
+  TRACE_QUERIES=1 check_action up '' $'workspaces\nwindow-focus-up\nworkspaces\nworkspace-switch 1 --create' || exit 1
   check_action down '' $'window-focus-down\nworkspace-switch 9 --create' || exit 1
   focus first 0
   check_action up '' 'window-focus-up' || exit 1

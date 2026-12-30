@@ -32,9 +32,21 @@
             gigabyte = "GIGA-BYTE TECHNOLOGY CO., LTD. Gigabyte M32U 21351B000087";
           in
           {
-            output.${gigabyte} = {
+            # Umbriel resolves ONE output section per display: a monitor-identity
+            # section overrides the connector section entirely, so every setting
+            # for a display must live in the same section. Positions are by
+            # connector: Dell (DP-2) left of the Gigabyte (DP-3), both 3840x2160
+            # @ scale 1.0.
+            output."DP-2".position = [
+              0
+              0
+            ];
+            output."DP-3" = {
               focus_at_startup = true;
-              workspaces = "global";
+              position = [
+                3840
+                0
+              ];
             };
             workspace = [
               {
