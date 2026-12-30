@@ -1377,11 +1377,11 @@
         "playwright": "playwright_4"
       },
       "locked": {
-        "lastModified": 1798510549,
-        "narHash": "sha256-msATke0x6gJZ2Tc0C21gZDP6LM1cK4a8fSGRGypOkO0=",
+        "lastModified": 1798597444,
+        "narHash": "sha256-ejPhR9lY9YjN2Izp1H0f5iyoXqwwHaglYRm3uokzb8g=",
         "ref": "refs/heads/main",
-        "rev": "521dafbaa486a2d3f0aacaa4ca8dd53bfd88bb30",
-        "revCount": 306,
+        "rev": "594fb978b4ed751fa284db34b37a0f02136382ba",
+        "revCount": 307,
         "type": "git",
         "url": "https://forgejo.haseebmajid.dev/hmajid2301/lettucego"
       },
