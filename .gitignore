@@ -9,6 +9,7 @@
 .pre-commit-config.yaml
 
 result
+result-*
 
 # Terraform/OpenTofu
 # Local .terraform directories
