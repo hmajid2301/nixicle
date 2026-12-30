@@ -1150,11 +1150,11 @@
         "playwright-cli": "playwright-cli"
       },
       "locked": {
-        "lastModified": 1798588255,
-        "narHash": "sha256-BJ3WU/eDUUvfogQAD4jfMmoOXUbg4rqutWpsk7LYrpw=",
+        "lastModified": 1798664200,
+        "narHash": "sha256-u0ijKSGJVtgQmO5JgWlaHRK4P94PcAK6K0PJ3qyztFU=",
         "ref": "refs/heads/main",
-        "rev": "f59c9fc1107231d942e60b12f5604d1463594a66",
-        "revCount": 682,
+        "rev": "bb0be692aee52557af4b3b0d8499d1476e27fb30",
+        "revCount": 703,
         "type": "git",
         "url": "https://forgejo.haseebmajid.dev/hmajid2301/gothreads"
       },
