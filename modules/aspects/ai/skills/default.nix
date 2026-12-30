@@ -51,6 +51,7 @@ _: {
         inputs,
         config,
         lib,
+        pkgs,
         ...
       }:
       let
@@ -111,7 +112,7 @@ _: {
             };
 
             tuios = {
-              path = inputs.tuios;
+              path = pkgs.tuios.src;
               subdir = "skills";
             };
 

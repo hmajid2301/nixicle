@@ -1,0 +1,78 @@
+diff --git a/internal/session/verb_layout.go b/internal/session/verb_layout.go
+index 1be9b07..e995fc5 100644
+--- a/internal/session/verb_layout.go
++++ b/internal/session/verb_layout.go
+@@ -660,10 +660,9 @@ func (d *Daemon) splitTarget(cs *connState, sess *Session, p *newWindowParams, a
+ 	return &SplitPlacement{Target: w.ID, Side: side, Share: ask.share, Place: !d.hasTUIClient(sess)}, cols, rows, nil
+ }
+ 
+-// splitDone finishes split-window's answer. With a client attached it waits,
+-// bounded, until the state holds the client's rectangles for the two panes:
+-// a caller that reads the layout straight after the answer (herdr's pane
+-// swap) otherwise reads the old one.
++// splitDone finishes split-window's answer. For a visible split with a client
++// attached it waits, bounded, for the new rectangles so callers don't read
++// the old layout. Clients don't lay out panes on hidden workspaces.
+ func (d *Daemon) splitDone(sess *Session, out map[string]any, placed *SplitPlacement, created string, ask *splitAsk) {
+ 	out["type"] = "window_split"
+ 	out["direction"] = splitAxis(ask.side)
+@@ -1092,9 +1091,8 @@ func (d *Daemon) routeData(sess *Session, command string, args []string) (map[st
+ // hasTUIClient reports whether a renderer is attached to the session.
+ func (d *Daemon) hasTUIClient(sess *Session) bool { return d.findTUIClient(sess.ID) != nil }
+ 
+-// splitSettled reports whether the state shows the new pane and the pane it
+-// was cut from side by side: both with a size, and overlapping by no more
+-// than the one shared border cell a layout with shared borders gives them.
++// splitSettled reports whether the new pane exists and, on the visible
++// workspace, sits next to its target with at most a shared border cell of overlap.
+ func splitSettled(st *SessionState, from, created string) bool {
+ 	var a, b *WindowState
+ 	for i := range st.Windows {
+@@ -1105,7 +1103,13 @@ func splitSettled(st *SessionState, from, created string) bool {
+ 			b = &st.Windows[i]
+ 		}
+ 	}
+-	if b == nil || b.Width <= 0 || b.Height <= 0 {
++	if b == nil {
++		return false
++	}
++	if b.Workspace != st.CurrentWorkspace {
++		return true
++	}
++	if b.Width <= 0 || b.Height <= 0 {
+ 		return false
+ 	}
+ 	if a == nil {
+diff --git a/internal/session/verb_split_workspace_test.go b/internal/session/verb_split_workspace_test.go
+new file mode 100644
+index 0000000..747f3f6
+--- /dev/null
++++ b/internal/session/verb_split_workspace_test.go
+@@ -0,0 +1,27 @@
++package session
++
++import "testing"
++
++func TestSplitWindowHiddenWorkspaceDoesNotWaitForLayout(t *testing.T) {
++	d, socket := startTestDaemon(t)
++	sess := makeSessionWithWindow(t, d, "work")
++	attachTestClient(t, "work")
++	c := dialVerb(t, socket)
++	before := sess.GetState()
++
++	anchor := result(t, callP(c, t, "new-window", map[string]any{
++		"session": "work", "workspace": 2, "focus": false,
++	}))["window_id"].(string)
++	split := result(t, callP(c, t, "split-window", map[string]any{
++		"session": "work", "window": anchor, "side": "right", "focus": false,
++	}))
++	id, _ := split["window_id"].(string)
++	st := sess.GetState()
++	pane, ok := findWindowState(st, id)
++	if !ok || id == anchor || pane.Workspace != 2 {
++		t.Fatalf("split did not create a pane on workspace 2: %v", split)
++	}
++	if st.CurrentWorkspace != before.CurrentWorkspace || st.FocusedWindowID != before.FocusedWindowID {
++		t.Fatalf("split changed the visible workspace or focus: workspace=%d focus=%q", st.CurrentWorkspace, st.FocusedWindowID)
++	}
++}
