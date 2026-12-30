@@ -9,7 +9,6 @@
   den.aspects.haseeb.provides.desktop = {
     includes = [
       den.aspects.desktopProfile
-      den.aspects.umbriel
       den.aspects.gaming
       den.aspects.social
       den.aspects.video

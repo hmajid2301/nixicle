@@ -3,7 +3,6 @@
   den.aspects.haseebmajid = {
     includes = [
       den.aspects.desktopProfile
-      den.aspects.umbriel
       den.aspects.non-nixos
       den.aspects.claude-code
     ];

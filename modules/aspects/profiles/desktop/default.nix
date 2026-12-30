@@ -6,6 +6,7 @@
       den.aspects.development
       den.aspects.niri
       den.aspects.noctalia
+      den.aspects.umbriel
       den.aspects.audio
       den.aspects.vpn
       den.aspects.ollama
