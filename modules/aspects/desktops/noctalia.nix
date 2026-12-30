@@ -26,13 +26,6 @@
       {
         imports = [ inputs.noctalia-greeter.nixosModules.default ];
 
-        nix.settings = {
-          extra-substituters = [ "https://noctalia.cachix.org" ];
-          extra-trusted-public-keys = [
-            "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
-          ];
-        };
-
         nixicle.desktop.greeter = {
           enable = lib.mkDefault (!host.autologin);
           command = lib.mkDefault "${config.services.displayManager.noctalia-greeter.package}/bin/noctalia-greeter-session";
@@ -96,13 +89,6 @@
         inputs.noctalia.homeModules.default
         ./noctalia/_home.nix
       ];
-
-      nix.settings = {
-        extra-substituters = [ "https://noctalia.cachix.org" ];
-        extra-trusted-public-keys = [
-          "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
-        ];
-      };
     };
   };
 }

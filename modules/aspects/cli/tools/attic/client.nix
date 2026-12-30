@@ -1,7 +1,8 @@
 # Home-manager attic client: installs `attic-client` and a user `watch-store`
-# service that pushes newly-built store paths to the `main` cache. Use this on
-# dev/desktop profiles where you actually build and publish packages; servers
-# that only pull substitutes should use `den.aspects.attic-cache` instead.
+# service that pushes newly-built store paths to the `main` cache. Pulling
+# from the cache goes through ncro on desktop hosts, so this aspect only
+# handles the push side. Servers that pull substitutes should use
+# `den.aspects.attic-cache` instead.
 _: {
   den.aspects.attic-client = {
     homeManager =
@@ -12,17 +13,17 @@ _: {
         ...
       }:
       {
-        sops.secrets.netrc = {
-          sopsFile = lib.nixicle.secretsFile;
-        };
+        sops.secrets.attic_token.sopsFile = lib.nixicle.secretsFile;
 
         home.packages = [ pkgs.attic-client ];
 
-        nix.settings = {
-          netrc-file = config.sops.secrets."netrc".path;
-          extra-substituters = [ "https://attic.${lib.nixicle.domains.root}/main" ];
-          extra-trusted-public-keys = [ "main:+A4BR+E8F8FNe1YR6Uq8qGO5dVj8y1kaalW3kQ0WgXo=" ];
-        };
+        xdg.configFile."attic/config.toml".text = ''
+          default-server = "attic"
+
+          [servers.attic]
+          endpoint = "https://attic.${lib.nixicle.domains.root}"
+          token-file = "${config.sops.secrets.attic_token.path}"
+        '';
 
         systemd.user.services.attic-watch-store = {
           Unit = {

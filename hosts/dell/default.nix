@@ -20,7 +20,7 @@
         # nixpkgs' nix on the activation PATH warns "unknown setting" on both.
         # `nix.package = null` matches determinate's own homeManagerModules,
         # but it stops HM writing nix.conf, so render it from the settings the
-        # aspects (neovim, noctalia) still define.
+        # aspects (neovim, ncro) still define.
         # HM asserts a package whenever nix.settings is non-empty, so clear it
         # and write the same values ourselves.
         nix = {
@@ -39,20 +39,20 @@
         xdg = {
           configFile."nix/nix.conf".text =
             let
-              substituters = [
-                "https://nix-community.cachix.org"
-                "https://catppuccin.cachix.org"
-                "https://noctalia.cachix.org"
-              ];
               keys = [
+                "main:+A4BR+E8F8FNe1YR6Uq8qGO5dVj8y1kaalW3kQ0WgXo="
+                "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
                 "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
+                "niri.cachix.org-1:Wv0OmO7PsuocRKzfDoJ3mulSl7Z6oezYhGhR+3W2964="
+                "numtide.cachix.org-1:2ps1kLBUWjxIneOy1Ik6cQjb41X0iXVXeHigGmycPPE="
                 "catppuccin.cachix.org-1:noG/4HkbhJb+lUAdKrph6LaozJvAeEEZj4N732IysmU="
+                "herdr.cachix.org-1:3nH7IStRsS0ASfdonA0DCRR2ZrSCeWitZ7Kwew0cR4I="
                 "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
               ];
             in
             ''
-              extra-substituters = ${lib.concatStringsSep " " substituters}
-              extra-trusted-public-keys = ${lib.concatStringsSep " " keys}
+              substituters = http://localhost:8080
+              trusted-public-keys = ${lib.concatStringsSep " " keys}
               !include ${config.sops.secrets.nix_access_tokens.path}
             '';
 

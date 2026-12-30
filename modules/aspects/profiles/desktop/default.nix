@@ -9,6 +9,8 @@
       den.aspects.audio
       den.aspects.vpn
       den.aspects.ollama
+      den.aspects.ncro
+      den.aspects.attic-client
     ];
 
     nixos =

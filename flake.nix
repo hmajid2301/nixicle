@@ -92,6 +92,7 @@
       url = "github:kawre/mochi.nvim/v0.14.0";
       flake = false;
     };
+    ncro.url = "github:manic-systems/ncro/v2.5.0";
     nfsm = {
       url = "github:gvolpe/nfsm";
       inputs.nixpkgs.follows = "nixpkgs";
