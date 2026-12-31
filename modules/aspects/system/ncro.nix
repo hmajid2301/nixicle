@@ -53,7 +53,7 @@ in
   flake-file.inputs.ncro.url = "github:manic-systems/ncro/v2.5.0";
 
   den.aspects.ncro = {
-    persist.directories = [ "/var/lib/ncro" ];
+    persist.directories = [ "/var/lib/private/ncro" ];
 
     nixos =
       {

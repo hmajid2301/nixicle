@@ -30,6 +30,7 @@
       den.aspects.pig
       den.aspects.skills
       den.aspects.claude-code
+      den.aspects.claude-swap
       den.aspects.tuios
       den.aspects.herdr-cli
       den.aspects.histerClient

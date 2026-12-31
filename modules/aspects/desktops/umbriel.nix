@@ -19,6 +19,12 @@
       }:
       let
         shell = config.nixicle.desktop.shell;
+        toml = pkgs.formats.toml { };
+        outputsPath = "${config.xdg.configHome}/umbriel/outputs.toml";
+        initialOutputs = toml.generate "umbriel-initial-outputs.toml" {
+          output = config.nixicle.desktop.umbriel.initialOutputs;
+        };
+        umbrielBin = "${config.programs.umbriel.package}/bin/umbriel";
         umbrielWs = pkgs.writeShellApplication {
           name = "umbriel-ws";
           runtimeInputs = [ pkgs.jq ];
@@ -26,22 +32,79 @@
         };
         lidGuard = import ./_lid-guard.nix {
           inherit pkgs lib;
-          outputsJsonCmd = "${config.programs.umbriel.package}/bin/umbriel outputs --json";
+          outputsJsonCmd = "${umbrielBin} outputs --json";
           externalFilter = ''[.[] | select(.name != "eDP-1" and .enabled)] | length'';
           lockSuspendArgs = shell.lockSuspend.args;
         };
+        lidClose = pkgs.writeShellScript "umbriel-lid-close" ''
+          ${umbrielBin} msg output-disable eDP-1
+          exec ${lidGuard}
+        '';
       in
       {
         imports = [ inputs.umbriel.homeModules.default ];
 
-        programs.umbriel = {
+        options.nixicle.desktop.umbriel.initialOutputs = lib.mkOption {
+          type = toml.type;
+          description = "Display settings used to seed Umbriel's writable outputs.toml.";
+        };
+
+        config.home.activation.seedUmbrielOutputs =
+          lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ]
+            ''
+              if [[ ! -e ${lib.escapeShellArg outputsPath} && ! -L ${lib.escapeShellArg outputsPath} ]]; then
+                run install -D -m 0600 ${initialOutputs} ${lib.escapeShellArg outputsPath}
+              fi
+            '';
+
+        config.nixicle.desktop.umbriel.initialOutputs =
+          lib.genAttrs
+            [
+              "eDP-1"
+              "DP-1"
+              "DP-2"
+              "DP-3"
+              "HDMI-A-1"
+              "HDMI-A-2"
+            ]
+            (_: {
+              workspaces = "global";
+            })
+          // {
+            eDP-1 = {
+              workspaces = "global";
+              scale = config.nixicle.desktop.niri.internalDisplayScale or 1.0;
+              position = [
+                0
+                0
+              ];
+            };
+            DP-1 = {
+              workspaces = "global";
+              position = [
+                1920
+                0
+              ];
+            };
+            DP-2 = {
+              workspaces = "global";
+              position = lib.mkDefault [
+                5760
+                0
+              ];
+            };
+          };
+
+        config.programs.umbriel = {
           enable = true;
           settings = {
+            include.files = [ outputsPath ];
             general.autostart = lib.optional config.nixicle.desktop.shell.enable (
               lib.escapeShellArgs config.nixicle.desktop.shell.startup.args
             );
             events = lib.optionalAttrs (hostIsLaptop && shell.lockSuspend.args != null) {
-              lid_close = "${lidGuard}";
+              lid_close = "${lidClose}";
+              lid_open = "${umbrielBin} msg output-enable eDP-1";
             };
             input = {
               keyboard = {
@@ -120,25 +183,6 @@
                 center_focused = "never";
               };
             };
-            output =
-              lib.genAttrs
-                [
-                  "eDP-1"
-                  "DP-1"
-                  "DP-2"
-                  "DP-3"
-                  "HDMI-A-1"
-                  "HDMI-A-2"
-                ]
-                (_: {
-                  workspaces = "global";
-                })
-              // {
-                eDP-1 = {
-                  workspaces = "global";
-                  scale = config.nixicle.desktop.niri.internalDisplayScale or 1.0;
-                };
-              };
             keybinds =
               let
                 spawn = args: "spawn ${lib.escapeShellArgs args}";

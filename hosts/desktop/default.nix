@@ -13,7 +13,6 @@
       den.aspects.social
       den.aspects.video
       den.aspects.helix
-      den.aspects.claude-swap
     ];
 
     homeManager =
@@ -26,34 +25,25 @@
           packages = [ pkgs.mutagen ];
         };
 
-        programs.umbriel.settings =
-          let
-            gigabyte = "GIGA-BYTE TECHNOLOGY CO., LTD. Gigabyte M32U 21351B000087";
-          in
-          {
-            # Umbriel resolves ONE output section per display: a monitor-identity
-            # section overrides the connector section entirely, so every setting
-            # for a display must live in the same section. Positions are by
-            # connector: Dell (DP-2) left of the Gigabyte (DP-3), both 3840x2160
-            # @ scale 1.0.
-            output."DP-2".position = [
+        nixicle.desktop.umbriel.initialOutputs = {
+          "DP-2".position = [
+            0
+            0
+          ];
+          "DP-3" = {
+            focus_at_startup = true;
+            position = [
+              3840
               0
-              0
-            ];
-            output."DP-3" = {
-              focus_at_startup = true;
-              position = [
-                3840
-                0
-              ];
-            };
-            workspace = [
-              {
-                name = "1";
-                home_output = gigabyte;
-              }
             ];
           };
+        };
+        programs.umbriel.settings.workspace = [
+          {
+            name = "1";
+            home_output = "GIGA-BYTE TECHNOLOGY CO., LTD. Gigabyte M32U 21351B000087";
+          }
+        ];
 
         programs.noctalia.settings.idle = {
           pre_action_fade_seconds = 5.0;

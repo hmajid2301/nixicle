@@ -7,9 +7,11 @@
   ...
 }:
 let
+  useUmbriel = config.programs.umbriel.enable or false;
   noctaliaPluginsDir = pkgs.runCommand "noctalia-plugins-nix" { } ''
     mkdir -p $out
     ln -s ${inputs.noctalia-community-plugins}/niri-displays $out/niri-displays
+    ln -s ${inputs.noctalia-community-plugins}/umbriel-displays $out/umbriel-displays
     ln -s ${inputs.noctalia-community-plugins}/androidconnect $out/androidconnect
     ln -s ${inputs.noctalia-community-plugins}/battery-power-management $out/battery-power-management
     ln -s ${inputs.noctalia-official-plugins}/bitwarden $out/bitwarden
@@ -103,25 +105,28 @@ in
             "clock"
             "caffeine"
           ];
-          end = [
-            "androidconnect"
-            "tray"
-            "notifications"
-            "network"
-          ]
-          ++ lib.optionals hostIsLaptop [
-            "bluetooth"
-            "brightness"
-            "battery"
-          ]
-          ++ [
-            "volume"
-            "control_center"
-          ];
+          end =
+            lib.optional useUmbriel "umbriel_displays"
+            ++ [
+              "androidconnect"
+              "tray"
+              "notifications"
+              "network"
+            ]
+            ++ lib.optionals hostIsLaptop [
+              "bluetooth"
+              "brightness"
+              "battery"
+            ]
+            ++ [
+              "volume"
+              "control_center"
+            ];
         };
         widget = {
           glyph_workspaces.type = "nixicle/glyph-workspaces:workspaces";
           androidconnect.type = "demencia89/androidconnect:bar";
+          umbriel_displays = lib.mkIf useUmbriel { type = "prponkshe/umbriel-displays:bar"; };
           clock.format = "{:%H:%M:%S %a, %b %d}";
           notifications.hide_when_no_unread = true;
           network.show_label = false;
@@ -143,6 +148,9 @@ in
           { type = "notification"; }
           { type = "nightlight"; }
         ];
+        plugin_settings."prponkshe/umbriel-displays" = lib.mkIf useUmbriel {
+          outputs_path = "${config.xdg.configHome}/umbriel/outputs.toml";
+        };
         plugins = {
           enabled = [
             "raycursive/niri-displays"
@@ -150,7 +158,8 @@ in
             "nixicle/glyph-workspaces"
             "demencia89/androidconnect"
             "piero-93/battery-power-management"
-          ];
+          ]
+          ++ lib.optional useUmbriel "prponkshe/umbriel-displays";
           auto_update = "none";
           source = [
             {
